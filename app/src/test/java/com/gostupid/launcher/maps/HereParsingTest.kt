@@ -1,4 +1,4 @@
-package com.gostupid.launcher.directions
+package com.gostupid.launcher.maps
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -36,7 +36,7 @@ class HereParsingTest {
         )
         val places = HereClient.parsePlaces(json)
         assertEquals(1, places.size)
-        assertEquals(Place("Central Station", "Central Station, 1 Main St", LatLng(-33.88, 151.2), 420), places[0])
+        assertEquals(Place("Central Station", "Central Station, 1 Main St", LatLng(-33.88, 151.2), 420, "here:pds:place:1"), places[0])
     }
 
     @Test
@@ -91,14 +91,14 @@ class HereParsingTest {
         val p = RouteTracker(route).locate(LatLng(0.0005, 0.0001))!!
         assertEquals(0.0005, p.snapped.lat, 1e-9)
         assertEquals(11.1, p.offRouteMeters, 0.5)
-        assertEquals(Turn.Left, p.next?.turn)
+        assertEquals(Turn.Left, p.next(route)?.turn)
         assertEquals(55, p.metersToNext)
         assertEquals(166, p.remainingMeters)
         assertEquals(0f, p.bearing, 0.01f)
         assertEquals(false, p.arrived)
 
         val nearEnd = RouteTracker(route).locate(LatLng(0.0019, 0.0))!!
-        assertEquals(Turn.Arrive, nearEnd.next?.turn)
+        assertEquals(Turn.Arrive, nearEnd.next(route)?.turn)
         assertEquals(true, nearEnd.arrived)
     }
 

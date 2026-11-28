@@ -1,4 +1,4 @@
-package com.gostupid.launcher.directions
+package com.gostupid.launcher.maps
 
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -30,12 +30,19 @@ data class Progress(
     val offRouteMeters: Double,
     val segmentIndex: Int,
     val bearing: Float,
-    val next: Maneuver?,
+    /** Index into [Route.maneuvers] of the upcoming maneuver, or -1 when none is left. */
+    val nextIndex: Int,
     val metersToNext: Int,
+    /** 0 → just passed the previous maneuver, 1 → at the next one. */
+    val legFraction: Float,
+    val tripFraction: Float,
     val remainingMeters: Int,
     val remainingSeconds: Int,
+    val speedLimitMetersPerSecond: Double?,
     val arrived: Boolean,
-)
+) {
+    fun next(route: Route): Maneuver? = route.maneuvers.getOrNull(nextIndex)
+}
 
 /** Precomputes distances along a route so each GPS fix can be placed on it quickly. */
 class RouteTracker(val route: Route) {
@@ -44,6 +51,9 @@ class RouteTracker(val route: Route) {
         for (i in 1 until path.size) cum[i] = cum[i - 1] + distanceMeters(path[i - 1], path[i])
     }
     private val total = cumulative.lastOrNull() ?: 0.0
+
+    /** Distance from the start of the route to each maneuver. */
+    val maneuverDistances: List<Double> = route.maneuvers.map { cumulative[it.pathIndex] }
 
     fun locate(position: LatLng): Progress? {
         if (path.size < 2) return null
@@ -62,8 +72,10 @@ class RouteTracker(val route: Route) {
 
         val along = cumulative[bestIndex] + bestT * (cumulative[bestIndex + 1] - cumulative[bestIndex])
         val remaining = (total - along).coerceAtLeast(0.0)
-        val next = route.maneuvers.firstOrNull { cumulative[it.pathIndex] > along + 3 }
-        val toNext = next?.let { cumulative[it.pathIndex] - along } ?: remaining
+        val nextIndex = maneuverDistances.indexOfFirst { it > along + 3 }
+        val nextAt = maneuverDistances.getOrNull(nextIndex) ?: total
+        val previousAt = maneuverDistances.getOrNull(nextIndex - 1) ?: 0.0
+        val leg = (nextAt - previousAt).takeIf { it > 0 }
         val seconds = if (total > 0) route.durationSeconds * remaining / total else 0.0
 
         return Progress(
@@ -71,10 +83,13 @@ class RouteTracker(val route: Route) {
             offRouteMeters = best,
             segmentIndex = bestIndex,
             bearing = bearingDegrees(path[bestIndex], path[bestIndex + 1]),
-            next = next,
-            metersToNext = toNext.toInt(),
+            nextIndex = nextIndex,
+            metersToNext = (nextAt - along).toInt(),
+            legFraction = leg?.let { ((along - previousAt) / it).toFloat().coerceIn(0f, 1f) } ?: 1f,
+            tripFraction = if (total > 0) (along / total).toFloat().coerceIn(0f, 1f) else 1f,
             remainingMeters = remaining.toInt(),
             remainingSeconds = seconds.toInt(),
+            speedLimitMetersPerSecond = route.speedLimits.lastOrNull { it.pathIndex <= bestIndex }?.metersPerSecond,
             arrived = remaining < 25,
         )
     }
@@ -91,3 +106,23 @@ class RouteTracker(val route: Route) {
         return t to LatLng(a.lat + t * (b.lat - a.lat), a.lng + t * (b.lng - a.lng))
     }
 }
+
+/** Plain-English instruction for a maneuver, e.g. "Turn right onto Grand St". */
+fun Maneuver.headline(destination: String): String {
+    val onto = road?.let { " onto $it" }.orEmpty()
+    return when (turn) {
+        Turn.Arrive -> "Arrive at $destination"
+        Turn.Straight -> road?.let { "Continue on $it" } ?: firstSentence(instruction, "Continue straight")
+        Turn.SlightLeft -> "Bear left$onto"
+        Turn.SlightRight -> "Bear right$onto"
+        Turn.Left -> "Turn left$onto"
+        Turn.Right -> "Turn right$onto"
+        Turn.SharpLeft -> "Turn sharp left$onto"
+        Turn.SharpRight -> "Turn sharp right$onto"
+        Turn.UTurn -> "Make a U-turn"
+        Turn.Roundabout -> exit?.let { "At the roundabout, take exit $it$onto" } ?: firstSentence(instruction, "Enter the roundabout")
+    }
+}
+
+private fun firstSentence(text: String, fallback: String): String =
+    text.substringBefore(". ").trimEnd('.').ifBlank { fallback }

@@ -50,7 +50,7 @@
 
         <!-- DUMP is held by the adb shell, so only your PC can set the key. -->
         <receiver
-            android:name=".directions.HereKeyReceiver"
+            android:name=".maps.HereKeyReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />
 

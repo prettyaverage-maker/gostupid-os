@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.gostupid.launcher.directions.DirectionsScreen
+import com.gostupid.launcher.maps.MapsScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,7 +97,7 @@ private fun App() {
                 Screen.Settings -> SettingsScreen(open)
                 Screen.Calculator -> CalculatorScreen()
                 Screen.Display -> DisplayScreen()
-                Screen.Directions -> DirectionsScreen()
+                Screen.Maps -> MapsScreen(onExit = { screen = tab })
             }
         }
         if (screen.isTab && !immersive) BottomNav(current = screen, onSelect = open)

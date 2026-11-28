@@ -1,4 +1,4 @@
-package com.gostupid.launcher.directions
+package com.gostupid.launcher.maps
 
 import android.Manifest
 import android.annotation.SuppressLint

@@ -1,0 +1,628 @@
+package com.gostupid.launcher.maps
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocalCafe
+import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.LocalGroceryStore
+import androidx.compose.material.icons.filled.LocalParking
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Wc
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Work
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.gostupid.launcher.LocalImmersive
+import com.gostupid.launcher.rememberStatus
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+private sealed interface MapState {
+    data object Explore : MapState
+    data object Search : MapState
+    data class Results(val query: String, val places: List<Place>, val message: String? = null) : MapState
+    data class Viewing(val place: Place, val back: MapState) : MapState
+    data class Preview(val destination: Place, val stops: List<Place>) : MapState
+    data class Navigating(val session: NavigationSession) : MapState
+}
+
+data class Fix(val position: LatLng, val heading: Float?, val speed: Float)
+
+private data class PuckTarget(val position: LatLng, val heading: Float?)
+
+/** Holds one trip: the route being followed, voice prompts and off-route detection. */
+class NavigationSession(val destination: Place, stops: List<Place>, route: Route, val mode: Mode) {
+    var tracker = RouteTracker(route); private set
+    var guide = VoiceGuide(mode); private set
+    var stops = stops; private set
+    private var offRouteFixes = 0
+    private val offRouteLimit = if (mode == Mode.Drive) 50.0 else 35.0
+
+    val route get() = tracker.route
+
+    /** Returns the progress, and whether the user has strayed long enough to need a new route. */
+    fun update(position: LatLng): Pair<Progress?, Boolean> {
+        stops = stops.filter { distanceMeters(it.position, position) > 40 }
+        val progress = tracker.locate(position)
+        offRouteFixes = if (progress != null && progress.offRouteMeters > offRouteLimit) offRouteFixes + 1 else 0
+        val reroute = offRouteFixes >= 3
+        if (reroute) offRouteFixes = 0
+        return progress to reroute
+    }
+
+    fun replaceRoute(route: Route, newStops: List<Place> = stops) {
+        tracker = RouteTracker(route)
+        guide = VoiceGuide(mode)
+        stops = newStops
+    }
+}
+
+@Composable
+fun MapsScreen(onExit: () -> Unit) {
+    val context = LocalContext.current
+    var keyVersion by remember { mutableIntStateOf(0) }
+    val apiKey = remember(keyVersion) { HereKey.get(context) }
+    var hasPermission by remember { mutableStateOf(context.hasLocationPermission()) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { hasPermission = it }
+
+    when {
+        apiKey == null -> Message(
+            "Maps needs your HERE API key. Send it from your PC once:",
+            "adb shell am broadcast -n com.gostupid.launcher/.maps.HereKeyReceiver --es key YOUR_KEY",
+            "CHECK AGAIN",
+        ) { keyVersion++ }
+        !hasPermission -> Message("Maps needs your location to show where you are and plan routes.", null, "ALLOW LOCATION") {
+            permissionLauncher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        else -> MapsApp(remember(apiKey) { HereClient(apiKey) }, onExit)
+    }
+}
+
+@Composable
+private fun Message(text: String, command: String?, action: String, onAction: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(top = 32.dp)) {
+        Text(text, style = MapType.body)
+        command?.let {
+            Spacer(Modifier.height(20.dp))
+            Text(it, style = MapType.mono(12.sp, Ink.text))
+        }
+        Spacer(Modifier.height(28.dp))
+        Text(action, style = MapType.mono(12.sp, Ink.text), modifier = Modifier.clickable(onClick = onAction).padding(vertical = 8.dp))
+    }
+}
+
+internal val exploreChips = listOf(
+    QuickChip("Home", Icons.Filled.Home, null),
+    QuickChip("Work", Icons.Filled.Work, null),
+    QuickChip("Coffee", Icons.Filled.LocalCafe, "coffee"),
+    QuickChip("Food", Icons.Filled.Restaurant, "restaurant"),
+    QuickChip("Petrol", Icons.Filled.LocalGasStation, "petrol station"),
+    QuickChip("Groceries", Icons.Filled.LocalGroceryStore, "supermarket"),
+    QuickChip("Parking", Icons.Filled.LocalParking, "parking"),
+)
+
+private val alongChips = listOf(
+    QuickChip("Petrol", Icons.Filled.LocalGasStation, "petrol station"),
+    QuickChip("Coffee", Icons.Filled.LocalCafe, "coffee"),
+    QuickChip("Food", Icons.Filled.Restaurant, "restaurant"),
+    QuickChip("Toilets", Icons.Filled.Wc, "toilet"),
+    QuickChip("Parking", Icons.Filled.LocalParking, "parking"),
+)
+
+@Composable
+private fun MapsApp(client: HereClient, onExit: () -> Unit) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val screenHeightPx = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }.toInt()
+    val setImmersive = LocalImmersive.current
+    val scope = rememberCoroutineScope()
+    val saved = remember { SavedPlaces(context) }
+    val status = rememberStatus()
+    val voice = remember { Voice(context) }
+
+    var controller by remember { mutableStateOf<MapController?>(null) }
+    var state by remember { mutableStateOf<MapState>(MapState.Explore) }
+    var fix by remember { mutableStateOf<Fix?>(null) }
+    var following by remember { mutableStateOf(true) }
+    var tilted by remember { mutableStateOf(true) }
+    var voiceOn by remember { mutableStateOf(true) }
+    var cameraBearing by remember { mutableStateOf(0f) }
+    var progress by remember { mutableStateOf<Progress?>(null) }
+    var rerouting by remember { mutableStateOf(false) }
+    var showSteps by remember { mutableStateOf(false) }
+    var alongResults by remember { mutableStateOf<Loadable<List<Place>>?>(null) }
+    var savedVersion by remember { mutableIntStateOf(0) }
+
+    DisposableEffect(Unit) {
+        setImmersive(true)
+        onDispose {
+            setImmersive(false)
+            view.keepScreenOn = false
+            voice.shutdown()
+        }
+    }
+    LaunchedEffect(voiceOn) { voice.muted = !voiceOn }
+    LaunchedEffect(state is MapState.Navigating) { view.keepScreenOn = state is MapState.Navigating }
+
+    LaunchedEffect(Unit) { context.currentLocation()?.let { if (fix == null) fix = Fix(it, null, 0f) } }
+    LaunchedEffect(Unit) {
+        context.locationUpdates().collect { loc ->
+            fix = Fix(loc.toLatLng(), loc.takeIf { it.hasBearing() && it.speed > 1.5f }?.bearing, loc.speed)
+        }
+    }
+
+    fun dp(v: Int) = with(density) { v.dp.roundToPx() }
+
+    // --- Navigation updates on every fix ---
+    suspend fun reroute(session: NavigationSession) {
+        val from = fix?.position ?: return
+        rerouting = true
+        runCatching { client.routes(from, session.destination.position, session.mode, session.stops.map { it.position }).first() }
+            .onSuccess { session.replaceRoute(it) }
+        rerouting = false
+    }
+
+    LaunchedEffect(fix, state) {
+        val session = (state as? MapState.Navigating)?.session ?: return@LaunchedEffect
+        val position = fix?.position ?: return@LaunchedEffect
+        val (p, needsReroute) = session.update(position)
+        progress = p
+        if (p != null) session.guide.prompt(p, session.route, session.destination.title)?.let(voice::say)
+        if (needsReroute && !rerouting) scope.launch { reroute(session) }
+        if (p != null) controller?.showRemaining(session.route, p.segmentIndex, if (p.offRouteMeters < 30) p.snapped else position)
+    }
+
+    // --- Smooth position arrow + camera follow ---
+    val puckTarget by remember {
+        derivedStateOf {
+            val f = fix ?: return@derivedStateOf null
+            val p = progress
+            if (state is MapState.Navigating && p != null && p.offRouteMeters < 30) PuckTarget(p.snapped, p.bearing)
+            else PuckTarget(f.position, f.heading)
+        }
+    }
+    val navigating by rememberUpdatedState(state is MapState.Navigating)
+    val followNow by rememberUpdatedState(following)
+    val tiltNow by rememberUpdatedState(tilted)
+    val speedNow by rememberUpdatedState(fix?.speed ?: 0f)
+    val modeNow by rememberUpdatedState((state as? MapState.Navigating)?.session?.mode ?: Mode.Drive)
+
+    LaunchedEffect(controller) {
+        val c = controller ?: return@LaunchedEffect
+        var shown: LatLng? = null
+        var shownBearing = 0f
+        snapshotFlow { puckTarget }.filterNotNull().collectLatest { target ->
+            val from = shown ?: target.position
+            val fromBearing = shownBearing
+            val toBearing = target.heading ?: shownBearing
+            val start = withFrameNanos { it }
+            do {
+                val now = withFrameNanos { it }
+                val t = ((now - start) / 900_000_000f).coerceIn(0f, 1f)
+                val position = LatLng(from.lat + (target.position.lat - from.lat) * t, from.lng + (target.position.lng - from.lng) * t)
+                val bearing = lerpAngle(fromBearing, toBearing, t)
+                shown = position
+                shownBearing = bearing
+                c.showPuck(position, target.heading?.let { bearing })
+                if (followNow) {
+                    if (navigating) c.place(position, navZoom(modeNow, speedNow), bearing, if (tiltNow) 55.0 else 0.0)
+                    else c.place(position, c.zoom, c.bearing, c.tilt)
+                }
+            } while (t < 1f)
+        }
+    }
+
+    LaunchedEffect(controller) {
+        val c = controller ?: return@LaunchedEffect
+        c.onUserMove = { following = false }
+        c.onLongPress = { at ->
+            scope.launch {
+                val place = runCatching { client.reverse(at) }.getOrNull()?.copy(position = at)
+                    ?: Place("Dropped pin", "%.5f, %.5f".format(at.lat, at.lng), at)
+                state = MapState.Viewing(place, state.let { if (it is MapState.Viewing) it.back else it })
+            }
+        }
+        while (true) {
+            cameraBearing = c.bearing
+            delay(250)
+        }
+    }
+
+    // --- What the map shows in each state ---
+    LaunchedEffect(controller, state, savedVersion) {
+        val c = controller ?: return@LaunchedEffect
+        when (val s = state) {
+            MapState.Explore, MapState.Search -> {
+                c.clearRoutes(); c.showPins(emptyList()); c.showSelected(null); c.setPadding(0, 0)
+            }
+            is MapState.Results -> {
+                c.clearRoutes(); c.showSelected(null); c.showPins(s.places); c.setPadding(dp(90), dp(340))
+                following = false
+                c.fit(s.places.map { it.position } + listOfNotNull(fix?.position), dp(40), dp(40), dp(40))
+            }
+            is MapState.Viewing -> {
+                c.clearRoutes(); c.showSelected(s.place)
+                c.showPins((s.back as? MapState.Results)?.places.orEmpty())
+                c.setPadding(dp(80), dp(280))
+                following = false
+                c.ease(s.place.position, maxOf(c.zoom, 15.5), c.bearing, 0.0)
+            }
+            is MapState.Preview -> {
+                c.showPins(s.stops); c.showSelected(s.destination); c.setPadding(dp(190), dp(300))
+                following = false
+            }
+            is MapState.Navigating -> {
+                c.showPins(s.session.stops); c.showSelected(s.session.destination)
+                following = true
+            }
+        }
+    }
+
+    LaunchedEffect(controller, state is MapState.Navigating, following) {
+        val c = controller ?: return@LaunchedEffect
+        if (state is MapState.Navigating) c.setPadding(if (following) (screenHeightPx * 0.42).toInt() else dp(200), dp(220))
+    }
+
+    // --- Search ---
+    var query by remember { mutableStateOf("") }
+    var suggestions by remember { mutableStateOf(emptyList<Suggestion>()) }
+    var searchMessage by remember { mutableStateOf<String?>(null) }
+    val near = fix?.position
+
+    fun distanceTo(place: Place): Int? = near?.let { distanceMeters(it, place.position).toInt() }
+
+    fun runQuery(q: String) {
+        val at = near ?: run { searchMessage = "Waiting for your location…"; return }
+        state = MapState.Results(q, emptyList(), "Searching…")
+        scope.launch {
+            state = try {
+                val places = client.discover(q, at)
+                MapState.Results(q, places, if (places.isEmpty()) "No results for $q" else null)
+            } catch (e: Exception) {
+                MapState.Results(q, emptyList(), e.message ?: "Search failed")
+            }
+        }
+    }
+
+    fun open(place: Place, back: MapState) {
+        saved.remember(place)
+        state = MapState.Viewing(place, back)
+    }
+
+    LaunchedEffect(query, state is MapState.Search, near != null) {
+        if (state !is MapState.Search) return@LaunchedEffect
+        val at = near
+        if (query.isBlank()) { suggestions = emptyList(); searchMessage = null; return@LaunchedEffect }
+        if (at == null) { searchMessage = "Waiting for your location…"; return@LaunchedEffect }
+        delay(250)
+        try {
+            suggestions = client.autosuggest(query.trim(), at)
+            searchMessage = if (suggestions.isEmpty()) "No matches" else null
+        } catch (e: Exception) {
+            searchMessage = e.message
+        }
+    }
+
+    // --- Place details ---
+    var details by remember { mutableStateOf<PlaceDetails?>(null) }
+    LaunchedEffect((state as? MapState.Viewing)?.place) {
+        details = null
+        val id = (state as? MapState.Viewing)?.place?.id ?: return@LaunchedEffect
+        details = runCatching { client.details(id) }.getOrNull()
+    }
+
+    // --- Route preview ---
+    var mode by remember { mutableStateOf(Mode.Drive) }
+    var routes by remember { mutableStateOf<Loadable<List<Route>>>(Loadable.Loading) }
+    var selectedRoute by remember { mutableIntStateOf(0) }
+    val preview = state as? MapState.Preview
+    LaunchedEffect(preview, mode, near != null) {
+        val p = preview ?: return@LaunchedEffect
+        val from = near ?: run { routes = Loadable.Failed("Waiting for your location…"); return@LaunchedEffect }
+        routes = Loadable.Loading
+        selectedRoute = 0
+        routes = try {
+            Loadable.Ready(client.routes(from, p.destination.position, mode, p.stops.map { it.position }))
+        } catch (e: Exception) {
+            Loadable.Failed(e.message ?: "Couldn't plan a route")
+        }
+    }
+    LaunchedEffect(controller, routes, selectedRoute, preview) {
+        val c = controller ?: return@LaunchedEffect
+        val ready = (routes as? Loadable.Ready)?.value ?: return@LaunchedEffect
+        if (preview == null) return@LaunchedEffect
+        c.showRoutes(ready, selectedRoute)
+        c.onRouteTap = { selectedRoute = it }
+        c.fit(ready.flatMap { it.path }, dp(30), dp(30), dp(40))
+    }
+
+    // --- Back button ---
+    BackHandler {
+        when {
+            showSteps -> showSteps = false
+            alongResults != null -> alongResults = null
+            else -> when (val s = state) {
+                MapState.Explore -> onExit()
+                MapState.Search, is MapState.Results -> state = MapState.Explore
+                is MapState.Viewing -> state = s.back
+                is MapState.Preview -> state = MapState.Viewing(s.destination, MapState.Explore)
+                is MapState.Navigating -> state = MapState.Preview(s.session.destination, s.session.stops)
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Ink.surface)) {
+        GoMap(Modifier.fillMaxSize()) { controller = it }
+
+        when (val s = state) {
+            MapState.Explore -> ExploreOverlay(
+                status = status,
+                chips = exploreChips,
+                bearing = cameraBearing,
+                following = following,
+                onBack = onExit,
+                onSearch = { query = ""; state = MapState.Search },
+                onChip = { chip ->
+                    when {
+                        chip.query != null -> runQuery(chip.query)
+                        chip.label == "Home" -> saved.home?.let { open(it, MapState.Explore) } ?: run { state = MapState.Search }
+                        else -> saved.work?.let { open(it, MapState.Explore) } ?: run { state = MapState.Search }
+                    }
+                },
+                onCompass = { controller?.northUp() },
+                onMyLocation = {
+                    following = true
+                    fix?.let { controller?.ease(it.position, maxOf(controller?.zoom ?: 15.5, 15.5)) }
+                },
+            )
+            MapState.Search -> SearchOverlay(
+                query = query,
+                onQuery = { query = it },
+                onSubmit = { if (query.isNotBlank()) runQuery(query.trim()) },
+                onBack = { state = MapState.Explore },
+                suggestions = suggestions,
+                recents = remember(savedVersion) { saved.recents },
+                home = remember(savedVersion) { saved.home },
+                work = remember(savedVersion) { saved.work },
+                message = searchMessage,
+                distanceTo = ::distanceTo,
+                onPick = { open(it, MapState.Explore) },
+                onQueryPick = ::runQuery,
+            )
+            is MapState.Results -> {
+                LaunchedEffect(controller, s) { controller?.onPinTap = { i -> s.places.getOrNull(i)?.let { open(it, s) } } }
+                ResultsOverlay(s.query, s.places, s.message, ::distanceTo, { open(it, s) }, { query = s.query; state = MapState.Search }) {
+                    state = MapState.Explore
+                }
+            }
+            is MapState.Viewing -> PlaceSheetOverlay(
+                place = s.place,
+                details = details,
+                distance = distanceTo(s.place),
+                isHome = remember(savedVersion) { saved.home?.position == s.place.position },
+                isWork = remember(savedVersion) { saved.work?.position == s.place.position },
+                onDirections = { state = MapState.Preview(s.place, emptyList()) },
+                onCall = { dial(context, it) },
+                onSaveHome = { saved.home = s.place; savedVersion++ },
+                onSaveWork = { saved.work = s.place; savedVersion++ },
+                onClose = { state = s.back },
+            )
+            is MapState.Preview -> {
+                RoutePreviewOverlay(
+                    status = status,
+                    destination = s.destination,
+                    stops = s.stops,
+                    mode = mode,
+                    routes = routes,
+                    selected = selectedRoute,
+                    onMode = { mode = it },
+                    onSelect = { selectedRoute = it },
+                    onSteps = { showSteps = true },
+                    onStart = {
+                        val route = (routes as? Loadable.Ready)?.value?.getOrNull(selectedRoute) ?: return@RoutePreviewOverlay
+                        progress = null
+                        following = true
+                        state = MapState.Navigating(NavigationSession(s.destination, s.stops, route, mode))
+                        voice.say("Starting route to ${s.destination.title}")
+                    },
+                    onBack = { state = MapState.Viewing(s.destination, MapState.Explore) },
+                )
+                val route = (routes as? Loadable.Ready)?.value?.getOrNull(selectedRoute)
+                if (showSteps && route != null) {
+                    StepsSheet(s.destination.title, route, RouteTracker(route).maneuverDistances, 0.0, -1) { showSteps = false }
+                }
+            }
+            is MapState.Navigating -> {
+                val session = s.session
+                NavHud(
+                    ui = navUi(session, progress, fix, rerouting, voiceOn, following, tilted),
+                    status = status,
+                    onBack = { state = MapState.Preview(session.destination, session.stops) },
+                    onVoice = { voiceOn = !voiceOn },
+                    onSearchAlong = { alongResults = Loadable.Ready(emptyList()) },
+                    onOverview = {
+                        following = false
+                        controller?.fit(session.route.path, dp(40), dp(40), dp(40))
+                    },
+                    onRecenter = { following = true },
+                    onTilt = { tilted = !tilted },
+                    onSteps = { showSteps = true },
+                    onReroute = { scope.launch { reroute(session) } },
+                    onExit = { state = MapState.Explore; progress = null },
+                )
+                if (showSteps) {
+                    val along = progress?.let { session.tracker.maneuverDistances.getOrNull(it.nextIndex)?.minus(it.metersToNext) } ?: 0.0
+                    StepsSheet(session.destination.title, session.route, session.tracker.maneuverDistances, along, progress?.nextIndex ?: -1) {
+                        showSteps = false
+                    }
+                }
+                alongResults?.let { results ->
+                    AlongRouteSheet(
+                        results = results,
+                        onChip = { chip ->
+                            val at = fix?.position ?: return@AlongRouteSheet
+                            val ahead = session.route.path.drop((progress?.segmentIndex ?: 0))
+                            alongResults = Loadable.Loading
+                            scope.launch {
+                                alongResults = try {
+                                    Loadable.Ready(client.discover(chip.query ?: chip.label, at, ahead))
+                                } catch (e: Exception) {
+                                    Loadable.Failed(e.message ?: "Search failed")
+                                }
+                            }
+                        },
+                        onAddStop = { stop ->
+                            alongResults = null
+                            scope.launch {
+                                val from = fix?.position ?: return@launch
+                                rerouting = true
+                                val stops = session.stops + stop
+                                runCatching { client.routes(from, session.destination.position, session.mode, stops.map { it.position }).first() }
+                                    .onSuccess { session.replaceRoute(it, stops); controller?.showPins(stops) }
+                                rerouting = false
+                            }
+                        },
+                        onClose = { alongResults = null },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlongRouteSheet(
+    results: Loadable<List<Place>>,
+    onChip: (QuickChip) -> Unit,
+    onAddStop: (Place) -> Unit,
+    onClose: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize().background(Ink.surface.copy(alpha = 0.5f)).clickable(onClick = onClose)) {
+        BottomSheet(Modifier.align(Alignment.BottomCenter).clickable(enabled = false) {}) {
+            SectionLabel("Search along route")
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                alongChips.forEach { chip -> Chip(chip.label, chip.icon, { onChip(chip) }) }
+            }
+            Spacer(Modifier.height(10.dp))
+            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                when (results) {
+                    Loadable.Loading -> Text("Searching…", style = MapType.mono(11.sp, Ink.muted), modifier = Modifier.padding(vertical = 12.dp))
+                    is Loadable.Failed -> Text(results.message, style = MapType.body.copy(color = Ink.secondary))
+                    is Loadable.Ready -> results.value.forEach { place ->
+                        PlaceRow(place.title, "ADD STOP · ${place.address}", { onAddStop(place) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+fun navUi(
+    session: NavigationSession,
+    progress: Progress?,
+    fix: Fix?,
+    rerouting: Boolean,
+    voiceOn: Boolean,
+    following: Boolean,
+    tilted: Boolean,
+    now: Long = System.currentTimeMillis(),
+): NavUi {
+    val route = session.route
+    val destination = session.destination.title
+    val next = progress?.next(route)
+    val after = progress?.let { route.maneuvers.getOrNull(it.nextIndex + 1) }
+    val onRoute = progress != null && progress.offRouteMeters < 30
+    val remainingSeconds = progress?.remainingSeconds ?: route.durationSeconds
+    return NavUi(
+        turn = when {
+            progress == null -> null
+            progress.arrived -> Turn.Arrive
+            else -> next?.turn ?: Turn.Arrive
+        },
+        metersToNext = progress?.metersToNext ?: 0,
+        headline = when {
+            fix == null -> "Waiting for GPS…"
+            progress == null -> "Finding your position on the route…"
+            progress.arrived -> "Arrive at $destination"
+            else -> next?.headline(destination) ?: "Arrive at $destination"
+        },
+        thenLine = after?.let { "Then ${it.headline(destination)}" },
+        legFraction = progress?.legFraction ?: 0f,
+        tripFraction = progress?.tripFraction ?: 0f,
+        heading = if (onRoute) progress!!.bearing else fix?.heading ?: 0f,
+        speedKmh = fix?.let { (it.speed * 3.6f).roundToInt() }?.takeIf { session.mode == Mode.Drive || it > 3 },
+        limitKmh = progress?.speedLimitMetersPerSecond?.let { (it * 3.6 / 5).roundToInt() * 5 },
+        remainingSeconds = remainingSeconds,
+        remainingMeters = progress?.remainingMeters ?: route.lengthMeters,
+        eta = formatEta(remainingSeconds, now),
+        nextCue = next?.let { "Next: ${it.road ?: if (it.turn == Turn.Arrive) destination else it.headline(destination)}" },
+        note = if (rerouting) "Rerouting…" else null,
+        arrived = progress?.arrived == true,
+        destination = destination,
+        voiceOn = voiceOn,
+        following = following,
+        tilted = tilted,
+    )
+}
+
+private fun navZoom(mode: Mode, speed: Float): Double = when {
+    mode != Mode.Drive -> 17.6
+    speed > 22 -> 15.6
+    speed > 12 -> 16.3
+    else -> 17.0
+}
+
+private fun lerpAngle(from: Float, to: Float, t: Float): Float {
+    val delta = ((to - from + 540f) % 360f) - 180f
+    return (from + delta * t + 360f) % 360f
+}
+
+private fun dial(context: Context, number: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
