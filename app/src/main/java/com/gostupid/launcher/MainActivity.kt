@@ -38,6 +38,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.gostupid.launcher.camera.CameraScreen
+import com.gostupid.launcher.clock.ClockScreen
 import com.gostupid.launcher.contacts.ContactsBrowser
 import com.gostupid.launcher.finance.MarketsScreen
 import com.gostupid.launcher.lock.LockScreen
@@ -181,6 +182,7 @@ private fun App(onUnlock: () -> Unit) {
                         )
                         Screen.Messages -> MessagesScreen()
                         Screen.Camera -> CameraScreen(secure = false, onExit = { screen = tab })
+                        Screen.Clock -> ClockScreen()
                     }
                 }
                 if (screen.isTab && !immersive) BottomNav(current = screen, onSelect = open)

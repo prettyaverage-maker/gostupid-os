@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -76,10 +77,14 @@ fun LockScreen(status: Status, onUnlock: () -> Unit) {
     var weather by remember { mutableStateOf<Weather?>(null) }
     var unread by remember { mutableIntStateOf(0) }
     var torch by remember { mutableStateOf(Torch.isOn) }
+    var nextAlarm by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         while (true) {
             unread = unreadMessages(context)
+            nextAlarm = context.getSystemService(android.app.AlarmManager::class.java).nextAlarmClock?.triggerTime?.let {
+                java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(it))
+            }
             runCatching { store.refresh() }
             version++
             weather = WeatherSource.current(context)
@@ -102,6 +107,7 @@ fun LockScreen(status: Status, onUnlock: () -> Unit) {
         weather = weather,
         markets = markets,
         unread = unread,
+        nextAlarm = nextAlarm,
         torchOn = torch,
         onUnlock = onUnlock,
         onCamera = { LockState.camera = true },
@@ -117,6 +123,7 @@ fun LockContent(
     markets: LockMarkets,
     unread: Int,
     torchOn: Boolean,
+    nextAlarm: String? = null,
     onUnlock: () -> Unit,
     onCamera: () -> Unit,
     onTorch: () -> Unit,
@@ -136,6 +143,10 @@ fun LockContent(
     ) {
         Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("GOSTUPID", style = mono(9.sp, tertiary.copy(alpha = 0.6f)), modifier = Modifier.weight(1f))
+            nextAlarm?.let {
+                Icon(Icons.Filled.Alarm, "Next alarm", tint = tertiary.copy(alpha = 0.6f), modifier = Modifier.size(11.dp))
+                Text(" $it    ", style = mono(9.sp, tertiary.copy(alpha = 0.6f)))
+            }
             Text(status.battery, style = mono(9.sp, tertiary.copy(alpha = 0.6f)))
         }
 

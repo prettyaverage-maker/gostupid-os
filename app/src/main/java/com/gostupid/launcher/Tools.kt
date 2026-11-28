@@ -2,7 +2,6 @@ package com.gostupid.launcher
 
 import android.content.Context
 import android.content.Intent
-import android.provider.AlarmClock
 
 enum class Screen(val title: String, val isTab: Boolean) {
     Home("Home", true),
@@ -20,6 +19,7 @@ enum class Screen(val title: String, val isTab: Boolean) {
     Contacts("Contacts", false),
     Messages("Messages", false),
     Camera("Camera", false),
+    Clock("Clock", false),
 }
 
 sealed interface Tool {
@@ -38,8 +38,7 @@ object AllTools {
     val phone = Tool.Internal("Phone", Screen.Phone)
     val contacts = Tool.Internal("Contacts", Screen.Contacts)
     val messages = Tool.Internal("Messages", Screen.Messages)
-    val alarm = Tool.External("Alarm") { Intent(AlarmClock.ACTION_SHOW_ALARMS) }
-    val timer = Tool.External("Timer") { Intent(AlarmClock.ACTION_SHOW_TIMERS) }
+    val clock = Tool.Internal("Clock", Screen.Clock)
     val music = Tool.External("Music") { category(Intent.CATEGORY_APP_MUSIC) }
     val camera = Tool.Internal("Camera", Screen.Camera)
     val calculator = Tool.Internal("Calculator", Screen.Calculator)
@@ -48,7 +47,7 @@ object AllTools {
     val settings = Tool.Internal("Settings", Screen.Settings)
 
     val home = listOf(phone, messages, music, notes, settings)
-    val all = listOf(phone, messages, contacts, camera, maps, alarm, timer, calculator, music, notes, settings)
+    val all = listOf(phone, messages, contacts, camera, maps, clock, calculator, music, notes, settings)
 }
 
 fun Context.launch(tool: Tool.External): Boolean = try {
