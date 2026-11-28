@@ -1,0 +1,27 @@
+package com.gostupid.launcher
+
+import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
+import com.gostupid.launcher.lock.LockState
+import com.gostupid.launcher.system.Sound
+
+class GoStupidApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        // Screen-off is only delivered to receivers registered at runtime, so the app process holds this one.
+        ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (Sound.inCall(context)) return
+                LockState.locked = true
+                // Device owners may start activities from the background, so the lock screen is ready on wake.
+                runCatching {
+                    context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+        }, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+}

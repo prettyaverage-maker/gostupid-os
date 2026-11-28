@@ -13,6 +13,10 @@ enum class Screen(val title: String, val isTab: Boolean) {
     Calculator("Calculator", false),
     Display("Display", false),
     Maps("Maps", false),
+    Wifi("Wi-Fi", false),
+    Bluetooth("Bluetooth", false),
+    Mobile("Mobile network", false),
+    Markets("Markets", false),
 }
 
 sealed interface Tool {

@@ -1,5 +1,6 @@
 package com.gostupid.launcher
 
+import android.app.KeyguardManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -32,17 +33,37 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.gostupid.launcher.finance.MarketsScreen
+import com.gostupid.launcher.lock.LockScreen
+import com.gostupid.launcher.lock.LockState
 import com.gostupid.launcher.maps.MapsScreen
+import com.gostupid.launcher.settings.BluetoothScreen
+import com.gostupid.launcher.settings.MobileScreen
+import com.gostupid.launcher.settings.WifiScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // GoStupid draws its own lock screen on top of Android's; unlocking still goes through your PIN.
+        setShowWhenLocked(true)
+        if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) LockState.locked = true
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
-        setContent { App() }
+        setContent { App(onUnlock = ::unlock) }
+    }
+
+    private fun unlock() {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        if (!keyguard.isKeyguardLocked) {
+            LockState.locked = false
+            return
+        }
+        keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() { LockState.locked = false }
+        })
     }
 
     override fun onResume() {
@@ -52,7 +73,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun App() {
+private fun App(onUnlock: () -> Unit) {
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     var tab by rememberSaveable { mutableStateOf(Screen.Home) }
     val open: (Screen) -> Unit = {
@@ -61,15 +82,19 @@ private fun App() {
     }
     val status = rememberStatus()
     var immersive by remember { mutableStateOf(false) }
+    var quickPanel by remember { mutableStateOf(false) }
 
     BackHandler {
         when {
+            LockState.locked -> Unit
+            quickPanel -> quickPanel = false
             !screen.isTab -> screen = tab
             screen != Screen.Home -> open(Screen.Home)
         }
     }
 
     CompositionLocalProvider(LocalImmersive provides { immersive = it }) {
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -78,7 +103,7 @@ private fun App() {
     ) {
         when {
             immersive || screen == Screen.Home -> Unit
-            screen.isTab -> StatusBar(status)
+            screen.isTab -> StatusBar(status, onTap = { quickPanel = true })
             else -> SubScreenBar(screen.title, status.battery, onBack = { screen = tab })
         }
         if (screen == Screen.Notes || screen == Screen.Settings) {
@@ -98,9 +123,19 @@ private fun App() {
                 Screen.Calculator -> CalculatorScreen()
                 Screen.Display -> DisplayScreen()
                 Screen.Maps -> MapsScreen(onExit = { screen = tab })
+                Screen.Wifi -> WifiScreen()
+                Screen.Bluetooth -> BluetoothScreen()
+                Screen.Mobile -> MobileScreen()
+                Screen.Markets -> MarketsScreen()
             }
         }
         if (screen.isTab && !immersive) BottomNav(current = screen, onSelect = open)
+    }
+    if (!immersive && screen.isTab) {
+        PullDownArea(Modifier.fillMaxWidth().height(if (screen == Screen.Home) 200.dp else 56.dp)) { quickPanel = true }
+    }
+    if (quickPanel) QuickPanel(status, onClose = { quickPanel = false }, open = open)
+    if (LockState.locked) LockScreen(status, onUnlock)
     }
     }
 }
@@ -109,10 +144,11 @@ private fun App() {
 val LocalImmersive = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
 
 @Composable
-private fun StatusBar(status: Status) {
+private fun StatusBar(status: Status, onTap: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
+            .clickable(onClick = onTap)
             .padding(horizontal = Space.screen, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,

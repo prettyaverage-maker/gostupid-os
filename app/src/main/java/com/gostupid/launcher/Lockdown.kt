@@ -20,6 +20,9 @@ object Lockdown {
         Manifest.permission.READ_PHONE_STATE,
         Manifest.permission.ACCESS_FINE_LOCATION,
         Manifest.permission.ACCESS_COARSE_LOCATION,
+        Manifest.permission.BLUETOOTH_SCAN,
+        Manifest.permission.BLUETOOTH_CONNECT,
+        Manifest.permission.READ_SMS,
     )
 
     private val features = DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS or
@@ -64,6 +67,8 @@ object Lockdown {
             context.getSystemService(TelecomManager::class.java).defaultDialerPackage,
             Telephony.Sms.getDefaultSmsPackage(context),
         )
-        return (listOf(context.packageName) + handlers + callAndSms).filter { it != "android" }.toSet()
+        // Android's Bluetooth pairing confirmation dialog lives in the Settings app; nothing in GoStupid opens Settings itself.
+        val pairing = listOf("com.android.settings").filter { runCatching { pm.getPackageInfo(it, 0) }.isSuccess }
+        return (listOf(context.packageName) + handlers + callAndSms + pairing).filter { it != "android" }.toSet()
     }
 }
