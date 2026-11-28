@@ -5,7 +5,12 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Looper
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
@@ -34,4 +39,19 @@ suspend fun Context.currentLocation(): LatLng? {
     }?.toLatLng()
 }
 
-private fun Location.toLatLng() = LatLng(latitude, longitude)
+/** Continuous GPS fixes, about once a second, for live navigation. */
+@SuppressLint("MissingPermission")
+fun Context.locationUpdates(): Flow<Location> = callbackFlow {
+    val lm = getSystemService(LocationManager::class.java)
+    val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        .firstOrNull { lm.isProviderEnabled(it) }
+    if (provider == null || !hasLocationPermission()) {
+        close()
+        return@callbackFlow
+    }
+    val listener = LocationListener { trySend(it) }
+    lm.requestLocationUpdates(provider, 1_000L, 0f, listener, Looper.getMainLooper())
+    awaitClose { lm.removeUpdates(listener) }
+}
+
+fun Location.toLatLng() = LatLng(latitude, longitude)

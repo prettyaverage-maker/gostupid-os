@@ -58,6 +58,51 @@ class HereParsingTest {
     }
 
     @Test
+    fun parsesTurnByTurnManeuversAcrossSections() {
+        val json = JSONObject(
+            """{"routes":[{"sections":[
+                {"summary":{"duration":60,"length":100},"polyline":"BFoz5xJ67i1B1B7PzIhaxL7Y",
+                 "turnByTurnActions":[
+                   {"action":"depart","offset":0},
+                   {"action":"turn","direction":"left","severity":"quite","offset":1,
+                    "nextRoad":{"name":[{"value":"King St","language":"en"}]},"instruction":"Turn left onto King St."},
+                   {"action":"turn","direction":"right","severity":"light","offset":2,"instruction":"Bear right."}
+                 ]},
+                {"summary":{"duration":30,"length":50},"polyline":"BFoz5xJ67i1B1B7PzIhaxL7Y",
+                 "turnByTurnActions":[{"action":"arrive","offset":3,"instruction":"Arrive."}]}
+            ]}]}"""
+        )
+        val m = HereClient.parseRoute(json).maneuvers
+        assertEquals(listOf(Turn.Left, Turn.SlightRight, Turn.Arrive), m.map { it.turn })
+        assertEquals(listOf(1, 2, 7), m.map { it.pathIndex })
+        assertEquals("King St", m[0].road)
+        assertEquals(null, m[1].road)
+    }
+
+    @Test
+    fun tracksProgressAlongRoute() {
+        val route = Route(
+            durationSeconds = 300,
+            lengthMeters = 222,
+            steps = emptyList(),
+            path = listOf(LatLng(0.0, 0.0), LatLng(0.001, 0.0), LatLng(0.002, 0.0)),
+            maneuvers = listOf(Maneuver(1, Turn.Left, "King St", ""), Maneuver(2, Turn.Arrive, null, "")),
+        )
+        val p = RouteTracker(route).locate(LatLng(0.0005, 0.0001))!!
+        assertEquals(0.0005, p.snapped.lat, 1e-9)
+        assertEquals(11.1, p.offRouteMeters, 0.5)
+        assertEquals(Turn.Left, p.next?.turn)
+        assertEquals(55, p.metersToNext)
+        assertEquals(166, p.remainingMeters)
+        assertEquals(0f, p.bearing, 0.01f)
+        assertEquals(false, p.arrived)
+
+        val nearEnd = RouteTracker(route).locate(LatLng(0.0019, 0.0))!!
+        assertEquals(Turn.Arrive, nearEnd.next?.turn)
+        assertEquals(true, nearEnd.arrived)
+    }
+
+    @Test
     fun formatsDistanceAndDuration() {
         assertEquals("350 m", formatDistance(350))
         assertEquals("1.4 km", formatDistance(1400))

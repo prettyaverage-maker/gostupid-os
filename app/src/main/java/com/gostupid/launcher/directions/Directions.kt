@@ -1,8 +1,6 @@
 package com.gostupid.launcher.directions
 
 import android.Manifest
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,7 +22,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,14 +42,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.gostupid.launcher.Colors
 import com.gostupid.launcher.Type
 import kotlinx.coroutines.delay
-import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.BoundingBox
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.util.MapTileIndex
-import org.osmdroid.views.CustomZoomButtonsController
-import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.Polyline
 
 sealed interface Status {
     data object Idle : Status
@@ -98,6 +88,7 @@ fun DirectionsScreen() {
     var route by remember { mutableStateOf<Route?>(null) }
     var routeStatus by remember { mutableStateOf<Status>(Status.Idle) }
     var showMap by rememberSaveable { mutableStateOf(false) }
+    var navigating by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(query, origin) {
         val near = origin
@@ -142,8 +133,13 @@ fun DirectionsScreen() {
         }
         SearchView(query, { query = it }, results, status) { selected = it }
     } else {
-        RouteView(place, mode, { mode = it }, route, routeStatus, showMap, { showMap = it }) {
-            HereMap(client, route?.path.orEmpty())
+        val planned = route
+        if (navigating && planned != null) {
+            NavigationScreen(client, planned, place, mode, onExit = { navigating = false })
+        } else {
+            RouteView(place, mode, { mode = it }, route, routeStatus, showMap, { showMap = it }, onStart = { navigating = true }) {
+                HereMap(client, route?.path.orEmpty())
+            }
         }
     }
 }
@@ -200,6 +196,7 @@ fun RouteView(
     status: Status,
     showMap: Boolean,
     onShowMap: (Boolean) -> Unit,
+    onStart: () -> Unit,
     map: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(top = 8.dp)) {
@@ -221,7 +218,15 @@ fun RouteView(
             style = Type.big.copy(fontSize = 30.sp),
         )
         Spacer(Modifier.height(20.dp))
-        Choice(listOf("Steps", "Map"), if (showMap) "Map" else "Steps") { onShowMap(it == "Map") }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Choice(listOf("Steps", "Map"), if (showMap) "Map" else "Steps") { onShowMap(it == "Map") }
+            Spacer(Modifier.weight(1f))
+            Text(
+                "START  →",
+                style = Type.label.copy(fontSize = 13.sp, color = Colors.text),
+                modifier = Modifier.clickable(onClick = onStart).padding(vertical = 8.dp, horizontal = 4.dp),
+            )
+        }
         Spacer(Modifier.height(16.dp))
         if (showMap) {
             Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = 16.dp)) { map() }
@@ -292,44 +297,19 @@ private fun Prompt(message: String, action: String, onAction: () -> Unit) {
     }
 }
 
-private class HereTileSource(private val client: HereClient) :
-    OnlineTileSourceBase("HERE-lite-night", 0, 20, 256, ".png", arrayOf("https://maps.hereapi.com/")) {
-    override fun getTileURLString(index: Long): String =
-        client.tileUrl(MapTileIndex.getZoom(index).toLong(), MapTileIndex.getX(index).toLong(), MapTileIndex.getY(index).toLong())
-}
-
 @Composable
 private fun HereMap(client: HereClient, path: List<LatLng>) {
-    var mapView by remember { mutableStateOf<MapView?>(null) }
-    DisposableEffect(Unit) { onDispose { mapView?.onDetach() } }
-
     AndroidView(
         modifier = Modifier.fillMaxSize(),
-        factory = { context ->
-            Configuration.getInstance().userAgentValue = context.packageName
-            MapView(context).apply {
-                setTileSource(HereTileSource(client))
-                setMultiTouchControls(true)
-                zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-                overlayManager.tilesOverlay.apply {
-                    setColorFilter(ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) }))
-                    loadingBackgroundColor = android.graphics.Color.BLACK
-                    loadingLineColor = android.graphics.Color.BLACK
-                }
-                mapView = this
-            }
-        },
+        factory = { context -> createHereMapView(context, client) },
         update = { map ->
-            map.overlays.removeAll { it is Polyline }
+            map.overlays.removeAll { it is RouteLine }
             if (path.size < 2) return@AndroidView
-            val points = path.map { GeoPoint(it.lat, it.lng) }
-            map.overlays += Polyline(map).apply {
-                setPoints(points)
-                outlinePaint.color = android.graphics.Color.WHITE
-                outlinePaint.strokeWidth = 8f
-            }
+            val points = path.toGeoPoints()
+            map.overlays += RouteLine(map, android.graphics.Color.WHITE, 10f).apply { setPoints(points) }
             map.post { map.zoomToBoundingBox(BoundingBox.fromGeoPoints(points).increaseByScale(1.3f), false) }
             map.invalidate()
         },
+        onRelease = { it.onDetach() },
     )
 }

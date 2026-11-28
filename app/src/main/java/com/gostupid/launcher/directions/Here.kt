@@ -19,7 +19,18 @@ data class Place(val title: String, val address: String, val position: LatLng, v
 
 data class Step(val instruction: String, val lengthMeters: Int)
 
-data class Route(val durationSeconds: Int, val lengthMeters: Int, val steps: List<Step>, val path: List<LatLng>)
+enum class Turn { Straight, SlightLeft, Left, SharpLeft, SlightRight, Right, SharpRight, UTurn, Arrive }
+
+/** A point on the route where the driver/walker has to do something. [pathIndex] indexes [Route.path]. */
+data class Maneuver(val pathIndex: Int, val turn: Turn, val road: String?, val instruction: String)
+
+data class Route(
+    val durationSeconds: Int,
+    val lengthMeters: Int,
+    val steps: List<Step>,
+    val path: List<LatLng>,
+    val maneuvers: List<Maneuver> = emptyList(),
+)
 
 enum class Mode(val label: String, val api: String) {
     Walk("Walk", "pedestrian"),
@@ -61,7 +72,7 @@ class HereClient(private val apiKey: String) {
             "transportMode" to mode.api,
             "origin" to from.toString(),
             "destination" to to.toString(),
-            "return" to "summary,polyline,actions,instructions",
+            "return" to "summary,polyline,actions,turnByTurnActions,instructions",
             "lang" to language(),
         )
         return parseRoute(json)
@@ -112,22 +123,57 @@ class HereClient(private val apiKey: String) {
             var length = 0
             val steps = mutableListOf<Step>()
             val path = mutableListOf<LatLng>()
+            val maneuvers = mutableListOf<Maneuver>()
             for (s in 0 until sections.length()) {
                 val section = sections.getJSONObject(s)
+                val base = path.size
                 section.optJSONObject("summary")?.let {
                     duration += it.optInt("duration")
                     length += it.optInt("length")
                 }
-                section.optJSONArray("actions")?.let { actions ->
-                    for (a in 0 until actions.length()) {
-                        val action = actions.getJSONObject(a)
+                val actions = section.optJSONArray("actions")
+                actions?.let {
+                    for (a in 0 until it.length()) {
+                        val action = it.getJSONObject(a)
                         val text = action.optString("instruction")
                         if (text.isNotBlank()) steps += Step(text, action.optInt("length"))
                     }
                 }
                 section.optString("polyline").takeIf { it.isNotEmpty() }?.let { path += FlexiblePolyline.decode(it) }
+
+                val navActions = section.optJSONArray("turnByTurnActions") ?: actions ?: continue
+                for (a in 0 until navActions.length()) {
+                    val action = navActions.getJSONObject(a)
+                    if (action.optString("action") == "depart") continue
+                    val index = (base + action.optInt("offset")).coerceAtMost(path.lastIndex)
+                    maneuvers += Maneuver(index, turnOf(action), roadName(action), action.optString("instruction"))
+                }
             }
-            return Route(duration, length, steps, path)
+            return Route(duration, length, steps, path, maneuvers)
+        }
+
+        private fun turnOf(action: JSONObject): Turn {
+            if (action.optString("action") == "arrive") return Turn.Arrive
+            if (action.optString("action") == "uTurn") return Turn.UTurn
+            val left = when (action.optString("direction")) {
+                "left" -> true
+                "right" -> false
+                else -> return Turn.Straight
+            }
+            return when (action.optString("severity")) {
+                "light" -> if (left) Turn.SlightLeft else Turn.SlightRight
+                "heavy" -> if (left) Turn.SharpLeft else Turn.SharpRight
+                else -> if (left) Turn.Left else Turn.Right
+            }
+        }
+
+        private fun roadName(action: JSONObject): String? {
+            val road = action.optJSONObject("nextRoad") ?: return null
+            for (field in listOf("name", "number")) {
+                val value = road.optJSONArray(field)?.optJSONObject(0)?.optString("value")
+                if (!value.isNullOrBlank()) return value
+            }
+            return null
         }
     }
 }

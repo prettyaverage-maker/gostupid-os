@@ -18,8 +18,11 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +60,7 @@ private fun App() {
         screen = it
     }
     val status = rememberStatus()
+    var immersive by remember { mutableStateOf(false) }
 
     BackHandler {
         when {
@@ -65,14 +69,15 @@ private fun App() {
         }
     }
 
+    CompositionLocalProvider(LocalImmersive provides { immersive = it }) {
     Column(
         Modifier
             .fillMaxSize()
             .background(Colors.background)
-            .safeDrawingPadding()
+            .then(if (immersive) Modifier else Modifier.safeDrawingPadding())
     ) {
         when {
-            screen == Screen.Home -> Unit
+            immersive || screen == Screen.Home -> Unit
             screen.isTab -> StatusBar(status)
             else -> SubScreenBar(screen.title, status.battery, onBack = { screen = tab })
         }
@@ -83,7 +88,7 @@ private fun App() {
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = Space.screen)
+                .padding(horizontal = if (immersive) 0.dp else Space.screen)
         ) {
             when (screen) {
                 Screen.Home -> HomeScreen(status, open)
@@ -95,9 +100,13 @@ private fun App() {
                 Screen.Directions -> DirectionsScreen()
             }
         }
-        if (screen.isTab) BottomNav(current = screen, onSelect = open)
+        if (screen.isTab && !immersive) BottomNav(current = screen, onSelect = open)
+    }
     }
 }
+
+/** Lets a screen (e.g. live navigation) take over the whole display. */
+val LocalImmersive = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
 
 @Composable
 private fun StatusBar(status: Status) {
