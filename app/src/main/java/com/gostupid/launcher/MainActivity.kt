@@ -1,0 +1,153 @@
+package com.gostupid.launcher
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+        setContent { App() }
+    }
+}
+
+@Composable
+private fun App() {
+    var screen by rememberSaveable { mutableStateOf(Screen.Home) }
+    var tab by rememberSaveable { mutableStateOf(Screen.Home) }
+    val open: (Screen) -> Unit = {
+        if (it.isTab) tab = it
+        screen = it
+    }
+    val status = rememberStatus()
+
+    BackHandler {
+        when {
+            !screen.isTab -> screen = tab
+            screen != Screen.Home -> open(Screen.Home)
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Colors.background)
+            .safeDrawingPadding()
+    ) {
+        when {
+            screen == Screen.Home -> Unit
+            screen.isTab -> StatusBar(status)
+            else -> SubScreenBar(screen.title, status.battery, onBack = { screen = tab })
+        }
+        if (screen == Screen.Notes || screen == Screen.Settings) {
+            Text(screen.title, style = Type.title, modifier = Modifier.padding(horizontal = Space.screen, vertical = 8.dp))
+        }
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = Space.screen)
+        ) {
+            when (screen) {
+                Screen.Home -> HomeScreen(status, open)
+                Screen.Tools -> ToolsScreen(open)
+                Screen.Notes -> NotesScreen()
+                Screen.Settings -> SettingsScreen(open)
+                Screen.Calculator -> CalculatorScreen()
+                Screen.Display -> DisplayScreen()
+            }
+        }
+        if (screen.isTab) BottomNav(current = screen, onSelect = open)
+    }
+}
+
+@Composable
+private fun StatusBar(status: Status) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.screen, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(status.network.uppercase(), style = Type.label, modifier = Modifier.weight(1f))
+        Text(status.time, style = Type.value.copy(color = Colors.text, letterSpacing = Type.label.letterSpacing))
+        Text(status.battery, style = Type.label, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun SubScreenBar(title: String, battery: String, onBack: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "←",
+            style = Type.tool.copy(fontSize = Type.row.fontSize, color = Colors.secondary),
+            modifier = Modifier
+                .clickable(onClick = onBack)
+                .padding(12.dp)
+                .width(24.dp)
+        )
+        Text(title.uppercase(), style = Type.label, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        Text(
+            battery,
+            style = Type.label,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.width(60.dp).padding(end = 12.dp),
+        )
+    }
+}
+
+@Composable
+private fun BottomNav(current: Screen, onSelect: (Screen) -> Unit) {
+    Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
+        listOf(Screen.Home, Screen.Tools, Screen.Notes, Screen.Settings).forEach { tab ->
+            Text(
+                tab.title.uppercase(),
+                style = Type.label.copy(color = if (tab == current) Colors.text else Colors.faint),
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onSelect(tab) }
+                    .padding(vertical = 16.dp)
+            )
+        }
+    }
+}
