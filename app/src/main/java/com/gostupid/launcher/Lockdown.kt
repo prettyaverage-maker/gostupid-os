@@ -16,7 +16,11 @@ import android.telecom.TelecomManager
 class AdminReceiver : DeviceAdminReceiver()
 
 object Lockdown {
-    private val autoGranted = listOf(Manifest.permission.READ_PHONE_STATE)
+    private val autoGranted = listOf(
+        Manifest.permission.READ_PHONE_STATE,
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    )
 
     private val features = DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS or
         DevicePolicyManager.LOCK_TASK_FEATURE_KEYGUARD or
@@ -41,6 +45,7 @@ object Lockdown {
             },
             ComponentName(activity, MainActivity::class.java),
         )
+        dpm.setLocationEnabled(admin, true)
         autoGranted.forEach {
             dpm.setPermissionGrantState(admin, activity.packageName, it, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED)
         }

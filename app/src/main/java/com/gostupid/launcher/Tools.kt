@@ -12,6 +12,7 @@ enum class Screen(val title: String, val isTab: Boolean) {
     Settings("Settings", true),
     Calculator("Calculator", false),
     Display("Display", false),
+    Directions("Directions", false),
 }
 
 sealed interface Tool {
@@ -34,11 +35,12 @@ object AllTools {
     val music = Tool.External("Music") { category(Intent.CATEGORY_APP_MUSIC) }
     val camera = Tool.External("Camera") { Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA) }
     val calculator = Tool.Internal("Calculator", Screen.Calculator)
+    val directions = Tool.Internal("Directions", Screen.Directions)
     val notes = Tool.Internal("Notes", Screen.Notes)
     val settings = Tool.Internal("Settings", Screen.Settings)
 
     val home = listOf(phone, messages, music, notes, settings)
-    val all = listOf(phone, messages, alarm, timer, calculator, music, camera, notes, settings)
+    val all = listOf(phone, messages, directions, alarm, timer, calculator, music, camera, notes, settings)
 }
 
 fun Context.launch(tool: Tool.External): Boolean = try {
