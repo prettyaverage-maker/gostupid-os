@@ -358,22 +358,41 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit) {
     var mode by remember { mutableStateOf(Mode.Drive) }
     var routes by remember { mutableStateOf<Loadable<List<Route>>>(Loadable.Loading) }
     var selectedRoute by remember { mutableIntStateOf(0) }
+    var transit by remember { mutableStateOf<Loadable<List<TransitRoute>>>(Loadable.Loading) }
     val preview = state as? MapState.Preview
     LaunchedEffect(preview, mode, near != null) {
         val p = preview ?: return@LaunchedEffect
-        val from = near ?: run { routes = Loadable.Failed("Waiting for your location…"); return@LaunchedEffect }
-        routes = Loadable.Loading
+        val from = near ?: run {
+            routes = Loadable.Failed("Waiting for your location…"); transit = routes as Loadable.Failed
+            return@LaunchedEffect
+        }
         selectedRoute = 0
+        if (mode == Mode.Transit) {
+            transit = Loadable.Loading
+            transit = try {
+                Loadable.Ready(client.transit(from, p.destination.position))
+            } catch (e: Exception) {
+                Loadable.Failed(e.message ?: "Couldn't find public transport")
+            }
+            return@LaunchedEffect
+        }
+        routes = Loadable.Loading
         routes = try {
             Loadable.Ready(client.routes(from, p.destination.position, mode, p.stops.map { it.position }))
         } catch (e: Exception) {
             Loadable.Failed(e.message ?: "Couldn't plan a route")
         }
     }
-    LaunchedEffect(controller, routes, selectedRoute, preview) {
+    LaunchedEffect(controller, routes, transit, mode, selectedRoute, preview) {
         val c = controller ?: return@LaunchedEffect
-        val ready = (routes as? Loadable.Ready)?.value ?: return@LaunchedEffect
         if (preview == null) return@LaunchedEffect
+        if (mode == Mode.Transit) {
+            val option = (transit as? Loadable.Ready)?.value?.getOrNull(selectedRoute) ?: run { c.clearRoutes(); return@LaunchedEffect }
+            c.showTransit(option)
+            c.fit(option.path, dp(30), dp(30), dp(40))
+            return@LaunchedEffect
+        }
+        val ready = (routes as? Loadable.Ready)?.value ?: return@LaunchedEffect
         c.showRoutes(ready, selectedRoute)
         c.onRouteTap = { selectedRoute = it }
         c.fit(ready.flatMap { it.path }, dp(30), dp(30), dp(40))
@@ -459,6 +478,7 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit) {
                     routes = routes,
                     selected = selectedRoute,
                     onMode = { mode = it },
+                    transit = transit,
                     onSelect = { selectedRoute = it },
                     onSteps = { showSteps = true },
                     onStart = {
@@ -470,8 +490,12 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit) {
                     },
                     onBack = { state = MapState.Viewing(s.destination, MapState.Explore) },
                 )
+                val option = (transit as? Loadable.Ready)?.value?.getOrNull(selectedRoute)
+                if (showSteps && mode == Mode.Transit && option != null) {
+                    TransitItinerary(s.destination.title, option) { showSteps = false }
+                }
                 val route = (routes as? Loadable.Ready)?.value?.getOrNull(selectedRoute)
-                if (showSteps && route != null) {
+                if (showSteps && mode != Mode.Transit && route != null) {
                     StepsSheet(s.destination.title, route, RouteTracker(route).maneuverDistances, 0.0, -1) { showSteps = false }
                 }
             }

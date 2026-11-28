@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.automirrored.filled.DirectionsBike
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.DirectionsTransit
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.History
@@ -303,6 +304,7 @@ fun RoutePreviewOverlay(
     routes: Loadable<List<Route>>,
     selected: Int,
     onMode: (Mode) -> Unit,
+    transit: Loadable<List<TransitRoute>> = Loadable.Loading,
     onSelect: (Int) -> Unit,
     onSteps: () -> Unit,
     onStart: () -> Unit,
@@ -323,12 +325,13 @@ fun RoutePreviewOverlay(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Mode.entries.forEach { m ->
                         val icon = when (m) {
                             Mode.Drive -> Icons.Filled.DirectionsCar
                             Mode.Walk -> Icons.AutoMirrored.Filled.DirectionsWalk
                             Mode.Bike -> Icons.AutoMirrored.Filled.DirectionsBike
+                            Mode.Transit -> Icons.Filled.DirectionsTransit
                         }
                         Chip(m.label, icon, { onMode(m) }, selected = m == mode)
                     }
@@ -337,6 +340,10 @@ fun RoutePreviewOverlay(
         }
 
         BottomSheet(Modifier.align(Alignment.BottomCenter)) {
+            if (mode == Mode.Transit) {
+                TransitOptions(transit, selected, onSelect, onSteps)
+                return@BottomSheet
+            }
             when (routes) {
                 Loadable.Loading -> Text("Finding the best routes…", style = MapType.mono(11.sp, Ink.muted), modifier = Modifier.padding(vertical = 16.dp))
                 is Loadable.Failed -> Text(routes.message, style = MapType.body.copy(color = Ink.secondary), modifier = Modifier.padding(vertical = 16.dp))
@@ -352,6 +359,28 @@ fun RoutePreviewOverlay(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TransitOptions(transit: Loadable<List<TransitRoute>>, selected: Int, onSelect: (Int) -> Unit, onItinerary: () -> Unit) {
+    when (transit) {
+        Loadable.Loading -> Text("Finding buses, trains and ferries…", style = MapType.mono(11.sp, Ink.muted), modifier = Modifier.padding(vertical = 16.dp))
+        is Loadable.Failed -> Text(transit.message, style = MapType.body.copy(color = Ink.secondary), modifier = Modifier.padding(vertical = 16.dp))
+        is Loadable.Ready -> {
+            if (transit.value.isEmpty()) {
+                Text("No public transport found for this trip.", style = MapType.body.copy(color = Ink.secondary), modifier = Modifier.padding(vertical = 16.dp))
+                return
+            }
+            Column(Modifier.heightIn(max = 330.dp).verticalScroll(rememberScrollState())) {
+                transit.value.forEachIndexed { i, route ->
+                    TransitRow(route, i == selected) { onSelect(i) }
+                    Spacer(Modifier.height(6.dp))
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            PrimaryButton("Itinerary", Icons.Filled.FormatListNumbered, onItinerary, Modifier.fillMaxWidth())
         }
     }
 }

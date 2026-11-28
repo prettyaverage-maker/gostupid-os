@@ -39,6 +39,7 @@ private const val ROUTES = "routes"
 private const val PINS = "pins"
 private const val SELECTED = "selected"
 private const val PUCK = "puck"
+private const val TRANSIT = "transit"
 private const val LABELS_START = "water-label"
 
 /** Everything the Maps screens need from the map, without exposing MapLibre. */
@@ -90,7 +91,20 @@ class MapController internal constructor(private val map: MapLibreMap, private v
         source(ROUTES).setGeoJson(FeatureCollection.fromFeature(line))
     }
 
-    fun clearRoutes() = source(ROUTES).setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+    fun clearRoutes() {
+        source(ROUTES).setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+        source(TRANSIT).setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+    }
+
+    /** Public transport: rides drawn solid white, walking legs dashed grey. */
+    fun showTransit(route: TransitRoute) {
+        source(ROUTES).setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+        source(TRANSIT).setGeoJson(FeatureCollection.fromFeatures(route.legs.filter { it.path.size >= 2 }.map { leg ->
+            Feature.fromGeometry(LineString.fromLngLats(leg.path.map { Point.fromLngLat(it.lng, it.lat) })).apply {
+                addBooleanProperty("walk", leg.walking)
+            }
+        }))
+    }
 
     fun showPins(places: List<Place>) {
         source(PINS).setGeoJson(FeatureCollection.fromFeatures(places.mapIndexed { i, p ->
@@ -156,7 +170,7 @@ class MapController internal constructor(private val map: MapLibreMap, private v
     private fun source(id: String) = style.getSourceAs<GeoJsonSource>(id)!!
 
     internal fun install(context: Context) {
-        listOf(ROUTES, PINS, SELECTED, PUCK).forEach { style.addSource(GeoJsonSource(it)) }
+        listOf(ROUTES, PINS, SELECTED, PUCK, TRANSIT).forEach { style.addSource(GeoJsonSource(it)) }
         style.addImage("puck-arrow", puckBitmap(context))
 
         val round = arrayOf(PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND))
@@ -170,6 +184,15 @@ class MapController internal constructor(private val map: MapLibreMap, private v
             .withProperties(*round, PropertyFactory.lineColor(Color.BLACK), PropertyFactory.lineWidth(15f)), LABELS_START)
         style.addLayerBelow(LineLayer("routes-main", ROUTES).withFilter(main)
             .withProperties(*round, PropertyFactory.lineColor(Color.parseColor("#F0EFEE")), PropertyFactory.lineWidth(9f)), LABELS_START)
+
+        val walk = Expression.eq(Expression.get("walk"), Expression.literal(true))
+        style.addLayerBelow(LineLayer("transit-walk", TRANSIT).withFilter(walk).withProperties(
+            PropertyFactory.lineColor(Color.parseColor("#9A9A9A")), PropertyFactory.lineWidth(4f),
+            PropertyFactory.lineDasharray(arrayOf(1f, 1.6f)), PropertyFactory.lineCap(Property.LINE_CAP_ROUND)), LABELS_START)
+        style.addLayerBelow(LineLayer("transit-ride-casing", TRANSIT).withFilter(Expression.not(walk))
+            .withProperties(*round, PropertyFactory.lineColor(Color.BLACK), PropertyFactory.lineWidth(13f)), LABELS_START)
+        style.addLayerBelow(LineLayer("transit-ride", TRANSIT).withFilter(Expression.not(walk))
+            .withProperties(*round, PropertyFactory.lineColor(Color.parseColor("#F0EFEE")), PropertyFactory.lineWidth(7f)), LABELS_START)
 
         style.addLayer(CircleLayer("pins-circle", PINS).withProperties(
             PropertyFactory.circleRadius(6f), PropertyFactory.circleColor(Color.WHITE),

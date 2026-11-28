@@ -138,4 +138,31 @@ class MapsScreenshotTest {
             onTilt = {}, onSteps = {}, onReroute = {}, onExit = {},
         )
     }
+
+    private val transitOptions = listOf(
+        TransitRoute(listOf(
+            TransitLeg(TransitKind.Walk, null, null, "your location", "Town Hall", 1_000_000_000_000, 1_000_000_300_000, 0, 350, emptyList()),
+            TransitLeg(TransitKind.Bus, "373", "Coogee", "Town Hall", "Coogee Beach", 1_000_000_420_000, 1_000_001_260_000, 9, 5200, emptyList()),
+            TransitLeg(TransitKind.Walk, null, null, "Coogee Beach", "destination", 1_000_001_260_000, 1_000_001_440_000, 0, 200, emptyList()),
+        )),
+        TransitRoute(listOf(
+            TransitLeg(TransitKind.Walk, null, null, "your location", "Town Hall", 1_000_000_000_000, 1_000_000_240_000, 0, 300, emptyList()),
+            TransitLeg(TransitKind.Train, "T1", "Hornsby", "Town Hall", "Central", 1_000_000_480_000, 1_000_000_660_000, 1, 1100, emptyList()),
+            TransitLeg(TransitKind.Tram, "L2", "Randwick", "Central", "Randwick", 1_000_000_900_000, 1_000_001_800_000, 8, 4800, emptyList()),
+        )),
+    )
+
+    @Test
+    fun transitOptions() = render("17-maps-transit", "preview") {
+        RoutePreviewOverlay(
+            status = status, destination = cafe, stops = emptyList(), mode = Mode.Transit,
+            routes = Loadable.Loading, selected = 0, onMode = {}, transit = Loadable.Ready(transitOptions),
+            onSelect = {}, onSteps = {}, onStart = {}, onBack = {},
+        )
+    }
+
+    @Test
+    fun transitItinerary() = render("18-maps-itinerary", "preview") {
+        TransitItinerary(cafe.title, transitOptions[0]) {}
+    }
 }

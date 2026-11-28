@@ -73,6 +73,7 @@ enum class Mode(val label: String, val api: String) {
     Drive("Drive", "car"),
     Walk("Walk", "pedestrian"),
     Bike("Bike", "bicycle"),
+    Transit("Transit", "transit"),
 }
 
 class HereException(message: String) : Exception(message)
@@ -133,7 +134,7 @@ class HereClient(private val apiKey: String) {
         return parseRoutes(get("https://router.hereapi.com/v8/routes", *params.toTypedArray()))
     }
 
-    private suspend fun get(base: String, vararg params: Pair<String, String>): JSONObject = withContext(Dispatchers.IO) {
+    internal suspend fun get(base: String, vararg params: Pair<String, String>): JSONObject = withContext(Dispatchers.IO) {
         val query = (params.toList() + ("apiKey" to apiKey)).joinToString("&") { (k, v) -> "$k=${encode(v)}" }
         val connection = URL("$base?$query").openConnection() as HttpURLConnection
         connection.connectTimeout = 10_000
