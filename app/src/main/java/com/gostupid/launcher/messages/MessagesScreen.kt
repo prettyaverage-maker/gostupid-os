@@ -1,0 +1,237 @@
+package com.gostupid.launcher.messages
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.gostupid.launcher.Colors
+import com.gostupid.launcher.Type
+import com.gostupid.launcher.contacts.Contact
+import com.gostupid.launcher.contacts.ContactsRepository
+import com.gostupid.launcher.phone.DefaultAppHint
+import com.gostupid.launcher.phone.placeCall
+import com.gostupid.launcher.ui.InnerBack
+import com.gostupid.launcher.ui.Notice
+import com.gostupid.launcher.ui.Route
+import com.gostupid.launcher.ui.Router
+import com.gostupid.launcher.ui.ScreenTitle
+import com.gostupid.launcher.ui.SearchField
+import com.gostupid.launcher.ui.shortTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private sealed interface MessagesView {
+    data object Inbox : MessagesView
+    data object New : MessagesView
+    data class Thread(val address: String) : MessagesView
+}
+
+@Composable
+fun MessagesScreen() {
+    val context = LocalContext.current
+    val repo = remember { SmsRepository(context) }
+    val contacts = remember { ContactsRepository(context) }
+    var view by remember { mutableStateOf<MessagesView>(MessagesView.Inbox) }
+    val events = SmsEvents.version
+
+    LaunchedEffect(Router.pending) { Router.take<Route.Conversation>()?.let { view = MessagesView.Thread(it.address) } }
+    InnerBack(view != MessagesView.Inbox) { view = MessagesView.Inbox }
+
+    when (val v = view) {
+        MessagesView.Inbox -> {
+            var conversations by remember { mutableStateOf(emptyList<Pair<Conversation, String>>()) }
+            LaunchedEffect(events) {
+                conversations = withContext(Dispatchers.IO) { repo.conversations().map { it to (contacts.nameFor(it.address) ?: it.address) } }
+            }
+            Column(Modifier.fillMaxSize()) {
+                if (!remember { repo.isDefault }) DefaultAppHint("messaging", "android.app.role.SMS")
+                Inbox(conversations, onOpen = { view = MessagesView.Thread(it.address) }, onNew = { view = MessagesView.New })
+            }
+        }
+        MessagesView.New -> {
+            ScreenTitle("New message")
+            var all by remember { mutableStateOf(emptyList<Contact>()) }
+            LaunchedEffect(Unit) { all = withContext(Dispatchers.IO) { contacts.all() } }
+            NewMessage(all) { view = MessagesView.Thread(it) }
+        }
+        is MessagesView.Thread -> {
+            val name = remember(v.address) { contacts.nameFor(v.address) ?: v.address }
+            ScreenTitle(name)
+            var threadId by remember(v.address) { mutableStateOf(-1L) }
+            var messages by remember(v.address) { mutableStateOf(emptyList<Message>()) }
+            LaunchedEffect(v.address, events) {
+                withContext(Dispatchers.IO) {
+                    if (threadId < 0) threadId = repo.threadId(v.address)
+                    messages = repo.messages(threadId)
+                    repo.markRead(threadId)
+                }
+            }
+            Thread(
+                messages = messages,
+                onSend = { text -> if (!repo.send(v.address, text)) Notice.show("Couldn't send. Check the SMS permission and signal.") },
+                onCall = { placeCall(context, v.address) },
+            )
+        }
+    }
+}
+
+@Composable
+fun Inbox(conversations: List<Pair<Conversation, String>>, onOpen: (Conversation) -> Unit, onNew: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("MESSAGES", style = Type.label.copy(fontSize = 11.sp), modifier = Modifier.weight(1f))
+            Row(Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onNew).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Edit, null, tint = Colors.text, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("NEW", style = Type.label.copy(fontSize = 11.sp, color = Colors.text))
+            }
+        }
+        if (conversations.isEmpty()) Text("No messages yet", style = Type.value, modifier = Modifier.padding(top = 16.dp))
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(conversations, key = { it.first.threadId }) { (c, name) ->
+                Row(Modifier.fillMaxWidth().clickable { onOpen(c) }.padding(vertical = 12.dp), verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f)) {
+                        Text(name, style = Type.row.copy(fontSize = 19.sp, fontWeight = if (c.unread > 0) FontWeight.Bold else FontWeight.Normal),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(3.dp))
+                        Text((if (c.fromMe) "You: " else "") + c.snippet, style = Type.value.copy(fontSize = 12.sp,
+                            color = if (c.unread > 0) Colors.secondary else Colors.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(shortTime(c.date), style = Type.value.copy(fontSize = 11.sp))
+                        if (c.unread > 0) {
+                            Spacer(Modifier.height(6.dp))
+                            Box(Modifier.size(8.dp).clip(CircleShape).background(Colors.text))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun NewMessage(contacts: List<Contact>, onPick: (String) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize()) {
+        SearchField(query, { query = it }, "Name or number")
+        val digits = query.filter { it.isDigit() || it == '+' }
+        if (digits.length >= 3 && digits.length == query.trim().length) {
+            Text("Send to $query", style = Type.row, modifier = Modifier.fillMaxWidth().clickable { onPick(digits) }.padding(vertical = 14.dp))
+        }
+        LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp)) {
+            ContactsRepository.filter(contacts, query).forEach { c ->
+                c.numbers.forEach { n ->
+                    item {
+                        Column(Modifier.fillMaxWidth().clickable { onPick(n.number) }.padding(vertical = 10.dp)) {
+                            Text(c.name, style = Type.row)
+                            Text("${n.label} · ${n.number}".uppercase(), style = Type.label.copy(fontSize = 10.sp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val stamp = SimpleDateFormat("MMM d HH:mm", Locale.getDefault())
+
+/** A conversation, laid out like the LightOS thread: your messages on the right, theirs on the left. */
+@Composable
+fun Thread(messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit) {
+    var draft by remember { mutableStateOf("") }
+    val list = rememberLazyListState()
+    LaunchedEffect(messages.size) { if (messages.isNotEmpty()) list.scrollToItem(messages.lastIndex) }
+
+    Column(Modifier.fillMaxSize().imePadding()) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            item { Spacer(Modifier.height(8.dp)) }
+            items(messages, key = { it.id }) { m ->
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = if (m.fromMe) Alignment.End else Alignment.Start) {
+                    Text(
+                        when (m.delivery) {
+                            Delivery.Sending -> "SENDING…"
+                            Delivery.Failed -> "NOT SENT · TAP TO RETRY"
+                            else -> stamp.format(Date(m.date)).uppercase()
+                        },
+                        style = Type.label.copy(fontSize = 9.sp, color = if (m.delivery == Delivery.Failed) Colors.text else Colors.faint),
+                        modifier = if (m.delivery == Delivery.Failed) Modifier.clickable { onSend(m.body) } else Modifier,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        m.body,
+                        style = Type.body.copy(fontSize = 16.sp, lineHeight = 22.sp, color = if (m.fromMe) Colors.text else Colors.secondary),
+                        textAlign = if (m.fromMe) TextAlign.End else TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth(0.85f),
+                    )
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Call, "Call", tint = Colors.text, modifier = Modifier.clickable(onClick = onCall).padding(10.dp).size(22.dp))
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(Color(0xFF1B1C1C)).padding(horizontal = 16.dp, vertical = 11.dp)) {
+                if (draft.isEmpty()) Text("Message", style = Type.body.copy(fontSize = 15.sp, color = Colors.faint))
+                BasicTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    textStyle = Type.body.copy(fontSize = 15.sp),
+                    cursorBrush = SolidColor(Colors.text),
+                    maxLines = 5,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.Send, "Send",
+                tint = if (draft.isBlank()) Colors.faint else Colors.text,
+                modifier = Modifier.clickable(enabled = draft.isNotBlank()) { onSend(draft.trim()); draft = "" }.padding(10.dp).size(22.dp),
+            )
+        }
+    }
+}
+

@@ -19,6 +19,8 @@ import kotlin.math.roundToInt
 /** Whether GoStupid's lock screen is showing. Set when the screen turns off, cleared on unlock. */
 object LockState {
     var locked by mutableStateOf(false)
+    /** Camera opened from the lock screen: usable without unlocking, but the photo roll stays hidden. */
+    var camera by mutableStateOf(false)
 }
 
 data class Weather(val celsius: Int, val code: Int) {

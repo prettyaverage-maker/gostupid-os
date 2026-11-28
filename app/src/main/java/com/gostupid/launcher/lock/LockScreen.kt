@@ -1,7 +1,5 @@
 package com.gostupid.launcher.lock
 
-import android.content.Intent
-import android.provider.MediaStore
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -106,11 +104,7 @@ fun LockScreen(status: Status, onUnlock: () -> Unit) {
         unread = unread,
         torchOn = torch,
         onUnlock = onUnlock,
-        onCamera = {
-            runCatching {
-                context.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
-        },
+        onCamera = { LockState.camera = true },
         onTorch = { torch = Torch.toggle(context) },
     )
 }

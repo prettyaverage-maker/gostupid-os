@@ -98,7 +98,6 @@ class SettingsLockScreenshotTest {
             ),
             brightness = 0.6f,
             onBrightness = {},
-            onClose = {},
         )
     }
 

@@ -17,6 +17,7 @@ class GoStupidApp : Application() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (Sound.inCall(context)) return
                 LockState.locked = true
+                LockState.camera = false
                 // Device owners may start activities from the background, so the lock screen is ready on wake.
                 runCatching {
                     context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

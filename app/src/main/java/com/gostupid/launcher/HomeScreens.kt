@@ -1,6 +1,6 @@
 package com.gostupid.launcher
 
-import android.widget.Toast
+import com.gostupid.launcher.ui.Notice
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,7 +51,7 @@ private fun ToolList(tools: List<Tool>, style: androidx.compose.ui.text.TextStyl
                         when (tool) {
                             is Tool.Internal -> open(tool.screen)
                             is Tool.External -> if (!context.launch(tool)) {
-                                Toast.makeText(context, "${tool.label} isn't available", Toast.LENGTH_SHORT).show()
+                                Notice.show("${tool.label} isn't available")
                             }
                         }
                     }
