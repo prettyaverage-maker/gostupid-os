@@ -59,7 +59,7 @@ fun SettingsScreen(open: (Screen) -> Unit) {
         key(tick) {
             SettingRow("Wi-Fi & Bluetooth", connectivitySummary(context)) {
                 if (!toggleWifi(context)) {
-                    Toast.makeText(context, "Wi-Fi control arrives with the lockdown setup", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Wi-Fi control needs the lockdown to be active", Toast.LENGTH_SHORT).show()
                 }
                 refresh()
             }

@@ -1,0 +1,64 @@
+package com.gostupid.launcher
+
+import android.Manifest
+import android.app.Activity
+import android.app.ActivityManager
+import android.app.admin.DeviceAdminReceiver
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.provider.Telephony
+import android.telecom.TelecomManager
+
+class AdminReceiver : DeviceAdminReceiver()
+
+object Lockdown {
+    private val autoGranted = listOf(Manifest.permission.READ_PHONE_STATE)
+
+    private val features = DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS or
+        DevicePolicyManager.LOCK_TASK_FEATURE_KEYGUARD or
+        DevicePolicyManager.LOCK_TASK_FEATURE_HOME
+
+    fun isActive(context: Context): Boolean =
+        context.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(context.packageName)
+
+    /** Pins the device to GoStupid. Does nothing until the app is device owner. */
+    fun enforce(activity: Activity) {
+        if (!isActive(activity)) return
+        val dpm = activity.getSystemService(DevicePolicyManager::class.java)
+        val admin = ComponentName(activity, AdminReceiver::class.java)
+
+        dpm.setLockTaskPackages(admin, allowedPackages(activity).toTypedArray())
+        dpm.setLockTaskFeatures(admin, features)
+        dpm.addPersistentPreferredActivity(
+            admin,
+            IntentFilter(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                addCategory(Intent.CATEGORY_DEFAULT)
+            },
+            ComponentName(activity, MainActivity::class.java),
+        )
+        autoGranted.forEach {
+            dpm.setPermissionGrantState(admin, activity.packageName, it, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED)
+        }
+
+        val am = activity.getSystemService(ActivityManager::class.java)
+        if (am.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_NONE) activity.startLockTask()
+    }
+
+    // Stock apps stay reachable only while one of our tools still hands off to them.
+    private fun allowedPackages(context: Context): Set<String> {
+        val pm = context.packageManager
+        val handlers = AllTools.all.filterIsInstance<Tool.External>().mapNotNull {
+            pm.resolveActivity(it.intent(), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        }
+        val callAndSms = listOfNotNull(
+            context.getSystemService(TelecomManager::class.java).defaultDialerPackage,
+            Telephony.Sms.getDefaultSmsPackage(context),
+        )
+        return (listOf(context.packageName) + handlers + callAndSms).filter { it != "android" }.toSet()
+    }
+}

@@ -40,6 +40,11 @@ class MainActivity : ComponentActivity() {
         }
         setContent { App() }
     }
+
+    override fun onResume() {
+        super.onResume()
+        Lockdown.enforce(this)
+    }
 }
 
 @Composable
