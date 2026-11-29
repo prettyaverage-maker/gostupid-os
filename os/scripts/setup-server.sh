@@ -40,6 +40,8 @@ if [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
 fi
 yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
 "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null
+# Gradle adds missing SDK pieces on its own, so the builder (not just root) must own the folder.
+chown -R "$BUILDER" "$SDK"
 echo "export ANDROID_HOME=$SDK" > /etc/profile.d/android-sdk.sh
 
 echo "== Swap (insurance against running out of memory)"
