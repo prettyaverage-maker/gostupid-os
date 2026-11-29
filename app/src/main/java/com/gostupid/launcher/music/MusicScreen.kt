@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -37,7 +38,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Forward30
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
@@ -88,15 +92,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
 
-enum class MusicTab(val label: String) { Library("Library"), Search("Search"), Playing("Playing") }
-
-/** Survives leaving the Music screen, so coming back is instant. */
-private object MusicCache {
-    var library by mutableStateOf<Library?>(null)
-    val tracks = mutableStateMapOf<String, List<Track>?>()
-    var query = ""
-    var results by mutableStateOf<SearchResults?>(null)
-}
+enum class MusicTab(val label: String) { Playlists("Playlists"), Podcasts("Podcasts"), Search("Search"), Playing("Playing") }
 
 val likedSongs = Source(SourceKind.Liked, "liked", null, "Liked Songs", "Your library")
 val recentlyPlayed = Source(SourceKind.Recent, "recent", null, "Recently played", "Last 50 songs")
@@ -277,8 +273,9 @@ private fun SpotifyWebLogin(clientId: String, onResult: (AuthResult, String?) ->
 @Composable
 private fun MusicHome() {
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableStateOf(if (SpotifyPlayer.now != null) MusicTab.Playing else MusicTab.Library) }
+    var tab by rememberSaveable { mutableStateOf(if (SpotifyPlayer.now != null) MusicTab.Playing else MusicTab.Playlists) }
     var opened by remember { mutableStateOf<Source?>(null) }
+    remember { MusicCache.load(context) }
     LaunchedEffect(Unit) { SpotifyPlayer.connect(context) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -301,7 +298,8 @@ private fun MusicHome() {
             val source = opened
             when {
                 source != null -> SourcePage(source)
-                tab == MusicTab.Library -> LibraryTab { opened = it }
+                tab == MusicTab.Playlists -> LibraryTab(podcasts = false) { opened = it }
+                tab == MusicTab.Podcasts -> LibraryTab(podcasts = true) { opened = it }
                 tab == MusicTab.Search -> SearchTab { opened = it }
                 else -> PlayingTab()
             }
@@ -313,29 +311,37 @@ private fun MusicHome() {
     }
 }
 
+/** Reloads the library each visit; falls back to the saved copy when offline. */
 @Composable
-private fun LibraryTab(onOpen: (Source) -> Unit) {
+private fun LibraryTab(podcasts: Boolean, onOpen: (Source) -> Unit) {
     val context = LocalContext.current
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         try {
             MusicCache.library = SpotifyApi(context).library()
+            error = null
+            MusicCache.save(context)
         } catch (e: Exception) {
             error = e.message
         }
     }
-    LibraryList(MusicCache.library, error, onOpen, onSignOut = { SpotifyPlayer.signOut(context) })
+    val library = MusicCache.library
+    // With a saved copy, an error just means you're offline: say so quietly and keep the list.
+    val note = if (library != null && error != null) "Offline · saved list" else null
+    if (podcasts) PodcastList(library, error, note, onOpen)
+    else LibraryList(library, error, onOpen, onSignOut = { SpotifyPlayer.signOut(context) }, note = note)
 }
 
 @Composable
-fun LibraryList(library: Library?, error: String?, onOpen: (Source) -> Unit, onSignOut: () -> Unit) {
+fun LibraryList(library: Library?, error: String?, onOpen: (Source) -> Unit, onSignOut: () -> Unit, note: String? = null) {
     LazyColumn(Modifier.fillMaxSize()) {
+        note?.let { item { StatusNote(it) } }
         item {
             SourceRow(likedSongs, onOpen)
             SourceRow(recentlyPlayed, onOpen)
         }
         if (library == null) {
-            item { Text(error ?: "LOADING…", style = Type.label, modifier = Modifier.padding(top = 24.dp)) }
+            item { Text((error ?: "Loading…").uppercase(), style = Type.label, modifier = Modifier.padding(top = 24.dp)) }
         } else {
             sourceSection("Playlists", library.playlists, onOpen)
             sourceSection("Albums", library.albums, onOpen)
@@ -348,6 +354,22 @@ fun LibraryList(library: Library?, error: String?, onOpen: (Source) -> Unit, onS
 }
 
 @Composable
+fun PodcastList(library: Library?, error: String?, note: String?, onOpen: (Source) -> Unit) {
+    LazyColumn(Modifier.fillMaxSize()) {
+        note?.let { item { StatusNote(it) } }
+        when {
+            library == null -> item { Text((error ?: "Loading…").uppercase(), style = Type.label, modifier = Modifier.padding(top = 12.dp)) }
+            library.shows.isEmpty() -> item { Note("No podcasts yet. Find one in Search, then follow it in Spotify.") }
+            else -> items(library.shows, key = { "show-${it.id}" }) { SourceRow(it, onOpen) }
+        }
+    }
+}
+
+@Composable
+private fun StatusNote(text: String) =
+    Text(text.uppercase(), style = Type.label.copy(fontSize = 10.sp, color = Colors.faint), modifier = Modifier.padding(bottom = 8.dp))
+
+@Composable
 private fun SourcePage(source: Source) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -358,12 +380,16 @@ private fun SourcePage(source: Source) {
         if (!canList) return@LaunchedEffect
         try {
             MusicCache.tracks[source.id] = SpotifyApi(context).tracks(source)
+            MusicCache.save(context)
         } catch (e: Exception) {
-            Notice.show(e.message ?: "Couldn't load songs")
+            // Offline with a saved list is fine; otherwise say what went wrong.
+            if (!MusicCache.tracks.containsKey(source.id)) Notice.show(e.message ?: "Couldn't load this")
         }
         loading = false
     }
     val tracks = MusicCache.tracks[source.id]
+    var cover by remember(source) { mutableStateOf(Covers.cached(source.imageUrl)) }
+    LaunchedEffect(source) { if (cover == null) source.imageUrl?.let { cover = Covers.load(it) } }
     val play: (Int, Boolean?) -> Unit = { index, shuffle ->
         scope.launch {
             val user = if (source.kind == SourceKind.Liked) SpotifyPlayer.userId(context) else null
@@ -371,40 +397,76 @@ private fun SourcePage(source: Source) {
         }
     }
     SourceView(
-        source, tracks, loading, SpotifyPlayer.now?.uri,
+        source, cover, tracks, loading, SpotifyPlayer.now?.uri,
         onPlay = { play(it, null) },
-        onPlayAll = { play(0, false) },
+        onPlayAll = {
+            // Podcasts start at the newest episode you haven't finished.
+            val first = if (source.kind == SourceKind.Show) tracks?.indexOfFirst { !it.played }?.takeIf { it >= 0 } ?: 0 else 0
+            play(first, if (source.kind == SourceKind.Show) null else false)
+        },
         onShuffle = { play(tracks?.indices?.randomOrNull() ?: 0, true) },
+        onDownload = {
+            if (openInSpotify(context, source)) Notice.show("Turn on Download in Spotify, then press home")
+            else Notice.show("Couldn't open Spotify")
+        },
     )
 }
 
 @Composable
 fun SourceView(
     source: Source,
+    cover: ImageBitmap?,
     tracks: List<Track>?,
     loading: Boolean,
     playingUri: String?,
     onPlay: (Int) -> Unit,
     onPlayAll: () -> Unit,
     onShuffle: () -> Unit,
+    onDownload: () -> Unit = {},
 ) {
+    val podcast = source.kind == SourceKind.Show
     LazyColumn(Modifier.fillMaxSize()) {
         item {
-            Text(source.name, style = Type.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (source.subtitle.isNotEmpty()) Text(source.subtitle.uppercase(), style = Type.label, modifier = Modifier.padding(top = 6.dp))
-            Row(Modifier.padding(top = 20.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton("Play", Icons.Filled.PlayArrow, onPlayAll, filled = true)
-                if (source.kind != SourceKind.Artist) PillButton("Shuffle", Icons.Filled.Shuffle, onShuffle, filled = false)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (source.kind != SourceKind.Liked && source.kind != SourceKind.Recent) {
+                    Cover(cover, Modifier.size(112.dp))
+                    Spacer(Modifier.width(18.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(source.name, style = Type.title.copy(fontSize = 24.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (source.subtitle.isNotEmpty()) {
+                        Text(source.subtitle.uppercase(), style = Type.label.copy(fontSize = 10.sp), maxLines = 2, modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+            }
+            Row(Modifier.padding(top = 20.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                PillButton(if (podcast) "Latest" else "Play", Icons.Filled.PlayArrow, onPlayAll, filled = true)
+                if (!podcast && source.kind != SourceKind.Artist) PillButton("Shuffle", Icons.Filled.Shuffle, onShuffle, filled = false)
+                if (source.kind != SourceKind.Artist && source.kind != SourceKind.Recent) {
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape).border(1.dp, Colors.text.copy(alpha = 0.4f), CircleShape).clickable(onClick = onDownload),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Filled.Download, "Download in Spotify", tint = Colors.text, modifier = Modifier.size(20.dp)) }
+                }
             }
             when {
-                loading -> Text("LOADING…", style = Type.label, modifier = Modifier.padding(top = 12.dp))
+                loading && tracks == null -> Text("LOADING…", style = Type.label, modifier = Modifier.padding(top = 12.dp))
                 tracks == null && source.kind == SourceKind.Artist ->
                     Note("Plays this artist on Spotify, starting with their popular songs.")
                 tracks == null -> Note("Spotify only lists the songs in playlists you own or collaborate on. You can still play this one.")
-                tracks.isEmpty() -> Note("No songs here yet.")
+                tracks.isEmpty() -> Note(if (podcast) "No episodes yet." else "No songs here yet.")
             }
         }
-        itemsIndexed(tracks.orEmpty()) { i, t -> TrackRow(t, i + 1, t.uri == playingUri) { onPlay(i) } }
+        itemsIndexed(tracks.orEmpty()) { i, t -> TrackRow(t, if (podcast) null else i + 1, t.uri == playingUri) { onPlay(i) } }
+    }
+}
+
+@Composable
+private fun Cover(art: ImageBitmap?, modifier: Modifier) {
+    Box(modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF1B1C1C)), contentAlignment = Alignment.Center) {
+        if (art != null) Image(art, null, contentScale = ContentScale.Crop, colorFilter = grayscale, modifier = Modifier.fillMaxSize())
+        else Icon(Icons.Filled.MusicNote, null, tint = Colors.faint, modifier = Modifier.size(32.dp))
     }
 }
 
@@ -426,7 +488,7 @@ private fun SearchTab(onOpen: (Source) -> Unit) {
         }
     }
     Column(Modifier.fillMaxSize().imePadding()) {
-        SearchField(query, { query = it }, "Songs, artists, albums")
+        SearchField(query, { query = it }, "Songs, artists, podcasts")
         Spacer(Modifier.height(8.dp))
         SearchResultsView(
             MusicCache.results.takeIf { query.isNotBlank() }, SpotifyPlayer.now?.uri,
@@ -448,6 +510,11 @@ fun SearchResultsView(results: SearchResults?, playingUri: String?, onTrack: (Tr
         sourceSection("Artists", results.artists, onOpen)
         sourceSection("Albums", results.albums, onOpen)
         sourceSection("Playlists", results.playlists, onOpen)
+        sourceSection("Podcasts", results.shows, onOpen)
+        if (results.episodes.isNotEmpty()) {
+            item { Header("Episodes") }
+            items(results.episodes) { t -> TrackRow(t, null, t.uri == playingUri) { onTrack(t) } }
+        }
     }
 }
 
@@ -483,6 +550,7 @@ private fun PlayingTab() {
             shuffle = { SpotifyPlayer.toggleShuffle(context) },
             repeat = { SpotifyPlayer.cycleRepeat(context) },
             retry = { SpotifyPlayer.connect(context) },
+            jump = { SpotifyPlayer.jump(context, it) },
         ),
     )
 }
@@ -495,6 +563,7 @@ class PlayerActions(
     val shuffle: () -> Unit = {},
     val repeat: () -> Unit = {},
     val retry: () -> Unit = {},
+    val jump: (Long) -> Unit = {},
 )
 
 private val grayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
@@ -537,7 +606,8 @@ fun NowPlayingView(state: NowPlaying?, art: ImageBitmap?, now: Long, where: Stri
         Spacer(Modifier.height(20.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Toggle(Icons.Filled.Shuffle, "Shuffle", state.shuffle, actions.shuffle)
-            Control(Icons.Filled.SkipPrevious, "Previous", 36.dp, actions.previous)
+            if (state.isEpisode) Control(Icons.Filled.Replay10, "Back 10 seconds", 32.dp) { actions.jump(-10_000) }
+            else Control(Icons.Filled.SkipPrevious, "Previous", 36.dp, actions.previous)
             Box(
                 Modifier.size(72.dp).clip(CircleShape).background(Colors.text).clickable(onClick = actions.toggle),
                 contentAlignment = Alignment.Center,
@@ -545,7 +615,8 @@ fun NowPlayingView(state: NowPlaying?, art: ImageBitmap?, now: Long, where: Stri
                 Icon(if (state.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (state.paused) "Play" else "Pause",
                     tint = Color.Black, modifier = Modifier.size(36.dp))
             }
-            Control(Icons.Filled.SkipNext, "Next", 36.dp, actions.next)
+            if (state.isEpisode) Control(Icons.Filled.Forward30, "Ahead 30 seconds", 32.dp) { actions.jump(30_000) }
+            else Control(Icons.Filled.SkipNext, "Next", 36.dp, actions.next)
             Toggle(if (state.repeat == Repeat.One) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Repeat", state.repeat != Repeat.Off, actions.repeat)
         }
         Spacer(Modifier.weight(0.6f))
@@ -655,11 +726,17 @@ private fun TrackRow(track: Track, number: Int?, current: Boolean, onClick: () -
             }
         }
         Column(Modifier.weight(1f)) {
-            Text(track.name, style = Type.row.copy(fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal),
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(track.artists, style = Type.value.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.name, style = Type.row.copy(fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (track.played && !current) Colors.muted else Colors.text),
+                maxLines = if (track.isEpisode) 2 else 1, overflow = TextOverflow.Ellipsis)
+            if (track.isEpisode) {
+                Text((track.detail ?: track.album).uppercase(), style = Type.label.copy(fontSize = 10.sp), maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+            } else {
+                Text(track.artists, style = Type.value.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
-        if (track.durationMs > 0) Text(formatDuration(track.durationMs), style = Type.label.copy(fontSize = 10.sp, color = Colors.faint),
+        if (track.durationMs > 0 && !track.isEpisode) Text(formatDuration(track.durationMs), style = Type.label.copy(fontSize = 10.sp, color = Colors.faint),
             modifier = Modifier.padding(start = 12.dp))
     }
 }

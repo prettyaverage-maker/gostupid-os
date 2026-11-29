@@ -185,6 +185,55 @@ class MusicTest {
     }
 
     @Test
+    fun parsesPodcastsAndEpisodes() {
+        val today = java.util.Calendar.getInstance().apply { set(2026, java.util.Calendar.NOVEMBER, 29) }
+        val show = com.gostupid.launcher.music.parseShow(JSONObject("""{"id":"s1","uri":"spotify:show:s1","name":"Huberman Lab",
+            "publisher":"Scicomm Media","total_episodes":312,"images":[{"url":"cover","width":300}]}"""))!!
+        assertEquals("Scicomm Media · 312 episodes", show.subtitle)
+        assertEquals("cover", show.imageUrl)
+        val listening = com.gostupid.launcher.music.parseEpisode(JSONObject("""{"uri":"spotify:episode:e1","name":"Sleep","duration_ms":7200000,
+            "release_date":"2026-11-20","resume_point":{"fully_played":false,"resume_position_ms":6480000}}"""), "Huberman Lab", today)!!
+        assertEquals("20 Nov · 12 min left", listening.detail)
+        assertTrue(listening.isEpisode)
+        val done = com.gostupid.launcher.music.parseEpisode(JSONObject("""{"uri":"spotify:episode:e2","name":"Focus","duration_ms":3600000,
+            "release_date":"2025-03-02","resume_point":{"fully_played":true,"resume_position_ms":0}}"""), "Huberman Lab", today)!!
+        assertEquals("2 Mar 2025 · Played", done.detail)
+        assertTrue(done.played)
+        val fresh = com.gostupid.launcher.music.parseEpisode(JSONObject("""{"uri":"spotify:episode:e3","name":"New","duration_ms":2700000,
+            "release_date":"2026-11-28"}"""), "Huberman Lab", today)!!
+        assertEquals("28 Nov · 45 min", fresh.detail)
+        // An episode plays on its own so Spotify resumes it.
+        assertEquals(PlayRequest(null, listOf("spotify:episode:e2"), 0, SourceKind.Show), playRequest(show, listOf(listening, done), 1, null))
+    }
+
+    @Test
+    fun searchFindsPodcastsAndThePlayerKnowsEpisodes() {
+        val r = parseSearch(JSONObject("""{"shows":{"items":[null,{"id":"s1","uri":"spotify:show:s1","name":"Pod"}]},
+            "episodes":{"items":[{"uri":"spotify:episode:e1","name":"Ep","duration_ms":60000,"release_date":"2026-01-01"}]}}"""))
+        assertEquals(listOf("Pod"), r.shows.map { it.name })
+        assertEquals("Ep", r.episodes.single().name)
+        val p = parsePlayer(JSONObject("""{"is_playing":true,"progress_ms":1000,"item":{"type":"episode","uri":"spotify:episode:e1",
+            "name":"Ep","duration_ms":60000,"show":{"name":"Pod"}}}"""))!!
+        assertTrue(p.isEpisode)
+        assertEquals("Pod", p.artist)
+    }
+
+    @Test
+    fun savesTheLibraryForOffline() {
+        val lib = Library(
+            listOf(Source(SourceKind.Playlist, "p1", "spotify:playlist:p1", "Surf", "Jerry · 3 songs", "img")),
+            emptyList(),
+            listOf(Source(SourceKind.Show, "s1", "spotify:show:s1", "Pod")),
+        )
+        val tracks = mapOf("p1" to songs.take(2), "x" to null, "s1" to listOf(Track("spotify:episode:e", "Ep", "Pod", "Pod", 60_000, null, "1 Jan", true, true)))
+        val (lib2, tracks2) = com.gostupid.launcher.music.decodeCache(com.gostupid.launcher.music.encodeCache(lib, tracks))
+        assertEquals(lib, lib2)
+        assertEquals(songs.take(2), tracks2["p1"])
+        assertEquals(tracks["s1"], tracks2["s1"])
+        assertTrue("x" !in tracks2)
+    }
+
+    @Test
     fun formatsDurations() {
         assertEquals("3:05", formatDuration(185_000))
         assertEquals("0:00", formatDuration(-5))
@@ -239,7 +288,7 @@ class MusicTest {
                         ),
                         albums = listOf(Source(SourceKind.Album, "a1", "spotify:album:a1", "The Slow Rush", "Tame Impala · 2020")),
                     ),
-                    null, {}, {},
+                    null, {}, {}, note = "Offline · saved list",
                 )
             }
             MiniPlayer(playing, {}, {})
@@ -248,7 +297,7 @@ class MusicTest {
 
     @Test
     fun playlistScreen() = render("53-music-playlist") {
-        SourceView(Source(SourceKind.Album, "a1", "spotify:album:a1", "The Slow Rush", "Tame Impala · 2020"), songs, false, "spotify:track:2", {}, {}, {})
+        SourceView(Source(SourceKind.Album, "a1", "spotify:album:a1", "The Slow Rush", "Tame Impala · 2020"), art(), songs, false, "spotify:track:2", {}, {}, {})
     }
 
     @Test
@@ -266,6 +315,30 @@ class MusicTest {
     @Test
     fun nowPlayingScreen() = render("55-music-now-playing") {
         NowPlayingView(playing, art(), now = 0, where = "Playing on this phone", canRetry = false, actions = PlayerActions())
+    }
+
+    private val show = Source(SourceKind.Show, "s1", "spotify:show:s1", "The Daily Surf Report", "Swell Media · 412 episodes")
+    private val episodes = listOf(
+        Track("spotify:episode:1", "Big swell Monday: where to paddle out on the Gold Coast", "", "", 1_800_000, detail = "28 Nov · 30 min", isEpisode = true),
+        Track("spotify:episode:2", "Reading a forecast like a local", "", "", 2_700_000, detail = "21 Nov · 12 min left", isEpisode = true),
+        Track("spotify:episode:3", "Board choice for winter", "", "", 2_400_000, detail = "14 Nov · Played", played = true, isEpisode = true),
+    )
+
+    @Test
+    fun podcastsScreen() = render("57-music-podcasts") {
+        com.gostupid.launcher.music.PodcastList(
+            Library(emptyList(), emptyList(), listOf(show, Source(SourceKind.Show, "s2", "spotify:show:s2", "Huberman Lab", "Scicomm Media · 312 episodes"))),
+            null, null, {},
+        )
+    }
+
+    @Test
+    fun podcastScreen() = render("58-music-podcast") { SourceView(show, null, episodes, false, "spotify:episode:2", {}, {}, {}) }
+
+    @Test
+    fun episodePlayingScreen() = render("59-music-episode") {
+        NowPlayingView(playing.copy(title = "Reading a forecast like a local", artist = "The Daily Surf Report", durationMs = 2_700_000,
+            positionMs = 1_980_000, isEpisode = true, shuffle = false, repeat = Repeat.Off), art(), 0, "Playing on this phone", false, PlayerActions())
     }
 
     @Test

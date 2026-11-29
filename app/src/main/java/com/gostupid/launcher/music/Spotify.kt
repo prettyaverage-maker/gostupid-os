@@ -32,22 +32,35 @@ data class Track(
     val album: String = "",
     val durationMs: Long = 0,
     val imageUrl: String? = null,
+    /** Podcast episodes: release date and how far you've got, e.g. "20 Nov · 12 min left". */
+    val detail: String? = null,
+    val played: Boolean = false,
+    val isEpisode: Boolean = false,
 )
 
-enum class SourceKind { Liked, Recent, Playlist, Album, Artist }
+enum class SourceKind { Liked, Recent, Playlist, Album, Artist, Show }
 
-/** Something you can open and play: a playlist, an album, an artist, liked songs. */
-data class Source(val kind: SourceKind, val id: String, val uri: String?, val name: String, val subtitle: String = "")
+/** Something you can open and play: a playlist, an album, an artist, a podcast, liked songs. */
+data class Source(
+    val kind: SourceKind,
+    val id: String,
+    val uri: String?,
+    val name: String,
+    val subtitle: String = "",
+    val imageUrl: String? = null,
+)
 
-data class Library(val playlists: List<Source>, val albums: List<Source>)
+data class Library(val playlists: List<Source>, val albums: List<Source>, val shows: List<Source> = emptyList())
 
 data class SearchResults(
     val tracks: List<Track> = emptyList(),
     val artists: List<Source> = emptyList(),
     val albums: List<Source> = emptyList(),
     val playlists: List<Source> = emptyList(),
+    val shows: List<Source> = emptyList(),
+    val episodes: List<Track> = emptyList(),
 ) {
-    val isEmpty get() = tracks.isEmpty() && artists.isEmpty() && albums.isEmpty() && playlists.isEmpty()
+    val isEmpty get() = tracks.isEmpty() && artists.isEmpty() && albums.isEmpty() && playlists.isEmpty() && shows.isEmpty() && episodes.isEmpty()
 }
 
 enum class Repeat { Off, All, One }
@@ -65,6 +78,7 @@ data class NowPlaying(
     /** Where the sound is coming from when Spotify Connect is driving a speaker or computer. */
     val device: String? = null,
     val imageUrl: String? = null,
+    val isEpisode: Boolean = false,
     val sampledAt: Long = System.currentTimeMillis(),
 ) {
     /** Position now, counting on from the last sample while playing. */
@@ -108,6 +122,7 @@ object SpotifyConfig {
         "user-read-currently-playing",
         "user-read-recently-played",
         "user-library-read",
+        "user-read-playback-position",
         "playlist-read-private",
         "playlist-read-collaborative",
         "app-remote-control",
@@ -319,6 +334,8 @@ class SpotifyApi(private val context: Context) {
         playlists = request("GET", "/me/playlists?limit=50")!!.items().mapNotNull(::parsePlaylist),
         albums = runCatching { request("GET", "/me/albums?limit=50")!!.items().mapNotNull { it.optJSONObject("album")?.let(::parseAlbum) } }
             .getOrDefault(emptyList()),
+        shows = runCatching { request("GET", "/me/shows?limit=50")!!.items().mapNotNull { it.optJSONObject("show")?.let(::parseShow) } }
+            .getOrDefault(emptyList()),
     )
 
     /** The songs in [source], or null when Spotify won't list them (other people's playlists since February 2026). */
@@ -331,11 +348,12 @@ class SpotifyApi(private val context: Context) {
         } catch (e: SpotifyException) {
             if (e.code == 403 || e.code == 404) null else throw e
         }
+        SourceKind.Show -> request("GET", "/shows/${source.id}/episodes?limit=50")!!.items().mapNotNull { parseEpisode(it, source.name) }
         SourceKind.Artist -> null
     }
 
     suspend fun search(query: String): SearchResults =
-        parseSearch(request("GET", "/search?type=track,artist,album,playlist&limit=10&q=${encode(query)}")!!)
+        parseSearch(request("GET", "/search?type=track,artist,album,playlist,show,episode&limit=10&q=${encode(query)}")!!)
 
     // Spotify Connect control, used when the Spotify app on the phone can't be reached.
     suspend fun player(): NowPlaying? = request("GET", "/me/player?additional_types=track,episode")?.let(::parsePlayer)
@@ -405,6 +423,8 @@ fun playRequest(source: Source, tracks: List<Track>?, index: Int, userId: String
     SourceKind.Liked -> if (userId != null) PlayRequest("spotify:user:$userId:collection", emptyList(), index, source.kind)
         else PlayRequest(null, tracks.orEmpty().map { it.uri }, index, source.kind)
     SourceKind.Recent -> PlayRequest(null, tracks.orEmpty().map { it.uri }, index, source.kind)
+    // An episode on its own, so Spotify resumes where you left off.
+    SourceKind.Show -> PlayRequest(null, listOfNotNull(tracks?.getOrNull(index)?.uri ?: source.uri), 0, source.kind)
     else -> PlayRequest(source.uri, emptyList(), index, source.kind)
 }
 
@@ -450,6 +470,7 @@ fun parsePlaylist(o: JSONObject): Source? {
     return Source(
         SourceKind.Playlist, o.str("id") ?: return null, o.str("uri"), o.str("name") ?: return null,
         listOfNotNull(owner, if (count >= 0) "$count songs" else null).joinToString(" · "),
+        image(o),
     )
 }
 
@@ -457,12 +478,53 @@ fun parseAlbum(o: JSONObject): Source? {
     val id = o.str("id") ?: return null
     val name = o.str("name") ?: return null
     val year = o.str("release_date")?.take(4).orEmpty()
-    return Source(SourceKind.Album, id, o.str("uri"), name, listOf(artistNames(o), year).filter { it.isNotEmpty() }.joinToString(" · "))
+    return Source(SourceKind.Album, id, o.str("uri"), name, listOf(artistNames(o), year).filter { it.isNotEmpty() }.joinToString(" · "), image(o))
 }
 
 fun parseArtist(o: JSONObject): Source? {
     val id = o.str("id") ?: return null
-    return Source(SourceKind.Artist, id, o.str("uri"), o.str("name") ?: return null, "Artist")
+    return Source(SourceKind.Artist, id, o.str("uri"), o.str("name") ?: return null, "Artist", image(o))
+}
+
+fun parseShow(o: JSONObject): Source? {
+    val id = o.str("id") ?: return null
+    val count = o.optInt("total_episodes", -1)
+    val subtitle = listOfNotNull(o.str("publisher"), if (count > 0) "$count episodes" else null).joinToString(" · ")
+    return Source(SourceKind.Show, id, o.str("uri"), o.str("name") ?: return null, subtitle, image(o))
+}
+
+/** A podcast episode, with its date and how much is left to hear. */
+fun parseEpisode(o: JSONObject, showName: String? = null, today: java.util.Calendar = java.util.Calendar.getInstance()): Track? {
+    val uri = o.str("uri") ?: return null
+    val duration = o.optLong("duration_ms")
+    val resume = o.optJSONObject("resume_point")
+    val played = resume?.optBoolean("fully_played") == true
+    val position = resume?.optLong("resume_position_ms") ?: 0
+    val progress = when {
+        played -> "Played"
+        position > 0 -> "${((duration - position) / 60_000).coerceAtLeast(1)} min left"
+        duration > 0 -> "${(duration / 60_000).coerceAtLeast(1)} min"
+        else -> null
+    }
+    return Track(
+        uri = uri,
+        name = o.str("name") ?: return null,
+        artists = showName ?: o.optJSONObject("show")?.str("name").orEmpty(),
+        album = showName ?: o.optJSONObject("show")?.str("name").orEmpty(),
+        durationMs = duration,
+        imageUrl = image(o),
+        detail = listOfNotNull(o.str("release_date")?.let { releaseLabel(it, today) }, progress).joinToString(" · "),
+        played = played,
+        isEpisode = true,
+    )
+}
+
+/** "20 Nov" this year, "20 Nov 2024" before. */
+fun releaseLabel(date: String, today: java.util.Calendar = java.util.Calendar.getInstance()): String? {
+    val parts = date.split("-").mapNotNull { it.toIntOrNull() }
+    if (parts.size < 3) return parts.firstOrNull()?.toString()
+    val month = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec").getOrNull(parts[1] - 1) ?: return null
+    return if (parts[0] == today.get(java.util.Calendar.YEAR)) "${parts[2]} $month" else "${parts[2]} $month ${parts[0]}"
 }
 
 /** Recently played, newest first, each song once. */
@@ -475,11 +537,14 @@ fun parseSearch(json: JSONObject): SearchResults = SearchResults(
     albums = json.optJSONObject("albums")?.items().orEmpty().mapNotNull(::parseAlbum),
     // Playlist search results can contain nulls.
     playlists = json.optJSONObject("playlists")?.items().orEmpty().mapNotNull(::parsePlaylist),
+    shows = json.optJSONObject("shows")?.items().orEmpty().mapNotNull(::parseShow),
+    episodes = json.optJSONObject("episodes")?.items().orEmpty().mapNotNull { parseEpisode(it) },
 )
 
 fun parsePlayer(json: JSONObject, now: Long = System.currentTimeMillis()): NowPlaying? {
     val item = json.optJSONObject("item") ?: return null
-    val track = parseTrack(item) ?: return null
+    val episode = item.optString("type") == "episode"
+    val track = (if (episode) parseEpisode(item) else parseTrack(item)) ?: return null
     return NowPlaying(
         uri = track.uri,
         title = track.name,
@@ -492,6 +557,7 @@ fun parsePlayer(json: JSONObject, now: Long = System.currentTimeMillis()): NowPl
         repeat = when (json.optString("repeat_state")) { "context" -> Repeat.All; "track" -> Repeat.One; else -> Repeat.Off },
         device = json.optJSONObject("device")?.str("name"),
         imageUrl = track.imageUrl,
+        isEpisode = episode,
         sampledAt = now,
     )
 }

@@ -1,7 +1,6 @@
 package com.gostupid.launcher.music
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,8 +24,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.net.URL
 
 enum class PhoneLink { Idle, Connecting, Connected, NotInstalled, Failed }
 
@@ -92,6 +89,7 @@ object SpotifyPlayer {
         art = null
         artKey = null
         userId = null
+        MusicCache.clear(context)
         SpotifyTokens.clear(context)
     }
 
@@ -108,6 +106,7 @@ object SpotifyPlayer {
             shuffle = s.playbackOptions?.isShuffling == true,
             // App Remote: 0 off, 1 one, 2 all.
             repeat = when (s.playbackOptions?.repeatMode) { 1 -> Repeat.One; 2 -> Repeat.All; else -> Repeat.Off },
+            isEpisode = t.isEpisode || t.isPodcast,
         )
         val key = t.imageUri?.raw
         if (key != null && key != artKey) {
@@ -124,7 +123,7 @@ object SpotifyPlayer {
         val url = state?.imageUrl
         if (url != null && url != artKey) {
             artKey = url
-            art = loadImage(url)
+            art = Covers.load(url)
         } else if (url == null) {
             art = null
             artKey = null
@@ -157,6 +156,14 @@ object SpotifyPlayer {
         val paused = now?.paused ?: return
         now = now?.copy(paused = !paused, positionMs = now!!.position(), sampledAt = System.currentTimeMillis())
         command(context, { r -> if (paused) r.playerApi.resume() else r.playerApi.pause() }, { if (paused) it.resume() else it.pause() })
+    }
+
+    /** Podcasts: skip back or ahead by [deltaMs]. */
+    fun jump(context: Context, deltaMs: Long) {
+        val state = now ?: return
+        val target = (state.position() + deltaMs).coerceIn(0, state.durationMs.coerceAtLeast(0))
+        now = state.copy(positionMs = target, sampledAt = System.currentTimeMillis())
+        command(context, { it.playerApi.seekToRelativePosition(deltaMs) }, { it.seek(target) })
     }
 
     fun next(context: Context) = command(context, { it.playerApi.skipNext() }, { it.next() })
@@ -195,10 +202,6 @@ object SpotifyPlayer {
                 Notice.show(e.message ?: "Spotify didn't respond")
             }
         }
-    }
-
-    private suspend fun loadImage(url: String): ImageBitmap? = withContext(Dispatchers.IO) {
-        runCatching { URL(url).openStream().use { BitmapFactory.decodeStream(it) }?.asImageBitmap() }.getOrNull()
     }
 
     private fun describe(t: Throwable): String = when (t) {
