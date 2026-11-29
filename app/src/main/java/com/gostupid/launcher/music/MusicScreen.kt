@@ -1,0 +1,631 @@
+package com.gostupid.launcher.music
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.gostupid.launcher.Colors
+import com.gostupid.launcher.Grotesk
+import com.gostupid.launcher.Mono
+import com.gostupid.launcher.Type
+import com.gostupid.launcher.ui.InnerBack
+import com.gostupid.launcher.ui.Notice
+import com.gostupid.launcher.ui.PillButton
+import com.gostupid.launcher.ui.ScreenTitle
+import com.gostupid.launcher.ui.SearchField
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.security.MessageDigest
+
+enum class MusicTab(val label: String) { Library("Library"), Search("Search"), Playing("Playing") }
+
+/** Survives leaving the Music screen, so coming back is instant. */
+private object MusicCache {
+    var library by mutableStateOf<Library?>(null)
+    val tracks = mutableStateMapOf<String, List<Track>?>()
+    var query = ""
+    var results by mutableStateOf<SearchResults?>(null)
+}
+
+val likedSongs = Source(SourceKind.Liked, "liked", null, "Liked Songs", "Your library")
+val recentlyPlayed = Source(SourceKind.Recent, "recent", null, "Recently played", "Last 50 songs")
+
+@Composable
+fun MusicScreen() {
+    val context = LocalContext.current
+    remember { SpotifyState.load(context) }
+    val clientId = SpotifyState.clientId
+    var signingIn by remember { mutableStateOf(false) }
+    when {
+        clientId == null -> MusicSetup(remember { signingFingerprint(context) })
+        SpotifyState.signedIn -> MusicHome()
+        signingIn -> SpotifyLogin(clientId) { signingIn = false }
+        else -> MusicSignIn(SpotifyConfig.isSpotifyInstalled(context)) { signingIn = true }
+    }
+}
+
+// ---------- Setup and sign in ----------
+
+@Composable
+fun MusicSetup(fingerprint: String?) {
+    LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            Text("Spotify", style = Type.title, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
+            Text("Music needs the client ID of your Spotify developer app. Send it from your PC:", style = Type.body.copy(color = Colors.secondary))
+            Code("adb shell am broadcast -n com.gostupid.launcher/.music.SpotifyKeyReceiver --es id YOUR_CLIENT_ID")
+            Header("In your Spotify dashboard")
+            Fact("Redirect URI", SpotifyConfig.REDIRECT_URI)
+            Fact("Android package", "com.gostupid.launcher")
+            fingerprint?.let { Fact("SHA-1 fingerprint", it) }
+            Fact("APIs", "Web API, Android")
+        }
+    }
+}
+
+@Composable
+fun MusicSignIn(spotifyInstalled: Boolean, onConnect: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Text("Spotify", style = Type.title, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
+        Text(
+            "Sign in to browse your playlists, liked songs and search. Use your email and password; Google sign-in doesn't work here.",
+            style = Type.body.copy(color = Colors.secondary),
+        )
+        Spacer(Modifier.height(20.dp))
+        Fact("Spotify app", if (spotifyInstalled) "Installed. Music plays through it." else "Not installed. Needed to play on this phone.")
+        Fact("Account", "Spotify Premium")
+        Spacer(Modifier.height(32.dp))
+        PillButton("Connect Spotify", null, onConnect, filled = true, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun SpotifyLogin(clientId: String, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val verifier = remember { Pkce.verifier() }
+    val nonce = remember { Pkce.verifier().take(24) }
+    var busy by remember { mutableStateOf(false) }
+    ScreenTitle("Sign in")
+    InnerBack(true, onClose)
+
+    fun finish(result: AuthResult) {
+        if (busy) return
+        when (result) {
+            is AuthResult.Code -> {
+                busy = true
+                scope.launch {
+                    try {
+                        SpotifyTokens.exchange(context, clientId, result.code, verifier)
+                        SpotifyPlayer.connect(context)
+                    } catch (e: Exception) {
+                        Notice.show(e.message ?: "Sign-in failed")
+                    }
+                    onClose()
+                }
+            }
+            is AuthResult.Failed -> {
+                Notice.show(result.reason)
+                onClose()
+            }
+        }
+    }
+
+    if (busy) {
+        Text("SIGNING IN…", style = Type.label, modifier = Modifier.padding(top = 24.dp))
+        return
+    }
+    AndroidView(
+        modifier = Modifier.fillMaxSize().imePadding(),
+        factory = { ctx ->
+            WebView(ctx).apply {
+                setBackgroundColor(android.graphics.Color.BLACK)
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                        val result = parseCallback(request.url.toString(), nonce) ?: return false
+                        finish(result)
+                        return true
+                    }
+
+                    override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                        parseCallback(url, nonce)?.let { view.stopLoading(); finish(it) }
+                    }
+                }
+                loadUrl(authorizeUrl(clientId, Pkce.challenge(verifier), nonce))
+            }
+        },
+    )
+}
+
+// ---------- Signed in ----------
+
+@Composable
+private fun MusicHome() {
+    val context = LocalContext.current
+    var tab by rememberSaveable { mutableStateOf(if (SpotifyPlayer.now != null) MusicTab.Playing else MusicTab.Library) }
+    var opened by remember { mutableStateOf<Source?>(null) }
+    LaunchedEffect(Unit) { SpotifyPlayer.connect(context) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            SpotifyPlayer.refresh(context)
+            delay(if (SpotifyPlayer.now?.paused == false) 4_000 else 8_000)
+        }
+    }
+    InnerBack(opened != null) { opened = null }
+
+    Column(Modifier.fillMaxSize()) {
+        if (opened == null) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                MusicTab.entries.forEach { t ->
+                    Text(t.label.uppercase(), style = Type.label.copy(fontSize = 11.sp, color = if (t == tab) Colors.text else Colors.faint),
+                        modifier = Modifier.clickable { tab = t }.padding(vertical = 8.dp))
+                }
+            }
+        }
+        Box(Modifier.weight(1f)) {
+            val source = opened
+            when {
+                source != null -> SourcePage(source)
+                tab == MusicTab.Library -> LibraryTab { opened = it }
+                tab == MusicTab.Search -> SearchTab { opened = it }
+                else -> PlayingTab()
+            }
+        }
+        val playing = SpotifyPlayer.now
+        if (playing != null && (tab != MusicTab.Playing || opened != null)) {
+            MiniPlayer(playing, onOpen = { opened = null; tab = MusicTab.Playing }, onToggle = { SpotifyPlayer.togglePlay(context) })
+        }
+    }
+}
+
+@Composable
+private fun LibraryTab(onOpen: (Source) -> Unit) {
+    val context = LocalContext.current
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        try {
+            MusicCache.library = SpotifyApi(context).library()
+        } catch (e: Exception) {
+            error = e.message
+        }
+    }
+    LibraryList(MusicCache.library, error, onOpen, onSignOut = { SpotifyPlayer.signOut(context) })
+}
+
+@Composable
+fun LibraryList(library: Library?, error: String?, onOpen: (Source) -> Unit, onSignOut: () -> Unit) {
+    LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            SourceRow(likedSongs, onOpen)
+            SourceRow(recentlyPlayed, onOpen)
+        }
+        if (library == null) {
+            item { Text(error ?: "LOADING…", style = Type.label, modifier = Modifier.padding(top = 24.dp)) }
+        } else {
+            sourceSection("Playlists", library.playlists, onOpen)
+            sourceSection("Albums", library.albums, onOpen)
+        }
+        item {
+            Text("SIGN OUT OF SPOTIFY", style = Type.label.copy(color = Colors.faint),
+                modifier = Modifier.clickable(onClick = onSignOut).padding(top = 32.dp, bottom = 24.dp))
+        }
+    }
+}
+
+@Composable
+private fun SourcePage(source: Source) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    ScreenTitle(source.name)
+    val canList = source.kind != SourceKind.Artist
+    var loading by remember(source) { mutableStateOf(canList && !MusicCache.tracks.containsKey(source.id)) }
+    LaunchedEffect(source) {
+        if (!canList) return@LaunchedEffect
+        try {
+            MusicCache.tracks[source.id] = SpotifyApi(context).tracks(source)
+        } catch (e: Exception) {
+            Notice.show(e.message ?: "Couldn't load songs")
+        }
+        loading = false
+    }
+    val tracks = MusicCache.tracks[source.id]
+    val play: (Int, Boolean?) -> Unit = { index, shuffle ->
+        scope.launch {
+            val user = if (source.kind == SourceKind.Liked) SpotifyPlayer.userId(context) else null
+            SpotifyPlayer.play(context, playRequest(source, tracks, index, user), shuffle)
+        }
+    }
+    SourceView(
+        source, tracks, loading, SpotifyPlayer.now?.uri,
+        onPlay = { play(it, null) },
+        onPlayAll = { play(0, false) },
+        onShuffle = { play(tracks?.indices?.randomOrNull() ?: 0, true) },
+    )
+}
+
+@Composable
+fun SourceView(
+    source: Source,
+    tracks: List<Track>?,
+    loading: Boolean,
+    playingUri: String?,
+    onPlay: (Int) -> Unit,
+    onPlayAll: () -> Unit,
+    onShuffle: () -> Unit,
+) {
+    LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            Text(source.name, style = Type.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (source.subtitle.isNotEmpty()) Text(source.subtitle.uppercase(), style = Type.label, modifier = Modifier.padding(top = 6.dp))
+            Row(Modifier.padding(top = 20.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PillButton("Play", Icons.Filled.PlayArrow, onPlayAll, filled = true)
+                if (source.kind != SourceKind.Artist) PillButton("Shuffle", Icons.Filled.Shuffle, onShuffle, filled = false)
+            }
+            when {
+                loading -> Text("LOADING…", style = Type.label, modifier = Modifier.padding(top = 12.dp))
+                tracks == null && source.kind == SourceKind.Artist ->
+                    Note("Plays this artist on Spotify, starting with their popular songs.")
+                tracks == null -> Note("Spotify only lists the songs in playlists you own or collaborate on. You can still play this one.")
+                tracks.isEmpty() -> Note("No songs here yet.")
+            }
+        }
+        itemsIndexed(tracks.orEmpty()) { i, t -> TrackRow(t, i + 1, t.uri == playingUri) { onPlay(i) } }
+    }
+}
+
+@Composable
+private fun SearchTab(onOpen: (Source) -> Unit) {
+    val context = LocalContext.current
+    var query by rememberSaveable { mutableStateOf(MusicCache.query) }
+    LaunchedEffect(query) {
+        MusicCache.query = query
+        if (query.isBlank()) {
+            MusicCache.results = null
+            return@LaunchedEffect
+        }
+        delay(350)
+        try {
+            MusicCache.results = SpotifyApi(context).search(query.trim())
+        } catch (e: Exception) {
+            Notice.show(e.message ?: "Search failed")
+        }
+    }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        SearchField(query, { query = it }, "Songs, artists, albums")
+        Spacer(Modifier.height(8.dp))
+        SearchResultsView(
+            MusicCache.results.takeIf { query.isNotBlank() }, SpotifyPlayer.now?.uri,
+            onTrack = { SpotifyPlayer.play(context, PlayRequest(null, listOf(it.uri), 0)) },
+            onOpen = onOpen,
+        )
+    }
+}
+
+@Composable
+fun SearchResultsView(results: SearchResults?, playingUri: String?, onTrack: (Track) -> Unit, onOpen: (Source) -> Unit) {
+    LazyColumn(Modifier.fillMaxSize()) {
+        if (results == null) return@LazyColumn
+        if (results.isEmpty) item { Note("Nothing found.") }
+        if (results.tracks.isNotEmpty()) {
+            item { Header("Songs") }
+            items(results.tracks) { t -> TrackRow(t, null, t.uri == playingUri) { onTrack(t) } }
+        }
+        sourceSection("Artists", results.artists, onOpen)
+        sourceSection("Albums", results.albums, onOpen)
+        sourceSection("Playlists", results.playlists, onOpen)
+    }
+}
+
+@Composable
+private fun PlayingTab() {
+    val context = LocalContext.current
+    val state = SpotifyPlayer.now
+    var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(state?.paused, state?.sampledAt) {
+        while (state != null && !state.paused) {
+            clock = System.currentTimeMillis()
+            delay(500)
+        }
+    }
+    val where = when {
+        SpotifyPlayer.link == PhoneLink.Connected -> "Playing on this phone"
+        state?.device != null -> "Playing on ${state.device}"
+        SpotifyPlayer.link == PhoneLink.Connecting -> "Connecting to the Spotify app…"
+        SpotifyPlayer.link == PhoneLink.NotInstalled -> "Install the Spotify app to play on this phone"
+        else -> SpotifyPlayer.linkProblem
+    }
+    NowPlayingView(
+        state = state,
+        art = SpotifyPlayer.art,
+        now = clock,
+        where = where,
+        canRetry = SpotifyPlayer.link == PhoneLink.Failed,
+        actions = PlayerActions(
+            toggle = { SpotifyPlayer.togglePlay(context) },
+            next = { SpotifyPlayer.next(context) },
+            previous = { SpotifyPlayer.previous(context) },
+            seek = { SpotifyPlayer.seek(context, it) },
+            shuffle = { SpotifyPlayer.toggleShuffle(context) },
+            repeat = { SpotifyPlayer.cycleRepeat(context) },
+            retry = { SpotifyPlayer.connect(context) },
+        ),
+    )
+}
+
+class PlayerActions(
+    val toggle: () -> Unit = {},
+    val next: () -> Unit = {},
+    val previous: () -> Unit = {},
+    val seek: (Long) -> Unit = {},
+    val shuffle: () -> Unit = {},
+    val repeat: () -> Unit = {},
+    val retry: () -> Unit = {},
+)
+
+private val grayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+
+@Composable
+fun NowPlayingView(state: NowPlaying?, art: ImageBitmap?, now: Long, where: String?, canRetry: Boolean, actions: PlayerActions) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (state == null) {
+            Spacer(Modifier.weight(1f))
+            Icon(Icons.Filled.MusicNote, null, tint = Colors.faint, modifier = Modifier.size(40.dp))
+            Spacer(Modifier.height(16.dp))
+            Text("NOTHING PLAYING", style = Type.label.copy(color = Colors.secondary))
+            Spacer(Modifier.height(8.dp))
+            Text("Pick something from your library or search.", style = Type.body.copy(fontSize = 15.sp, color = Colors.muted), textAlign = TextAlign.Center)
+            Spacer(Modifier.weight(1f))
+            Where(where, canRetry, actions.retry)
+            return@Column
+        }
+
+        Spacer(Modifier.weight(0.4f))
+        Box(
+            Modifier.fillMaxWidth(0.86f).aspectRatio(1f).clip(RoundedCornerShape(6.dp)).background(Color(0xFF1B1C1C)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (art != null) Image(art, state.album, contentScale = ContentScale.Crop, colorFilter = grayscale, modifier = Modifier.fillMaxSize())
+            else Icon(Icons.Filled.MusicNote, null, tint = Colors.faint, modifier = Modifier.size(56.dp))
+        }
+        Spacer(Modifier.height(28.dp))
+        Column(Modifier.fillMaxWidth()) {
+            Text(
+                state.title,
+                style = androidx.compose.ui.text.TextStyle(fontFamily = Grotesk, fontSize = 24.sp, fontWeight = FontWeight.Medium, color = Colors.text),
+                maxLines = 1,
+                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2_000),
+            )
+            Text(state.artist, style = Type.body.copy(fontSize = 15.sp, color = Colors.secondary.copy(alpha = 0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(20.dp))
+        SeekBar(state.position(now), state.durationMs, actions.seek)
+        Spacer(Modifier.height(20.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Toggle(Icons.Filled.Shuffle, "Shuffle", state.shuffle, actions.shuffle)
+            Control(Icons.Filled.SkipPrevious, "Previous", 36.dp, actions.previous)
+            Box(
+                Modifier.size(72.dp).clip(CircleShape).background(Colors.text).clickable(onClick = actions.toggle),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(if (state.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (state.paused) "Play" else "Pause",
+                    tint = Color.Black, modifier = Modifier.size(36.dp))
+            }
+            Control(Icons.Filled.SkipNext, "Next", 36.dp, actions.next)
+            Toggle(if (state.repeat == Repeat.One) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Repeat", state.repeat != Repeat.Off, actions.repeat)
+        }
+        Spacer(Modifier.weight(0.6f))
+        Where(where, canRetry, actions.retry)
+    }
+}
+
+@Composable
+private fun Where(where: String?, canRetry: Boolean, retry: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        where?.let { Text(it.uppercase(), style = Type.label.copy(fontSize = 10.sp), textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false)) }
+        if (canRetry) Text("   RETRY", style = Type.label.copy(fontSize = 10.sp, color = Colors.text), modifier = Modifier.clickable(onClick = retry))
+    }
+}
+
+@Composable
+private fun SeekBar(position: Long, duration: Long, onSeek: (Long) -> Unit) {
+    var dragging by remember { mutableStateOf(false) }
+    var dragFraction by remember { mutableFloatStateOf(0f) }
+    val fraction = if (dragging) dragFraction else if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+    val shown = if (dragging) (dragFraction * duration).toLong() else position
+    Column(Modifier.fillMaxWidth()) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(28.dp)
+                .pointerInput(duration) { detectTapGestures { onSeek((it.x / size.width * duration).toLong().coerceIn(0, duration)) } }
+                .pointerInput(duration) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragging = true; dragFraction = (it.x / size.width).coerceIn(0f, 1f) },
+                        onDragEnd = { onSeek((dragFraction * duration).toLong()); dragging = false },
+                        onDragCancel = { dragging = false },
+                    ) { change, _ -> dragFraction = (change.position.x / size.width).coerceIn(0f, 1f) }
+                },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(Modifier.fillMaxWidth().height(2.dp).background(Colors.faint.copy(alpha = 0.4f)))
+            Box(Modifier.fillMaxWidth(fraction).height(2.dp).background(Colors.text))
+        }
+        Row(Modifier.fillMaxWidth()) {
+            Text(formatDuration(shown), style = Type.label.copy(fontSize = 10.sp), modifier = Modifier.weight(1f))
+            Text("-" + formatDuration(duration - shown), style = Type.label.copy(fontSize = 10.sp))
+        }
+    }
+}
+
+@Composable
+private fun Control(icon: ImageVector, label: String, size: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+    Box(Modifier.size(56.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = Colors.text, modifier = Modifier.size(size))
+    }
+}
+
+@Composable
+private fun Toggle(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
+    Column(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center) {
+        Icon(icon, label, tint = if (on) Colors.text else Colors.faint, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(4.dp))
+        Box(Modifier.size(4.dp).clip(CircleShape).background(if (on) Colors.text else Color.Transparent))
+    }
+}
+
+@Composable
+fun MiniPlayer(state: NowPlaying, onOpen: () -> Unit, onToggle: () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Colors.faint.copy(alpha = 0.3f)))
+        Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(state.title, style = Type.row.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(state.artist.uppercase(), style = Type.label.copy(fontSize = 10.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onToggle), contentAlignment = Alignment.Center) {
+                Icon(if (state.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (state.paused) "Play" else "Pause",
+                    tint = Colors.text, modifier = Modifier.size(28.dp))
+            }
+        }
+    }
+}
+
+// ---------- Rows ----------
+
+private fun LazyListScope.sourceSection(title: String, sources: List<Source>, onOpen: (Source) -> Unit) {
+    if (sources.isEmpty()) return
+    item { Header(title) }
+    items(sources, key = { "${title}-${it.id}" }) { SourceRow(it, onOpen) }
+}
+
+@Composable
+private fun SourceRow(source: Source, onOpen: (Source) -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable { onOpen(source) }.padding(vertical = 11.dp)) {
+        Text(source.name, style = Type.row.copy(fontSize = 19.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (source.subtitle.isNotEmpty()) {
+            Text(source.subtitle.uppercase(), style = Type.label.copy(fontSize = 10.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 3.dp))
+        }
+    }
+}
+
+@Composable
+private fun TrackRow(track: Track, number: Int?, current: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (number != null || current) {
+            Box(Modifier.width(32.dp)) {
+                if (current) Icon(Icons.Filled.PlayArrow, "Playing", tint = Colors.text, modifier = Modifier.size(14.dp))
+                else Text("$number", style = Type.label.copy(fontSize = 11.sp, color = Colors.faint))
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(track.name, style = Type.row.copy(fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal),
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.artists, style = Type.value.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (track.durationMs > 0) Text(formatDuration(track.durationMs), style = Type.label.copy(fontSize = 10.sp, color = Colors.faint),
+            modifier = Modifier.padding(start = 12.dp))
+    }
+}
+
+@Composable
+private fun Header(text: String) =
+    Text(text.uppercase(), style = Type.label, modifier = Modifier.padding(top = 24.dp, bottom = 6.dp))
+
+@Composable
+private fun Note(text: String) =
+    Text(text, style = Type.body.copy(fontSize = 15.sp, lineHeight = 22.sp, color = Colors.muted), modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
+
+@Composable
+private fun Fact(label: String, value: String) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(label.uppercase(), style = Type.label.copy(fontSize = 10.sp))
+        Text(value, style = androidx.compose.ui.text.TextStyle(fontFamily = Mono, fontSize = 13.sp, color = Colors.text), modifier = Modifier.padding(top = 3.dp))
+    }
+}
+
+@Composable
+private fun Code(text: String) {
+    Text(
+        text,
+        style = androidx.compose.ui.text.TextStyle(fontFamily = Mono, fontSize = 12.sp, lineHeight = 18.sp, color = Colors.text),
+        modifier = Modifier.padding(vertical = 16.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1B1C1C)).padding(14.dp),
+    )
+}
+
+/** The SHA-1 Spotify asks for, read from this app's own signature so it's always right. */
+fun signingFingerprint(context: Context): String? = runCatching {
+    val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+    val cert = info.signingInfo?.apkContentsSigners?.firstOrNull() ?: return null
+    MessageDigest.getInstance("SHA-1").digest(cert.toByteArray()).joinToString(":") { "%02X".format(it) }
+}.getOrNull()

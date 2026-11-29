@@ -85,6 +85,19 @@ class SettingsLockScreenshotTest {
     }
 
     @Test
+    fun lockScreenWithMusic() = render("20b-lock-screen-music", false) {
+        LockContent(
+            status = status,
+            weather = Weather(24, 1),
+            markets = LockMarkets(indices = quotes, watchlist = watch, portfolio = null, headlines = emptyList()),
+            unread = 0,
+            torchOn = false,
+            onUnlock = {}, onCamera = {}, onTorch = {},
+            music = com.gostupid.launcher.music.NowPlaying("u", "Borderline", "Tame Impala", "The Slow Rush", 237_000, 84_000, paused = false),
+        )
+    }
+
+    @Test
     fun quickPanel() = render("21-quick-panel", false) {
         QuickPanelContent(
             status = status,

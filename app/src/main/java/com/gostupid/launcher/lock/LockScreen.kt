@@ -25,6 +25,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -61,6 +64,8 @@ import com.gostupid.launcher.finance.formatPrice
 import com.gostupid.launcher.finance.indexNames
 import com.gostupid.launcher.finance.label
 import com.gostupid.launcher.finance.portfolio
+import com.gostupid.launcher.music.NowPlaying
+import com.gostupid.launcher.music.SpotifyPlayer
 import com.gostupid.launcher.system.Torch
 import kotlinx.coroutines.delay
 
@@ -112,6 +117,9 @@ fun LockScreen(status: Status, onUnlock: () -> Unit) {
         onUnlock = onUnlock,
         onCamera = { LockState.camera = true },
         onTorch = { torch = Torch.toggle(context) },
+        music = SpotifyPlayer.now?.takeIf { SpotifyPlayer.onPhone },
+        onMusicToggle = { SpotifyPlayer.togglePlay(context) },
+        onMusicNext = { SpotifyPlayer.next(context) },
     )
 }
 
@@ -127,6 +135,9 @@ fun LockContent(
     onUnlock: () -> Unit,
     onCamera: () -> Unit,
     onTorch: () -> Unit,
+    music: NowPlaying? = null,
+    onMusicToggle: () -> Unit = {},
+    onMusicNext: () -> Unit = {},
 ) {
     var drag by remember { mutableFloatStateOf(0f) }
     Box(
@@ -218,6 +229,24 @@ fun LockContent(
             ) {
                 Icon(if (torchOn) Icons.Filled.FlashlightOn else Icons.Filled.PhotoCamera, "Camera, hold for torch",
                     tint = if (torchOn) surface else Colors.text, modifier = Modifier.size(19.dp))
+            }
+        }
+
+        music?.let { m ->
+            Row(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp).width(240.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${m.title} · ${m.artist}".uppercase(),
+                    style = mono(9.sp, tertiary.copy(alpha = 0.7f)),
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2_000),
+                )
+                Icon(if (m.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (m.paused) "Play" else "Pause", tint = Colors.text,
+                    modifier = Modifier.padding(start = 10.dp).size(36.dp).clip(CircleShape).combinedClickable(onClick = onMusicToggle).padding(8.dp))
+                Icon(Icons.Filled.SkipNext, "Next", tint = Colors.text,
+                    modifier = Modifier.size(36.dp).clip(CircleShape).combinedClickable(onClick = onMusicNext).padding(8.dp))
             }
         }
 

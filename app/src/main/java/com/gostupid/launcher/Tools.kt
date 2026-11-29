@@ -20,6 +20,7 @@ enum class Screen(val title: String, val isTab: Boolean) {
     Messages("Messages", false),
     Camera("Camera", false),
     Clock("Clock", false),
+    Music("Music", false),
 }
 
 sealed interface Tool {
@@ -27,7 +28,7 @@ sealed interface Tool {
 
     data class Internal(override val label: String, val screen: Screen) : Tool
 
-    // Still opens the LineageOS app until our own version is built.
+    // Opens another installed app. Every tool is built in now; kept for future add-ons.
     data class External(override val label: String, val intent: () -> Intent) : Tool
 }
 
@@ -39,7 +40,7 @@ object AllTools {
     val contacts = Tool.Internal("Contacts", Screen.Contacts)
     val messages = Tool.Internal("Messages", Screen.Messages)
     val clock = Tool.Internal("Clock", Screen.Clock)
-    val music = Tool.External("Music") { category(Intent.CATEGORY_APP_MUSIC) }
+    val music = Tool.Internal("Music", Screen.Music)
     val camera = Tool.Internal("Camera", Screen.Camera)
     val calculator = Tool.Internal("Calculator", Screen.Calculator)
     val maps = Tool.Internal("Maps", Screen.Maps)

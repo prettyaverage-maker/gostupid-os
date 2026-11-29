@@ -82,6 +82,9 @@ object Lockdown {
         )
         // Android's Bluetooth pairing confirmation dialog lives in the Settings app; nothing in GoStupid opens Settings itself.
         val pairing = listOf("com.android.settings").filter { runCatching { pm.getPackageInfo(it, 0) }.isSuccess }
-        return (listOf(context.packageName) + handlers + callAndSms + pairing).filter { it != "android" }.toSet()
+        // Music plays through the Spotify app; it opens briefly the first time to approve GoStupid.
+        val spotify = listOf(com.gostupid.launcher.music.SpotifyConfig.SPOTIFY_PACKAGE)
+            .filter { runCatching { pm.getPackageInfo(it, 0) }.isSuccess }
+        return (listOf(context.packageName) + handlers + callAndSms + pairing + spotify).filter { it != "android" }.toSet()
     }
 }

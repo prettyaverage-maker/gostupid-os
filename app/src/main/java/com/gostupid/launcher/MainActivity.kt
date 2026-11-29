@@ -46,6 +46,7 @@ import com.gostupid.launcher.lock.LockState
 import com.gostupid.launcher.maps.MapsScreen
 import com.gostupid.launcher.messages.EXTRA_ADDRESS
 import com.gostupid.launcher.messages.MessagesScreen
+import com.gostupid.launcher.music.MusicScreen
 import com.gostupid.launcher.phone.PhoneScreen
 import com.gostupid.launcher.phone.placeCall
 import com.gostupid.launcher.settings.BluetoothScreen
@@ -183,6 +184,7 @@ private fun App(onUnlock: () -> Unit) {
                         Screen.Messages -> MessagesScreen()
                         Screen.Camera -> CameraScreen(secure = false, onExit = { screen = tab })
                         Screen.Clock -> ClockScreen()
+                        Screen.Music -> MusicScreen()
                     }
                 }
                 if (screen.isTab && !immersive) BottomNav(current = screen, onSelect = open)
