@@ -241,3 +241,34 @@ fun mobileInfo(context: Context): MobileInfo {
         simReady = ready,
     )
 }
+
+/**
+ * Switches Android keeps for system apps. They work when GoStupid is built into GoStupidOS as a
+ * privileged app; on a normal install [canSet] is false and the UI explains why.
+ */
+object Airplane {
+    fun isOn(context: Context) =
+        android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.AIRPLANE_MODE_ON, 0) == 1
+
+    fun canSet(context: Context) =
+        context.checkSelfPermission("android.permission.NETWORK_AIRPLANE_MODE") == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    fun set(context: Context, on: Boolean): Boolean = canSet(context) && runCatching {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        android.net.ConnectivityManager::class.java.getMethod("setAirplaneMode", Boolean::class.javaPrimitiveType).invoke(cm, on)
+    }.isSuccess
+}
+
+object MobileData {
+    fun isOn(context: Context) = runCatching {
+        context.getSystemService(android.telephony.TelephonyManager::class.java).isDataEnabled
+    }.getOrDefault(false)
+
+    fun canSet(context: Context) =
+        context.checkSelfPermission("android.permission.MODIFY_PHONE_STATE") == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    fun set(context: Context, on: Boolean): Boolean = canSet(context) && runCatching {
+        context.getSystemService(android.telephony.TelephonyManager::class.java)
+            .setDataEnabledForReason(android.telephony.TelephonyManager.DATA_ENABLED_REASON_USER, on)
+    }.isSuccess
+}

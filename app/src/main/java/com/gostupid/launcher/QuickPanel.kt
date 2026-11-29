@@ -68,6 +68,10 @@ import com.gostupid.launcher.system.Brightness
 import com.gostupid.launcher.system.Sound
 import com.gostupid.launcher.system.SoundMode
 import com.gostupid.launcher.system.Torch
+import com.gostupid.launcher.system.Airplane
+import com.gostupid.launcher.system.MobileData
+import androidx.compose.material.icons.filled.AirplanemodeActive
+import androidx.compose.material.icons.filled.SignalCellularAlt
 import com.gostupid.launcher.system.Wifi
 import com.gostupid.launcher.ui.Notice
 import kotlinx.coroutines.launch
@@ -143,6 +147,7 @@ fun QuickPanel(status: Status, onClose: () -> Unit, open: (Screen) -> Unit) {
     DisposableEffect(Unit) { onDispose { bluetooth.close() } }
     val (tick, refresh) = rememberRefresh(1_500)
     fun needsOwner() = Notice.show("Needs the lockdown (device owner) to be active")
+    fun needsOs() = Notice.show("Needs GoStupidOS, where GoStupid is part of the system")
     fun go(screen: Screen) { onClose(); open(screen) }
 
     key(tick) {
@@ -160,6 +165,10 @@ fun QuickPanel(status: Status, onClose: () -> Unit, open: (Screen) -> Unit) {
             }, sound == SoundMode.Ring, { Sound.cycle(context); refresh() }, { go(Screen.Settings) }),
             Tile("Auto brightness", if (Brightness.auto(context)) "On" else "Off", Icons.Filled.BrightnessAuto, Brightness.auto(context),
                 { Brightness.setAuto(context, !Brightness.auto(context)); refresh() }, { go(Screen.Display) }),
+            Tile("Airplane", if (Airplane.isOn(context)) "On" else "Off", Icons.Filled.AirplanemodeActive, Airplane.isOn(context),
+                { if (!Airplane.set(context, !Airplane.isOn(context))) needsOs(); refresh() }, { go(Screen.Mobile) }),
+            Tile("Mobile data", if (MobileData.isOn(context)) "On" else "Off", Icons.Filled.SignalCellularAlt, MobileData.isOn(context),
+                { if (!MobileData.set(context, !MobileData.isOn(context))) needsOs(); refresh() }, { go(Screen.Mobile) }),
             Tile("Settings", "All settings", Icons.Filled.Settings, false, { go(Screen.Settings) }, { go(Screen.Settings) }),
         )
         QuickPanelContent(

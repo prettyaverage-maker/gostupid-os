@@ -1,0 +1,82 @@
+//
+// GoStupidOS additions. See product.mk.
+//
+
+// The GoStupid launcher, signed with its own key so `adb install -r -t` updates keep working
+// and Spotify's registered fingerprint stays valid. build.sh drops the APK in here.
+android_app_import {
+    name: "GoStupid",
+    apk: "GoStupid.apk",
+    // Already signed (v2/v3), zip-aligned, with dex and native libraries stored uncompressed.
+    preprocessed: true,
+    privileged: true,
+    system_ext_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    required: [
+        "privapp-permissions-gostupid.xml",
+        "gostupid-sysconfig.xml",
+    ],
+    // LineageOS and AOSP apps GoStupid replaces. They're left out of the image entirely.
+    overrides: [
+        // Home screens
+        "Launcher3",
+        "Launcher3QuickStep",
+        "Launcher3QuickStepGo",
+        "Trebuchet",
+        // Phone, messages, contacts
+        "Dialer",
+        "messaging",
+        "Contacts",
+        // Everyday apps
+        "Aperture",
+        "Camera2",
+        "DeskClock",
+        "Etar",
+        "Calendar",
+        "ExactCalculator",
+        "Jelly",
+        "Browser2",
+        "Glimpse",
+        "Gallery2",
+        "Recorder",
+        "Twelve",
+        "Music",
+        "Camelot",
+        "Profiles",
+        "AudioFX",
+        // Personalisation and extras nobody can reach
+        "Backgrounds",
+        "AvatarPicker",
+        "ThemePicker",
+        "ThemesStub",
+        "QuickAccessWallet",
+        "QuickSearchBox",
+        "Seedvault",
+        // LineageOS's updater would offer LineageOS builds and replace GoStupidOS.
+        "Updater",
+    ],
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-gostupid.xml",
+    src: "permissions/privapp-permissions-gostupid.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}
+
+prebuilt_etc {
+    name: "gostupid-sysconfig.xml",
+    src: "permissions/gostupid-sysconfig.xml",
+    sub_dir: "sysconfig",
+    system_ext_specific: true,
+}
+
+// Framework defaults: GoStupid is the default phone and SMS app from first boot.
+runtime_resource_overlay {
+    name: "GoStupidFrameworkOverlay",
+    manifest: "overlay/framework/AndroidManifest.xml",
+    resource_dirs: ["overlay/framework/res"],
+    product_specific: true,
+}

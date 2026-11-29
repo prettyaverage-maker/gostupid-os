@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Nothing Phone (1) "Spacewar": the LineageOS device tree, kernel and hardware support,
+    and the phone's proprietary driver files from TheMuppets. build.sh fills in @BRANCH@.
+-->
+<manifest>
+    <project name="LineageOS/android_device_nothing_spacewar" path="device/nothing/Spacewar" remote="github" revision="@BRANCH@" />
+    <project name="LineageOS/android_kernel_nothing_sm7325" path="kernel/nothing/sm7325" remote="github" revision="@BRANCH@" />
+    <project name="LineageOS/android_hardware_nothing" path="hardware/nothing" remote="github" revision="@BRANCH@" />
+    <project name="TheMuppets/proprietary_vendor_nothing_spacewar" path="vendor/nothing/Spacewar" remote="github" revision="@BRANCH@" />
+</manifest>

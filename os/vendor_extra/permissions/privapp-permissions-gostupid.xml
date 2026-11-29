@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Privileged permissions GoStupid may hold on GoStupidOS. Android refuses to boot if a
+    privileged app asks for a privileged permission that isn't listed here, so keep this in
+    step with app/src/main/AndroidManifest.xml.
+-->
+<permissions>
+    <privapp-permissions package="com.gostupid.launcher">
+        <!-- Airplane mode switch -->
+        <permission name="android.permission.NETWORK_AIRPLANE_MODE" />
+        <!-- Mobile data switch -->
+        <permission name="android.permission.MODIFY_PHONE_STATE" />
+        <!-- Monochrome system theme, ADB on first boot -->
+        <permission name="android.permission.WRITE_SECURE_SETTINGS" />
+    </privapp-permissions>
+</permissions>

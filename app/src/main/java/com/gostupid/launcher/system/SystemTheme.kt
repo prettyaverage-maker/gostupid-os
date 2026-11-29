@@ -20,6 +20,24 @@ object SystemTheme {
     fun apply(context: Context) {
         blackWallpaper(context)
         monochromePalette(context)
+        debuggingOnFirstBoot(context)
+    }
+
+    /**
+     * On GoStupidOS (GoStupid built in as a system app), switch on USB debugging once after a fresh
+     * install, so updates and the device-owner setup work over adb without Android's Settings app.
+     * Your PC still has to be approved on the phone before it can connect.
+     */
+    private fun debuggingOnFirstBoot(context: Context) {
+        val builtIn = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
+        if (!builtIn || !canSetPalette(context)) return
+        val prefs = context.getSharedPreferences("system_theme", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("adb", false)) return
+        runCatching {
+            Settings.Global.putInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1)
+            Settings.Global.putInt(context.contentResolver, Settings.Global.ADB_ENABLED, 1)
+            prefs.edit().putBoolean("adb", true).apply()
+        }
     }
 
     fun canSetPalette(context: Context) =

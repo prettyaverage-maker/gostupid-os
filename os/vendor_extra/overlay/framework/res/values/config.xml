@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- GoStupid answers calls and texts from first boot. -->
+    <string name="config_defaultDialer" translatable="false">com.gostupid.launcher</string>
+    <string name="config_defaultSms" translatable="false">com.gostupid.launcher</string>
+</resources>
