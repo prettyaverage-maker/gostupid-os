@@ -34,6 +34,7 @@ import com.gostupid.launcher.music.SearchResultsView
 import com.gostupid.launcher.music.Source
 import com.gostupid.launcher.music.SourceKind
 import com.gostupid.launcher.music.SourceView
+import com.gostupid.launcher.music.SpotifyAppAuth
 import com.gostupid.launcher.music.Track
 import com.gostupid.launcher.music.authorizeUrl
 import com.gostupid.launcher.music.formatDuration
@@ -92,6 +93,20 @@ class MusicTest {
         assertEquals(AuthResult.Failed("Sign-in was cancelled"), parseCallback("gostupid://spotify-callback?error=access_denied&state=s1", "s1"))
         assertTrue(parseCallback("gostupid://spotify-callback?code=C0DE&state=other", "s1") is AuthResult.Failed)
         assertNull(parseCallback("https://accounts.spotify.com/login", "s1"))
+    }
+
+    @Test
+    fun readsTheSpotifyAppReply() {
+        val ok = android.content.Intent().putExtra("REPLY", android.os.Bundle().apply {
+            putString("RESPONSE_TYPE", "code"); putString("STATE", "s1"); putString("AUTHORIZATION_CODE", "C0DE")
+        })
+        assertEquals(AuthResult.Code("C0DE"), SpotifyAppAuth.parseResult(android.app.Activity.RESULT_OK, ok, "s1"))
+        assertTrue(SpotifyAppAuth.parseResult(android.app.Activity.RESULT_OK, ok, "other") is AuthResult.Failed)
+        assertEquals(AuthResult.Failed("INVALID_CLIENT: Invalid redirect URI"),
+            SpotifyAppAuth.parseResult(-2, android.content.Intent().putExtra("ERROR", "INVALID_CLIENT: Invalid redirect URI"), "s1"))
+        assertEquals(AuthResult.Failed("Sign-in was cancelled"), SpotifyAppAuth.parseResult(android.app.Activity.RESULT_CANCELED, null, "s1"))
+        // Spotify isn't installed in the test environment, so there's nothing to ask.
+        assertNull(SpotifyAppAuth.intent(androidx.test.core.app.ApplicationProvider.getApplicationContext(), "id", "c", "s"))
     }
 
     @Test

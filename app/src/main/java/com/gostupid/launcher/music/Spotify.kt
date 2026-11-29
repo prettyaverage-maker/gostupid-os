@@ -1,8 +1,10 @@
 package com.gostupid.launcher.music
 
+import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -91,6 +93,13 @@ object SpotifyState {
 object SpotifyConfig {
     const val REDIRECT_URI = "gostupid://spotify-callback"
     const val SPOTIFY_PACKAGE = "com.spotify.music"
+
+    /**
+     * GoStupid's Spotify app. A client ID isn't a secret: with PKCE there is no client secret, and
+     * Development Mode only lets accounts added under User Management sign in.
+     * An ID sent over adb (SpotifyKeyReceiver) still takes priority.
+     */
+    const val DEFAULT_CLIENT_ID = "91b31a2d54964b30a40110d5a61d52a2"
     private const val PREFS = "spotify"
 
     val scopes = listOf(
@@ -107,6 +116,7 @@ object SpotifyConfig {
 
     fun clientId(context: Context): String? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("client_id", null)?.takeIf { it.isNotBlank() }
+            ?: DEFAULT_CLIENT_ID
 
     fun setClientId(context: Context, id: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("client_id", id.trim()).apply()
@@ -158,6 +168,66 @@ fun parseCallback(url: String, expectedState: String): AuthResult? {
     uri.getQueryParameter("error")?.let { return AuthResult.Failed(if (it == "access_denied") "Sign-in was cancelled" else it) }
     if (uri.getQueryParameter("state") != expectedState) return AuthResult.Failed("Sign-in expired, try again")
     return uri.getQueryParameter("code")?.let { AuthResult.Code(it) } ?: AuthResult.Failed("Spotify sent no code")
+}
+
+/**
+ * Sign-in through the Spotify app you're already logged into: it shows one "Agree" screen and hands back a
+ * code. This is the protocol Spotify's own auth library (github.com/spotify/android-auth, Apache 2.0) uses.
+ */
+object SpotifyAppAuth {
+    private const val ACTION = "com.spotify.sso.action.START_AUTH_FLOW"
+    private const val RESULT_ERROR = -2
+
+    // SHA-1 of Spotify's signing certificates, from spotify/android-auth, so the request only goes to the real app.
+    private val spotifySigners = setOf(
+        "25a9b2d2745c098361edaa3b87936dc29a28e7f1",
+        "80abdd17dcc4cb3a33815d354355bf87c9378624",
+        "88df4d670ed5e01fc7b3eff13b63258628ff5a00",
+        "d834ae340d1e854c5f4092722f9788216d9221e5",
+        "1cbedd9e7345f64649bad2b493a20d9eea955352",
+        "4b3d76a2de89033ea830f476a1f815692938e33b",
+    )
+
+    /** The request for the Spotify app, or null if it isn't installed (or isn't genuine). */
+    fun intent(context: Context, clientId: String, challenge: String, state: String): Intent? {
+        val intent = Intent(ACTION).setPackage(SpotifyConfig.SPOTIFY_PACKAGE)
+        if (intent.resolveActivity(context.packageManager) == null || !isGenuine(context)) return null
+        return intent
+            .putExtra("VERSION", 1)
+            .putExtra("CLIENT_ID", clientId)
+            .putExtra("REDIRECT_URI", SpotifyConfig.REDIRECT_URI)
+            .putExtra("RESPONSE_TYPE", "code")
+            .putExtra("SCOPES", SpotifyConfig.scopes.toTypedArray())
+            .putExtra("STATE", state)
+            .putExtra("CODE_CHALLENGE", challenge)
+            .putExtra("CODE_CHALLENGE_METHOD", "S256")
+            .putExtra("UTM_SOURCE", "spotify-sdk")
+            .putExtra("UTM_MEDIUM", "android-sdk")
+            .putExtra("UTM_CAMPAIGN", "android-sdk")
+    }
+
+    private fun isGenuine(context: Context): Boolean = runCatching {
+        val info = context.packageManager.getPackageInfo(SpotifyConfig.SPOTIFY_PACKAGE, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo
+            ?: return false
+        val signers = if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
+        signers.orEmpty().any { sig ->
+            MessageDigest.getInstance("SHA-1").digest(sig.toCharsString().toByteArray()).joinToString("") { "%02x".format(it) } in spotifySigners
+        }
+    }.getOrDefault(false)
+
+    fun parseResult(resultCode: Int, data: Intent?, expectedState: String): AuthResult = when (resultCode) {
+        Activity.RESULT_OK -> {
+            @Suppress("DEPRECATION")
+            val reply = data?.getParcelableExtra<android.os.Bundle>("REPLY")
+            when {
+                reply == null -> AuthResult.Failed("Spotify sent no reply")
+                reply.getString("STATE") != expectedState -> AuthResult.Failed("Sign-in expired, try again")
+                else -> reply.getString("AUTHORIZATION_CODE")?.let { AuthResult.Code(it) } ?: AuthResult.Failed("Spotify sent no code")
+            }
+        }
+        RESULT_ERROR -> AuthResult.Failed(data?.getStringExtra("ERROR")?.takeIf { it.isNotBlank() } ?: "Spotify couldn't sign you in")
+        else -> AuthResult.Failed("Sign-in was cancelled")
+    }
 }
 
 data class Tokens(val access: String, val refresh: String, val expiresAt: Long)

@@ -4,9 +4,13 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -97,17 +101,61 @@ private object MusicCache {
 val likedSongs = Source(SourceKind.Liked, "liked", null, "Liked Songs", "Your library")
 val recentlyPlayed = Source(SourceKind.Recent, "recent", null, "Recently played", "Last 50 songs")
 
+/** A sign-in in progress; kept outside composition so it survives the trip to the Spotify app. */
+private object PendingSignIn {
+    var verifier: String? = null
+    var state: String? = null
+}
+
 @Composable
 fun MusicScreen() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     remember { SpotifyState.load(context) }
     val clientId = SpotifyState.clientId
-    var signingIn by remember { mutableStateOf(false) }
+    var webLogin by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+
+    fun finish(result: AuthResult, verifier: String?) {
+        webLogin = false
+        when (result) {
+            is AuthResult.Failed -> Notice.show(result.reason)
+            is AuthResult.Code -> {
+                val id = clientId ?: return
+                busy = true
+                scope.launch {
+                    try {
+                        SpotifyTokens.exchange(context, id, result.code, verifier ?: error("Sign-in expired, try again"))
+                        SpotifyPlayer.connect(context)
+                    } catch (e: Exception) {
+                        Notice.show(e.message ?: "Sign-in failed")
+                    }
+                    busy = false
+                }
+            }
+        }
+    }
+
+    val appLogin = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val state = PendingSignIn.state ?: return@rememberLauncherForActivityResult
+        finish(SpotifyAppAuth.parseResult(r.resultCode, r.data, state), PendingSignIn.verifier)
+    }
+
     when {
         clientId == null -> MusicSetup(remember { signingFingerprint(context) })
         SpotifyState.signedIn -> MusicHome()
-        signingIn -> SpotifyLogin(clientId) { signingIn = false }
-        else -> MusicSignIn(SpotifyConfig.isSpotifyInstalled(context)) { signingIn = true }
+        busy -> Text("SIGNING IN…", style = Type.label, modifier = Modifier.padding(top = 24.dp))
+        webLogin -> SpotifyWebLogin(clientId, onResult = ::finish, onClose = { webLogin = false })
+        else -> MusicSignIn(SpotifyConfig.isSpotifyInstalled(context)) {
+            val verifier = Pkce.verifier()
+            val state = Pkce.verifier().take(24)
+            PendingSignIn.verifier = verifier
+            PendingSignIn.state = state
+            // Prefer the Spotify app: you're already logged in there, so it's one tap.
+            val intent = SpotifyAppAuth.intent(context, clientId, Pkce.challenge(verifier), state)
+            if (intent != null && runCatching { appLogin.launch(intent) }.isSuccess) return@MusicSignIn
+            webLogin = true
+        }
     }
 }
 
@@ -134,7 +182,8 @@ fun MusicSignIn(spotifyInstalled: Boolean, onConnect: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Text("Spotify", style = Type.title, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
         Text(
-            "Sign in to browse your playlists, liked songs and search. Use your email and password; Google sign-in doesn't work here.",
+            if (spotifyInstalled) "Sign in to browse your playlists, liked songs and search. The Spotify app asks you to agree once."
+            else "Sign in to browse your playlists, liked songs and search. Use your email and password; Google sign-in doesn't work here.",
             style = Type.body.copy(color = Colors.secondary),
         )
         Spacer(Modifier.height(20.dp))
@@ -145,65 +194,71 @@ fun MusicSignIn(spotifyInstalled: Boolean, onConnect: () -> Unit) {
     }
 }
 
+/** Fallback when the Spotify app isn't installed: Spotify's login page in a web view. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun SpotifyLogin(clientId: String, onClose: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val verifier = remember { Pkce.verifier() }
-    val nonce = remember { Pkce.verifier().take(24) }
-    var busy by remember { mutableStateOf(false) }
+private fun SpotifyWebLogin(clientId: String, onResult: (AuthResult, String?) -> Unit, onClose: () -> Unit) {
+    val verifier = remember { PendingSignIn.verifier ?: Pkce.verifier() }
+    val nonce = remember { PendingSignIn.state ?: Pkce.verifier().take(24) }
+    var loading by remember { mutableStateOf(true) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    var done by remember { mutableStateOf(false) }
     ScreenTitle("Sign in")
     InnerBack(true, onClose)
 
     fun finish(result: AuthResult) {
-        if (busy) return
-        when (result) {
-            is AuthResult.Code -> {
-                busy = true
-                scope.launch {
-                    try {
-                        SpotifyTokens.exchange(context, clientId, result.code, verifier)
-                        SpotifyPlayer.connect(context)
-                    } catch (e: Exception) {
-                        Notice.show(e.message ?: "Sign-in failed")
+        if (done) return
+        done = true
+        onResult(result, verifier)
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize().imePadding(),
+            factory = { ctx ->
+                WebView(ctx).apply {
+                    setBackgroundColor(android.graphics.Color.BLACK)
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    // Some login pages refuse embedded browsers; look like ordinary Chrome.
+                    settings.userAgentString = settings.userAgentString.replace("; wv", "")
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                            val result = parseCallback(request.url.toString(), nonce) ?: return false
+                            finish(result)
+                            return true
+                        }
+
+                        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                            parseCallback(url, nonce)?.let { view.stopLoading(); finish(it) }
+                        }
+
+                        override fun onPageFinished(view: WebView, url: String) {
+                            loading = false
+                        }
+
+                        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                            if (request.isForMainFrame && !request.url.toString().startsWith(SpotifyConfig.REDIRECT_URI)) {
+                                problem = "Couldn't load Spotify: ${error.description}"
+                            }
+                        }
+
+                        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+                            if (request.isForMainFrame) problem = "Spotify returned error ${response.statusCode}"
+                        }
                     }
-                    onClose()
+                    loadUrl(authorizeUrl(clientId, Pkce.challenge(verifier), nonce))
                 }
-            }
-            is AuthResult.Failed -> {
-                Notice.show(result.reason)
-                onClose()
-            }
+            },
+        )
+        if (loading || problem != null) {
+            Text(
+                (problem ?: "Loading Spotify…").uppercase(),
+                style = Type.label,
+                modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().background(Colors.background).padding(vertical = 24.dp),
+            )
         }
     }
-
-    if (busy) {
-        Text("SIGNING IN…", style = Type.label, modifier = Modifier.padding(top = 24.dp))
-        return
-    }
-    AndroidView(
-        modifier = Modifier.fillMaxSize().imePadding(),
-        factory = { ctx ->
-            WebView(ctx).apply {
-                setBackgroundColor(android.graphics.Color.BLACK)
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                        val result = parseCallback(request.url.toString(), nonce) ?: return false
-                        finish(result)
-                        return true
-                    }
-
-                    override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                        parseCallback(url, nonce)?.let { view.stopLoading(); finish(it) }
-                    }
-                }
-                loadUrl(authorizeUrl(clientId, Pkce.challenge(verifier), nonce))
-            }
-        },
-    )
 }
 
 // ---------- Signed in ----------
