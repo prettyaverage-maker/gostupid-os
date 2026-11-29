@@ -21,6 +21,12 @@ export ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}"
 step() { echo; echo "== $*"; }
 
 step "1/5 Building the GoStupid app"
+# Files uploaded through the browser SSH window land in your home folder; pick them up from there.
+mkdir -p "$(dirname "$KEYSTORE")"
+[ -f "$KEYSTORE" ] || { [ -f "$HOME/gostupid-debug.keystore" ] && cp "$HOME/gostupid-debug.keystore" "$KEYSTORE"; } || true
+if [ ! -f "$KEYS/releasekey.pk8" ] && [ -f "$HOME/KEEP-PRIVATE-gostupidos-keys.tar.gz" ]; then
+    mkdir -p "$KEYS" && tar -xzf "$HOME/KEEP-PRIVATE-gostupidos-keys.tar.gz" -C "$KEYS"
+fi
 if [ ! -f "$KEYSTORE" ]; then
     echo "Missing $KEYSTORE"
     echo "Copy gostupid-debug.keystore from your PC first (see os/README.md)."
@@ -108,14 +114,14 @@ for img in boot.img dtbo.img vendor_boot.img; do cp "$OUT/$img" "$RELEASE/"; don
 (cd "$RELEASE" && sha256sum gostupidos-$STAMP-Spacewar.zip boot.img dtbo.img vendor_boot.img > SHA256SUMS)
 # Your keys travel with the build so you can keep them safe on your PC. Without them,
 # the next OS build can't update this one and the phone would need wiping.
-rsync -a --delete "$KEYS/" "$RELEASE/KEEP-PRIVATE-gostupidos-keys/"
+tar -czf "$RELEASE/KEEP-PRIVATE-gostupidos-keys.tar.gz" -C "$KEYS" .
 
 echo
 echo "GoStupidOS is ready in $RELEASE:"
 ls -lh "$RELEASE"
 echo
-echo "Your signing keys are in $RELEASE/KEEP-PRIVATE-gostupidos-keys. Keep them with gostupid-debug.keystore,"
+echo "Your signing keys are in $RELEASE/KEEP-PRIVATE-gostupidos-keys.tar.gz. Keep it with gostupid-debug.keystore,"
 echo "never on GitHub. The next OS build needs them to update the phone without wiping it."
 echo
-echo "Copy it all to your PC (run this in PowerShell on your PC):"
-echo "  scp -r root@$(curl -fsS -4 https://ifconfig.me 2>/dev/null || echo YOUR_SERVER_IP):$RELEASE ."
+echo "Download each file with the browser SSH window's Download file button, using these paths:"
+for f in "$RELEASE"/*; do echo "  $f"; done

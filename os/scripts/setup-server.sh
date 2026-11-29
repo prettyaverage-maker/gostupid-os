@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 #
-# Prepares a fresh Ubuntu 24.04 server to build GoStupidOS. Run once, as root:
-#   bash os/scripts/setup-server.sh
+# Prepares a fresh Ubuntu 24.04 server to build GoStupidOS. Run once:
+#   sudo bash gostupid-os/os/scripts/setup-server.sh
 #
 set -euo pipefail
 
-if [ "$(id -u)" -ne 0 ]; then echo "Run this as root."; exit 1; fi
+if [ "$(id -u)" -ne 0 ]; then echo "Run this with sudo."; exit 1; fi
+BUILDER="${SUDO_USER:-root}"
 
 echo "== Build tools"
 export DEBIAN_FRONTEND=noninteractive
@@ -23,9 +24,10 @@ curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/
 chmod a+x /usr/local/bin/repo
 
 # repo needs a name and email for its own bookkeeping; nothing is published with them.
-git config --global user.name >/dev/null || git config --global user.name "GoStupid Builder"
-git config --global user.email >/dev/null || git config --global user.email "builder@localhost"
-git config --global color.ui false
+as_builder() { sudo -u "$BUILDER" -H "$@"; }
+as_builder git config --global user.name >/dev/null || as_builder git config --global user.name "GoStupid Builder"
+as_builder git config --global user.email >/dev/null || as_builder git config --global user.email "builder@localhost"
+as_builder git config --global color.ui false
 
 echo "== Android SDK (for building the GoStupid app)"
 SDK=/opt/android-sdk
