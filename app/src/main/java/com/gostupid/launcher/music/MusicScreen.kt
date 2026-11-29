@@ -146,16 +146,23 @@ fun MusicScreen() {
         SpotifyState.signedIn -> MusicHome()
         busy -> Text("SIGNING IN…", style = Type.label, modifier = Modifier.padding(top = 24.dp))
         webLogin -> SpotifyWebLogin(clientId, onResult = ::finish, onClose = { webLogin = false })
-        else -> MusicSignIn(SpotifyConfig.isSpotifyInstalled(context)) {
-            val verifier = Pkce.verifier()
-            val state = Pkce.verifier().take(24)
-            PendingSignIn.verifier = verifier
-            PendingSignIn.state = state
-            // Prefer the Spotify app: you're already logged in there, so it's one tap.
-            val intent = SpotifyAppAuth.intent(context, clientId, Pkce.challenge(verifier), state)
-            if (intent != null && runCatching { appLogin.launch(intent) }.isSuccess) return@MusicSignIn
-            webLogin = true
-        }
+        else -> MusicSignIn(
+            spotifyInstalled = SpotifyConfig.isSpotifyInstalled(context),
+            onConnect = {
+                val verifier = Pkce.verifier()
+                val state = Pkce.verifier().take(24)
+                PendingSignIn.verifier = verifier
+                PendingSignIn.state = state
+                // Prefer the Spotify app: you're already logged in there, so it's one tap.
+                val intent = SpotifyAppAuth.intent(context, clientId, Pkce.challenge(verifier), state)
+                if (intent == null || runCatching { appLogin.launch(intent) }.isFailure) webLogin = true
+            },
+            onWeb = {
+                PendingSignIn.verifier = Pkce.verifier()
+                PendingSignIn.state = Pkce.verifier().take(24)
+                webLogin = true
+            },
+        )
     }
 }
 
@@ -178,7 +185,7 @@ fun MusicSetup(fingerprint: String?) {
 }
 
 @Composable
-fun MusicSignIn(spotifyInstalled: Boolean, onConnect: () -> Unit) {
+fun MusicSignIn(spotifyInstalled: Boolean, onConnect: () -> Unit, onWeb: () -> Unit = {}) {
     Column(Modifier.fillMaxSize()) {
         Text("Spotify", style = Type.title, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
         Text(
@@ -191,6 +198,10 @@ fun MusicSignIn(spotifyInstalled: Boolean, onConnect: () -> Unit) {
         Fact("Account", "Spotify Premium")
         Spacer(Modifier.height(32.dp))
         PillButton("Connect Spotify", null, onConnect, filled = true, modifier = Modifier.fillMaxWidth())
+        if (spotifyInstalled) {
+            Text("SIGN IN WITH A WEB PAGE INSTEAD", style = Type.label.copy(color = Colors.faint), textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onWeb).padding(vertical = 20.dp))
+        }
     }
 }
 

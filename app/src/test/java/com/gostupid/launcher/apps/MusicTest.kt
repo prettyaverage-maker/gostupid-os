@@ -224,7 +224,7 @@ class MusicTest {
     fun setupScreen() = render("50-music-setup") { MusicSetup("EE:AD:38:96:F1:48:45:CB:B6:28:C7:7C:4E:60:03:68:CD:D5:05:D5") }
 
     @Test
-    fun signInScreen() = render("51-music-sign-in") { MusicSignIn(spotifyInstalled = true) {} }
+    fun signInScreen() = render("51-music-sign-in") { MusicSignIn(spotifyInstalled = true, onConnect = {}) }
 
     @Test
     fun libraryScreen() = render("52-music-library") {
