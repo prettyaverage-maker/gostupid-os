@@ -3,7 +3,8 @@
 GoStupidOS is LineageOS for the Nothing Phone (1) with GoStupid built in as the whole phone:
 
 - **No LineageOS apps.** The home screen, Dialer, Messages, Contacts, Camera, Clock, Gallery, Browser, Music and LineageOS's own updater are all left out. GoStupid replaces them.
-- **GoStupid is part of the system.** It's a privileged system app, so the airplane mode and mobile data switches work.
+- **GoStupid is part of the system.** It's built in as a privileged app and signed with the system's own key, so the airplane mode and mobile data switches work.
+- **It's signed with your own keys.** Android's public test keys aren't used. The system key is your `gostupid-debug.keystore`, so GoStupid updates install exactly as they do today.
 - **It's the default from first boot.** GoStupid is the phone, SMS and home app straight away.
 - **It has its own boot screen**, in black and white.
 
@@ -75,15 +76,23 @@ bash gostupid-os/os/scripts/setup-server.sh
 
 This takes about 5 minutes.
 
-## 4. Copy your signing key to the server
+## 4. Copy your keys to the server
 
-The key is kept off GitHub. Open a **second** PowerShell window on your PC and copy it across:
+Your keys are kept off GitHub. Open a **second** PowerShell window on your PC and copy the keystore across:
 
 ```
 scp C:\path\to\gostupid-debug.keystore root@SERVER_IP:/root/gostupid-os/app/signing/
 ```
 
-Use the path where you saved the key. Using this key means GoStupid keeps the same identity, so app updates still install and your Spotify setup stays valid.
+Use the path where you saved it. It becomes GoStupidOS's system key, so GoStupid keeps its identity: app updates still install and your Spotify setup stays valid.
+
+**Rebuilding later?** Also copy the `KEEP-PRIVATE-gostupidos-keys` folder from your first build:
+
+```
+scp -r C:\path\to\gostupidos-release\KEEP-PRIVATE-gostupidos-keys root@SERVER_IP:/root/gostupidos-keys
+```
+
+On the first build the script makes these keys for you.
 
 ## 5. Build
 
@@ -102,6 +111,8 @@ Use the branch from step 0. The build runs inside `tmux`, so you can close the w
 - To check on it later, run `ssh root@SERVER_IP` and then `tmux attach -t build`.
 
 When it's done, the script prints the files and the command to download them.
+
+The release folder also holds **`KEEP-PRIVATE-gostupidos-keys`**. Keep that folder with your keystore and never put it on GitHub. Every future OS build needs it to update the phone without wiping it.
 
 ## 6. Download, then delete the server
 
@@ -148,7 +159,7 @@ This **erases the phone**. The steps are the same as when you installed LineageO
     adb sideload gostupidos-release\gostupidos-YYYYMMDD-Spacewar.zip
     ```
 
-   When the phone says **Signature verification failed**, choose **Yes**. It's signed by you, not by LineageOS.
+   If the phone says **Signature verification failed**, choose **Yes**. It's signed with your keys, not LineageOS's.
 6. Choose **Reboot system now**. You'll see the GoStupid boot screen.
 
 ## 8. First boot
@@ -179,8 +190,32 @@ Airplane mode and mobile data now switch from the swipe-down menu and **Settings
 
 ## Updating
 
-- **The GoStupid app**: same as now, `adb install -r -t gostupid-x.y.z.apk`. It stays a system app.
-- **The whole OS** (a newer LineageOS base or a new boot screen): rent a server again and repeat steps 2–7. A full reflash erases the phone, so only do it when there's a reason to.
+**The GoStupid app** is where almost all changes happen: new features, fixes, design. Updating takes seconds, with no server and no wipe:
+
+```
+adb install -r -t gostupid-x.y.z.apk
+```
+
+It stays a built-in system app with its system rights, because it's signed with the same key as the system.
+
+**The whole OS** only needs rebuilding for a newer LineageOS base (security fixes), a new boot screen, or system-level changes. It costs about US$3 each time:
+
+1. Rent a server again and follow steps 2–6. Copy **both** the keystore and the `KEEP-PRIVATE-gostupidos-keys` folder in step 4.
+2. On the phone, reboot to recovery:
+
+    ```
+    adb reboot recovery
+    ```
+
+3. Choose **Apply update → Apply from ADB**, then sideload the new zip:
+
+    ```
+    adb sideload gostupidos-release\gostupidos-YYYYMMDD-Spacewar.zip
+    ```
+
+    Skip the factory reset. Your data, device owner setup, keys and Spotify login all stay.
+
+The no-wipe update only works if the new build uses the same keys and the same or a newer LineageOS version. Without the keys folder, the phone needs a full wipe.
 
 ## If the build fails
 

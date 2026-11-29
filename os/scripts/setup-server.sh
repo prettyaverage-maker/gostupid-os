@@ -15,7 +15,7 @@ apt-get install -y \
     imagemagick lib32readline-dev lib32z1-dev libdw-dev libelf-dev libncurses-dev libsdl1.2-dev \
     libssl-dev libxml2 libxml2-utils lz4 lzop pngcrush protobuf-compiler python3-protobuf \
     python-is-python3 rsync schedtool squashfs-tools tmux unzip xsltproc zip zlib1g-dev \
-    openjdk-17-jdk-headless
+    openjdk-17-jdk-headless openssl
 git lfs install --system
 
 echo "== repo"

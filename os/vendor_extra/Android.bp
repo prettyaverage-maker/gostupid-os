@@ -2,8 +2,10 @@
 // GoStupidOS additions. See product.mk.
 //
 
-// The GoStupid launcher, signed with its own key so `adb install -r -t` updates keep working
-// and Spotify's registered fingerprint stays valid. build.sh drops the APK in here.
+// The GoStupid launcher. It's signed with gostupid-debug.keystore, which build.sh also makes the
+// system ("platform") key, so GoStupid counts as part of the system (airplane mode needs that),
+// `adb install -r -t` updates keep working and Spotify's registered fingerprint stays valid.
+// build.sh drops the APK in here.
 android_app_import {
     name: "GoStupid",
     apk: "GoStupid.apk",
