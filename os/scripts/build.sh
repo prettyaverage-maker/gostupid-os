@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 #
 # Builds GoStupidOS for the Nothing Phone (1).
-#   bash os/scripts/build.sh [lineage-branch]      e.g. lineage-23.2 (the default)
+#   bash os/scripts/build.sh [lineage-branch]      e.g. lineage-24.0 (the default)
 #
 # Run it inside tmux so a dropped SSH connection doesn't stop the build:
 #   tmux new -s build      (reattach later with: tmux attach -t build)
 #
 set -euo pipefail
 
-BRANCH="${1:-lineage-23.2}"
+BRANCH="${1:-lineage-24.0}"
 OS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 REPO_ROOT="$(cd "$OS_DIR/.." && pwd)"
 SRC="${SRC:-$HOME/android/lineage}"

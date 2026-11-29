@@ -31,7 +31,7 @@ Run this in PowerShell with the phone plugged in:
 adb shell getprop ro.lineage.version
 ```
 
-If it prints `23.2-20261120-NIGHTLY-Spacewar`, your branch is **`lineage-23.2`**. Building the version you already have means the phone's firmware is already right.
+If it prints `24.0-20261125-NIGHTLY-Spacewar`, your branch is **`lineage-24.0`**. Building the version you already have means the phone's firmware is already right.
 
 ## 1. Google Cloud account
 
@@ -82,7 +82,7 @@ In the SSH window:
 tmux new -s build
 ```
 ```
-bash gostupid-os/os/scripts/build.sh lineage-23.2
+bash gostupid-os/os/scripts/build.sh lineage-24.0
 ```
 
 Use the branch from step 0. The build runs inside `tmux`, so you can close the browser window and it keeps going. To check on it later, click **SSH** again and run:
