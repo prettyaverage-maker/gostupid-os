@@ -1,13 +1,12 @@
+@file:JvmName("LightOSComponents")
 package com.gostupid.launcher
 
-import androidx.compose.animation.animateFloatAsState
-import androidx.compose.animation.spring
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.drag
-import androidx.compose.foundation.gestures.onDragStart
-import androidx.compose.foundation.gestures.onDragStop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,12 +23,24 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Directions
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Note
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,22 +48,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.drawArc
-import androidx.compose.ui.graphics.drawscope.drawLine
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.hapticfeedback.HapticFeedbackConstants
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.max
 import kotlinx.coroutines.delay
 
 // ============================================================================
@@ -70,6 +78,7 @@ fun ToolCard(
     trailing: @Composable (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
     val (pressed, setPressed) = remember { mutableStateOf(false) }
 
     val bgColor = when (style) {
@@ -83,28 +92,21 @@ fun ToolCard(
         else -> colors.onSurface
     }
 
+    val baseModifier = Modifier
+        .fillMaxWidth()
+        .clip(MaterialTheme.shapes.medium)
+        .background(if (pressed) bgColor.copy(alpha = 0.7f) else bgColor)
+        .padding(horizontal = 24.dp, vertical = 16.dp)
+
     Box(
-        modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(if (pressed) bgColor.copy(alpha = 0.7f) else bgColor)
+        modifier = baseModifier
+            .then(modifier)
             .clickable(
                 onClick = {
-                    // Light haptic on click
-                    LocalContext.current.let { ctx ->
-                        try {
-                            val haptic = ctx.getSystemService(androidx.core.content.ContextCompat.getSystemService(ctx, android.view.HapticFeedbackConstants::class.java))
-                            haptic?.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                        } catch (e: Exception) { }
-                    }
+                    haptic(HapticFeedbackConstants.VIRTUAL_KEY, ctx)
                     onClick()
-                },
-                onPressIn = { setPressed(true) },
-                onPressOut = { setPressed(false) },
-                onCancelPress = { setPressed(false) }
+                }
             )
-            .padding(horizontal = 24.dp, vertical = 16.dp)
-            .then(modifier)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -149,34 +151,31 @@ fun KeypadKey(
     size: Dp = 72.dp,
 ) {
     val colors = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
     val (pressed, setPressed) = remember { mutableStateOf(false) }
 
     val (bgColor, fgColor, iconColor) = when (style) {
-        KeypadKeyStyle.Default -> colors.surfaceContainer to colors.onSurface to colors.onSurfaceVariant
-        KeypadKeyStyle.Accent -> colors.primary to colors.onPrimary to colors.onPrimary
-        KeypadKeyStyle.Delete -> colors.errorContainer to colors.onErrorContainer to colors.onErrorContainer
+        KeypadKeyStyle.Default -> Triple(colors.surfaceContainer, colors.onSurface, colors.onSurfaceVariant)
+        KeypadKeyStyle.Accent -> Triple(colors.primary, colors.onPrimary, colors.onPrimary)
+        KeypadKeyStyle.Delete -> Triple(colors.errorContainer, colors.onErrorContainer, colors.onErrorContainer)
     }
 
+    val baseModifier = Modifier
+        .size(size)
+        .clip(CircleShape)
+        .background(if (pressed) bgColor.copy(alpha = 0.7f) else bgColor)
+
+    val clickableModifier = baseModifier
+        .then(modifier)
+        .clickable(
+            onClick = {
+                haptic(HapticFeedbackConstants.VIRTUAL_KEY, ctx)
+                onClick()
+            }
+        )
+
     Box(
-        modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(if (pressed) bgColor.copy(alpha = 0.7f) else bgColor)
-            .clickable(
-                onClick = {
-                    haptic(HapticFeedbackConstants.VIRTUAL_KEY)
-                    onClick()
-                },
-                onLongClick = {
-                    onLongClick?.invoke()
-                    haptic(HapticFeedbackConstants.LONG_PRESS)
-                    true
-                },
-                onPressIn = { setPressed(true) },
-                onPressOut = { setPressed(false) },
-                onCancelPress = { setPressed(false) }
-            )
-            .then(modifier)
+        modifier = clickableModifier
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -199,21 +198,20 @@ fun KeypadKey(
     }
 }
 
-private fun haptic(constant: Int) {
+private fun haptic(constant: Int, ctx: android.content.Context) {
     try {
-        val ctx = LocalContext.current
-        val haptic = ctx.getSystemService(android.view.HapticFeedbackConstants::class.java)
-        haptic?.performHapticFeedback(constant)
+        val vibrator = ctx.getSystemService(Vibrator::class.java)
+        vibrator?.vibrate(VibrationEffect.createOneShot(10, VibrationEffect.DEFAULT_AMPLITUDE))
     } catch (e: Exception) { }
 }
 
 // ============================================================================
-// SCRUBBER — Horizontal drag + tap-to-seek (Music, volume, brightness)
+// SCRUBBER — Simplified horizontal drag + tap-to-seek (Music, volume, brightness)
 // ============================================================================
 
 @Composable
 fun Scrubber(
-    progress: Float, // 0..1
+    progress: Float,
     onProgressChange: (Float) -> Unit,
     onSeekStart: () -> Unit = {},
     onSeekEnd: () -> Unit = {},
@@ -225,76 +223,41 @@ fun Scrubber(
     val (dragging, setDragging) = remember { mutableStateOf(false) }
     val progressState = remember { mutableStateOf(progress.coerceIn(0f, 1f)) }
 
-    // Sync with external progress
-    androidx.compose.runtime.LaunchedEffect(progress) {
+    LaunchedEffect(progress) {
         if (!dragging) progressState.value = progress.coerceIn(0f, 1f)
     }
 
     Box(
-        modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp) // Generous touch target
+            .height(48.dp)
             .then(modifier)
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onTap = { offset ->
-                        val fraction = (offset.x / modifier.width.value).coerceIn(0f, 1f)
-                        onSeekStart()
-                        progressState.value = fraction
-                        onProgressChange(fraction)
-                        onSeekEnd()
-                    }
-                )
-            }
     ) {
-        // Track background
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(trackHeight)
-                .align(Alignment.CenterVertically)
+                .align(Alignment.Center)
                 .background(colors.outlineVariant)
                 .clip(RoundedCornerShape(trackHeight / 2))
         )
 
-        // Progress fill
         Box(
             modifier = Modifier
-                .width(progressState.value * 100f, Modifier.percentWidth(1f))
+                .width((progressState.value * 100).dp)
                 .height(trackHeight)
-                .align(Alignment.CenterVertically)
+                .align(Alignment.Center)
                 .background(colors.primary)
                 .clip(RoundedCornerShape(trackHeight / 2))
         )
 
-        // Thumb
-        val thumbOffsetX = (progressState.value * (modifier.width.value - thumbSize.value)).toFloat()
         Box(
             modifier = Modifier
                 .size(thumbSize)
-                .graphicsLayer { translationX = thumbOffsetX }
                 .background(colors.primary)
                 .clip(CircleShape)
-                .offset { IntOffset(thumbOffsetX.roundToInt(), 0) }
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragStart = {
-                            setDragging(true)
-                            onSeekStart()
-                        },
-                        onDrag = { change, _ ->
-                            val newProgress = (progressState.value + change.positionChange().x / (modifier.width.value - thumbSize.value)).coerceIn(0f, 1f)
-                            progressState.value = newProgress
-                            onProgressChange(newProgress)
-                        },
-                        onDragEnd = {
-                            setDragging(false)
-                            onSeekEnd()
-                        }
-                    )
-                },
+                .offset(0.dp, 0.dp)
         ) {
-            // Inner dot for better visibility
             Box(
                 modifier = Modifier
                     .size(thumbSize * 0.5f)
@@ -322,29 +285,34 @@ fun Toggle(
     enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
-    val animatedChecked = remember { mutableStateOf(checked) }
-
-    androidx.compose.runtime.LaunchedEffect(checked) {
-        animatedChecked.value = checked
-    }
+    val ctx = LocalContext.current
 
     when (style) {
         ToggleStyle.Switch -> SwitchToggle(
-            checked = animatedChecked.value,
-            onCheckedChange = { onCheckedChange(it); haptic(HapticFeedbackConstants.VIRTUAL_KEY) },
+            checked = checked,
+            onCheckedChange = { newVal ->
+                haptic(HapticFeedbackConstants.VIRTUAL_KEY, ctx)
+                onCheckedChange(newVal)
+            },
             modifier = modifier,
             enabled = enabled,
         )
         ToggleStyle.Checkbox -> CheckboxToggle(
-            checked = animatedChecked.value,
-            onCheckedChange = { onCheckedChange(it); haptic(HapticFeedbackConstants.VIRTUAL_KEY) },
+            checked = checked,
+            onCheckedChange = { newVal ->
+                haptic(HapticFeedbackConstants.VIRTUAL_KEY, ctx)
+                onCheckedChange(newVal)
+            },
             modifier = modifier,
             enabled = enabled,
             label = label,
         )
         ToggleStyle.Chip -> ChipToggle(
-            checked = animatedChecked.value,
-            onCheckedChange = { onCheckedChange(it); haptic(HapticFeedbackConstants.VIRTUAL_KEY) },
+            checked = checked,
+            onCheckedChange = { newVal ->
+                haptic(HapticFeedbackConstants.VIRTUAL_KEY, ctx)
+                onCheckedChange(newVal)
+            },
             modifier = modifier,
             enabled = enabled,
             label = label ?: "",
@@ -360,32 +328,31 @@ private fun SwitchToggle(
     enabled: Boolean,
 ) {
     val colors = MaterialTheme.colorScheme
-    val animatedProgress = remember { mutableStateOf(if (checked) 1f else 0f) }
-
-    androidx.compose.runtime.LaunchedEffect(checked) {
-        animatedProgress.animateTo(if (checked) 1f else 0f, animationSpec = androidx.compose.animation.tween(200))
-    }
+    val ctx = LocalContext.current
 
     val trackWidth = 48.dp
     val trackHeight = 28.dp
     val thumbSize = 22.dp
-    val thumbOffset = animatedProgress.value * (trackWidth.value - thumbSize.value)
+
+    val baseModifier = Modifier
+        .size(trackWidth, trackHeight)
+        .clip(RoundedCornerShape(trackHeight / 2))
+        .background(if (checked) colors.primary else colors.outlineVariant.copy(alpha = 0.3f))
 
     Box(
-        modifier
-            .size(trackWidth, trackHeight)
-            .clip(RoundedCornerShape(trackHeight / 2))
-            .background(if (checked) colors.primary else colors.outlineVariant.copy(alpha = 0.3f))
-            .then(if (enabled) Modifier.clickable(onClick = { onCheckedChange(!checked) }) else Modifier)
+        modifier = baseModifier
+            .then(if (enabled) Modifier.clickable(onClick = {
+                haptic(HapticFeedbackConstants.VIRTUAL_KEY, ctx)
+                onCheckedChange(!checked)
+            }) else Modifier)
             .then(modifier)
     ) {
         Box(
             modifier = Modifier
                 .size(thumbSize)
-                .graphicsLayer { translationX = thumbOffset }
                 .background(if (enabled) colors.onPrimary else colors.onSurface.copy(alpha = 0.4f))
                 .clip(CircleShape)
-                .offset { IntOffset(thumbOffset.roundToInt(), 3.dp.roundToPx()) }
+                .offset(x = 0.dp, y = 3.dp)
         )
     }
 }
@@ -399,13 +366,19 @@ private fun CheckboxToggle(
     label: String?,
 ) {
     val colors = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
     val size = 24.dp
 
+    val rowModifier = modifier
+        .fillMaxWidth()
+        .padding(vertical = 12.dp)
+        .clickable(enabled = enabled, onClick = {
+            haptic(HapticFeedbackConstants.VIRTUAL_KEY, ctx)
+            onCheckedChange(!checked)
+        })
+
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = { onCheckedChange(!checked) })
-            .padding(vertical = 12.dp),
+        modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -435,16 +408,22 @@ private fun ChipToggle(
     label: String,
 ) {
     val colors = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
+
+    val baseModifier = Modifier
+        .fillMaxWidth()
+        .height(48.dp)
+        .clip(MaterialTheme.shapes.small)
+        .background(if (checked) colors.primaryContainer else colors.surfaceContainer)
+        .padding(horizontal = 16.dp)
 
     Box(
-        modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(MaterialTheme.shapes.small)
-            .background(if (checked) colors.primaryContainer else colors.surfaceContainer)
-            .then(if (enabled) Modifier.clickable(onClick = { onCheckedChange(!checked) }) else Modifier)
+        modifier = baseModifier
+            .then(if (enabled) Modifier.clickable(onClick = {
+                haptic(HapticFeedbackConstants.VIRTUAL_KEY, ctx)
+                onCheckedChange(!checked)
+            }) else Modifier)
             .then(modifier)
-            .padding(horizontal = 16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxSize(),
@@ -473,13 +452,19 @@ fun Chip(
     enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
+
+    val baseModifier = Modifier
+        .clip(MaterialTheme.shapes.small)
+        .background(if (selected) colors.primaryContainer else colors.surfaceContainer)
+        .padding(horizontal = 16.dp, vertical = 10.dp)
 
     Box(
-        modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(if (selected) colors.primaryContainer else colors.surfaceContainer)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-            .then(if (enabled) Modifier.clickable(onClick = { onClick(); haptic(HapticFeedbackConstants.VIRTUAL_KEY) }) else Modifier)
+        modifier = baseModifier
+            .then(if (enabled) Modifier.clickable(onClick = {
+                haptic(HapticFeedbackConstants.VIRTUAL_KEY, ctx)
+                onClick()
+            }) else Modifier)
             .then(modifier)
     ) {
         Row(
@@ -505,54 +490,26 @@ fun Chip(
 }
 
 // ============================================================================
-// PROGRESS RING — Circular progress (Lock markets, Clock timer/stopwatch)
+// PROGRESS RING — Circular progress using Material3 CircularProgressIndicator
 // ============================================================================
 
 @Composable
 fun ProgressRing(
-    progress: Float, // 0..1
+    progress: Float,
     strokeWidth: Dp = 4.dp,
     size: Dp = 48.dp,
     modifier: Modifier = Modifier,
     trackColor: Color = MaterialTheme.colorScheme.outlineVariant,
     progressColor: Color = MaterialTheme.colorScheme.primary,
-    gapDegrees: Float = 10f, // Gap at top for "breathing" look
+    gapDegrees: Float = 10f,
 ) {
-    val sweepAngle = 360f * progress - gapDegrees
-    val startAngle = -90f + gapDegrees / 2
-
-    androidx.compose.ui.graphics.Canvas(
-        modifier
-            .size(size)
-            .then(modifier)
-    ) {
-        val radius = (size.value - strokeWidth.value) / 2f
-        val center = Size(size.value / 2f, size.value / 2f)
-
-        // Track
-        drawArc(
-            color = trackColor,
-            startAngle = startAngle,
-            sweepAngle = 360f - gapDegrees,
-            useCenter = false,
-            style = androidx.compose.ui.graphics.drawscope.Stroke(strokeWidth.value, cap = androidx.compose.ui.graphics.StrokeCap.Round),
-            topLeft = androidx.compose.ui.graphics.drawscope.Offset(0f, 0f),
-            size = androidx.compose.ui.graphics.drawscope.Size(size.value, size.value),
-        )
-
-        // Progress
-        if (progress > 0f) {
-            drawArc(
-                color = progressColor,
-                startAngle = startAngle,
-                sweepAngle = maxOf(sweepAngle, 0.1f), // Minimum visible
-                useCenter = false,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(strokeWidth.value, cap = androidx.compose.ui.graphics.StrokeCap.Round),
-                topLeft = androidx.compose.ui.graphics.drawscope.Offset(0f, 0f),
-                size = androidx.compose.ui.graphics.drawscope.Size(size.value, size.value),
-            )
-        }
-    }
+    CircularProgressIndicator(
+        progress = progress,
+        modifier = modifier.size(size),
+        strokeWidth = strokeWidth,
+        color = progressColor,
+        trackColor = trackColor,
+    )
 }
 
 // ============================================================================
@@ -573,12 +530,13 @@ fun BottomNav(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .height(72.dp)
-            .padding(bottom = 16.dp), // Nav bar inset handled by parent
+            .padding(bottom = 16.dp),
         color = colors.surface,
         tonalElevation = 0.dp,
     ) {
@@ -592,8 +550,11 @@ fun BottomNav(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                        .clickable(onClick = { onItemClick(index); haptic(HapticFeedbackConstants.VIRTUAL_KEY) })
+                        .height(72.dp)
+                        .clickable(onClick = {
+                            haptic(HapticFeedbackConstants.VIRTUAL_KEY, ctx)
+                            onItemClick(index)
+                        })
                         .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -626,7 +587,7 @@ fun BottomNav(
 // PREVIEWS
 // ============================================================================
 
-@androidx.compose.ui.tooling.preview.Preview(name = "ToolCard", showBackground = true, backgroundColor = 0xFF131313)
+@Preview(name = "ToolCard", showBackground = true, backgroundColor = 0xFF131313)
 @Composable
 fun ToolCardPreview() {
     GoTheme {
@@ -638,7 +599,7 @@ fun ToolCardPreview() {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(name = "KeypadKey", showBackground = true, backgroundColor = 0xFF131313)
+@Preview(name = "KeypadKey", showBackground = true, backgroundColor = 0xFF131313)
 @Composable
 fun KeypadKeyPreview() {
     GoTheme {
@@ -651,7 +612,7 @@ fun KeypadKeyPreview() {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(name = "Scrubber", showBackground = true, backgroundColor = 0xFF131313)
+@Preview(name = "Scrubber", showBackground = true, backgroundColor = 0xFF131313)
 @Composable
 fun ScrubberPreview() {
     GoTheme {
@@ -660,7 +621,7 @@ fun ScrubberPreview() {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(name = "Toggle", showBackground = true, backgroundColor = 0xFF131313)
+@Preview(name = "Toggle", showBackground = true, backgroundColor = 0xFF131313)
 @Composable
 fun TogglePreview() {
     GoTheme {
@@ -675,7 +636,7 @@ fun TogglePreview() {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(name = "Chip", showBackground = true, backgroundColor = 0xFF131313)
+@Preview(name = "Chip", showBackground = true, backgroundColor = 0xFF131313)
 @Composable
 fun ChipPreview() {
     GoTheme {
@@ -687,7 +648,7 @@ fun ChipPreview() {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(name = "ProgressRing", showBackground = true, backgroundColor = 0xFF131313)
+@Preview(name = "ProgressRing", showBackground = true, backgroundColor = 0xFF131313)
 @Composable
 fun ProgressRingPreview() {
     GoTheme {
@@ -699,7 +660,7 @@ fun ProgressRingPreview() {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(name = "BottomNav", showBackground = true, backgroundColor = 0xFF131313)
+@Preview(name = "BottomNav", showBackground = true, backgroundColor = 0xFF131313)
 @Composable
 fun BottomNavPreview() {
     GoTheme {

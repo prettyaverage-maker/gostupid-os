@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,8 +55,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.gostupid.launcher.R
 import com.gostupid.launcher.rememberStatus
-import com.gostupid.launcher.ui.GoTheme
-import com.gostupid.launcher.ui.GoThemeLockScreen
+import com.gostupid.launcher.GoTheme
+import com.gostupid.launcher.GoThemeLockScreen
 import com.gostupid.launcher.ui.PillButton
 
 enum class RingKind { Alarm, Timer }

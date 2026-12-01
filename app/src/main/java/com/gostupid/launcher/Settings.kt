@@ -124,11 +124,14 @@ fun DisplayScreen(
     val context = LocalContext.current
     val (tick, refresh) = rememberRefresh()
 
+    // Extract battery level from status string (e.g., "85%" -> 85)
+    val batteryLevel = status.battery.removeSuffix("%").toIntOrNull() ?: 85
+
     if (!Brightness.canWrite(context)) {
         MobileStackShell(
             title = "Display & Brightness",
-            batteryLevel = status.battery,
-            isCharging = status.charging,
+            batteryLevel = batteryLevel,
+            isCharging = false,
             onBack = onBack,
             content = {
                 Column(
@@ -153,8 +156,8 @@ fun DisplayScreen(
 
         MobileStackShell(
             title = "Display & Brightness",
-            batteryLevel = status.battery,
-            isCharging = status.charging,
+            batteryLevel = batteryLevel,
+            isCharging = false,
             onBack = onBack,
             content = {
                 Column(

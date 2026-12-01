@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,10 +54,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.gostupid.launcher.GoThemeLockScreen
-import com.gostupid.launcher.LightOSComponents.KeypadKey
-import com.gostupid.launcher.LightOSComponents.KeypadKeyStyle
-import com.gostupid.launcher.LightOSComponents.ProgressRing
-import com.gostupid.launcher.LightOSComponents.ToolCard
+import com.gostupid.launcher.KeypadKey
+import com.gostupid.launcher.KeypadKeyStyle
+import com.gostupid.launcher.ProgressRing
+import com.gostupid.launcher.ToolCard
 import com.gostupid.launcher.Status
 import com.gostupid.launcher.finance.MarketsStore
 import com.gostupid.launcher.finance.Portfolio
@@ -240,7 +242,7 @@ fun LockContent(
 
                 markets.portfolio?.let { p ->
                     ProgressRing(
-                        progress = (p.dayChangePercent / 100f).coerceIn(-1f, 1f),
+                        progress = (p.dayChangePercent / 100.0).coerceIn(-1.0, 1.0).toFloat(),
                         size = 56.dp,
                         strokeWidth = 3.dp,
                         modifier = Modifier.padding(bottom = 8.dp),

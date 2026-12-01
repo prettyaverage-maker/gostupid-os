@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,12 +46,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.LightOSComponents.Toggle
-import com.gostupid.launcher.LightOSComponents.ToggleStyle
-import com.gostupid.launcher.ScreenShells.MobileBlankShell
-import com.gostupid.launcher.ScreenShells.MobileStackShell
-import com.gostupid.launcher.ScreenShells.ScreenTitle
-import com.gostupid.launcher.ScreenShells.InnerBack
+import com.gostupid.launcher.Toggle
+import com.gostupid.launcher.ToggleStyle
+import com.gostupid.launcher.MobileBlankShell
+import com.gostupid.launcher.MobileStackShell
+import com.gostupid.launcher.ui.ScreenTitle
+import com.gostupid.launcher.ui.InnerBack
 import com.gostupid.launcher.contacts.Contact
 import com.gostupid.launcher.contacts.ContactsRepository
 import com.gostupid.launcher.phone.DefaultAppHint

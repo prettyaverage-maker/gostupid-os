@@ -1,7 +1,8 @@
+@file:JvmName("ScreenShells")
 package com.gostupid.launcher
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.tween
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,14 +15,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Note
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SignalCellular4Bar
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.SignalCellularConnectedNoInternet4Bar
@@ -38,6 +45,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +56,7 @@ import com.gostupid.launcher.ui.LocalChrome
 import com.gostupid.launcher.ui.ScreenChrome
 import com.gostupid.launcher.ui.ScreenTitle
 import com.gostupid.launcher.ui.shortTime
+import kotlinx.coroutines.delay
 
 // ============================================================================
 // MOBILE TAB SHELL — Home, Tools, Notes, Settings
@@ -185,7 +195,7 @@ fun MobileBlankShell(
 @Composable
 fun StatusBar(status: Status) {
     val colors = MaterialTheme.colorScheme
-    val time by remember { mutableStateOf(java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())) }
+    var time by remember { mutableStateOf(java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -221,7 +231,7 @@ fun StatusBar(status: Status) {
             )
 
             // Battery
-            BatteryIcon(level = status.battery, charging = status.charging)
+            BatteryIcon(level = status.battery.removeSuffix("%").toIntOrNull() ?: 85, charging = false)
         }
     }
 }
@@ -291,8 +301,7 @@ fun BatteryIcon(
     Box(
         modifier = modifier
             .width(24.dp)
-            .height(14.dp)
-            .align(Alignment.CenterVertically),
+            .height(14.dp),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -315,7 +324,7 @@ fun MobileTabShellPreview() {
         MobileTabShell(
             currentTab = Screen.Home,
             onTabSelect = { },
-            status = Status(battery = 85, charging = false),
+            status = Status("22:14", "Saturday, November 28", "5G · Wi-Fi", "85%"),
             content = {
                 Column {
                     Text("Home Content", style = MaterialTheme.typography.displayMedium)
@@ -341,6 +350,7 @@ fun MobileStackShellPreview() {
             },
         )
     }
+}
 
 // ============================================================================
 // SWITCH — Simple toggle for lists (Alarms, Settings)
@@ -371,7 +381,7 @@ fun Switch(
                 .size(thumbSize)
                 .background(if (enabled) colors.onPrimary else colors.onSurface.copy(alpha = 0.4f))
                 .clip(CircleShape)
-                .offset { IntOffset(if (checked) (trackWidth.value - thumbSize.value).roundToInt() else 0, 3.dp.roundToPx()) }
+                .offset(x = if (checked) (trackWidth - thumbSize) else 0.dp, y = 3.dp)
         )
     }
 }
@@ -473,7 +483,7 @@ fun MobileBlankShellPreview() {
 @Composable
 fun StatusBarPreview() {
     GoTheme {
-        StatusBar(Status(battery = 85, charging = false))
+        StatusBar(Status("22:14", "Saturday, November 28", "5G · Wi-Fi", "85%"))
     }
 }
 

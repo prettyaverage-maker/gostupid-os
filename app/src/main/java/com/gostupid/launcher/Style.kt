@@ -13,14 +13,10 @@ import androidx.compose.ui.unit.sp
 import kotlin.Deprecated
 import kotlin.ReplaceWith
 
-@OptIn(ExperimentalTextApi::class)
-private fun variable(res: Int, weight: Int) =
-    Font(res, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
-
-// FontFamilies — now defined in GoTheme.kt, re-exported here for migration compat
-val Grotesk = com.gostupid.launcher.Grotesk
-val Geist = com.gostupid.launcher.Geist
-val Mono = com.gostupid.launcher.Mono
+// FontFamilies — defined in GoTheme.kt, imported for migration compat
+import com.gostupid.launcher.Grotesk
+import com.gostupid.launcher.Geist
+import com.gostupid.launcher.Mono
 
 /**
  * @deprecated Use [MaterialTheme.colorScheme] from [GoTheme] instead.

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,13 +44,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.LightOSComponents.PillButton
-import com.gostupid.launcher.ScreenShells.MobileBlankShell
-import com.gostupid.launcher.ScreenShells.MobileStackShell
-import com.gostupid.launcher.ScreenShells.ScreenTitle
-import com.gostupid.launcher.ScreenShells.InnerBack
-import com.gostupid.launcher.ScreenShells.SearchField
+import com.gostupid.launcher.MobileBlankShell
+import com.gostupid.launcher.MobileStackShell
+import com.gostupid.launcher.ui.ScreenTitle
+import com.gostupid.launcher.ui.InnerBack
+import com.gostupid.launcher.ui.SearchField
 import com.gostupid.launcher.ui.Notice
+import com.gostupid.launcher.ui.PillButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

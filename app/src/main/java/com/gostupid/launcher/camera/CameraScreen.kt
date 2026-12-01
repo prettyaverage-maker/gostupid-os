@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.FlashAuto
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -76,10 +77,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.gostupid.launcher.LightOSComponents.Chip
-import com.gostupid.launcher.LightOSComponents.Toggle
-import com.gostupid.launcher.LightOSComponents.ToggleStyle
-import com.gostupid.launcher.ScreenShells.MobileBlankShell
+import com.gostupid.launcher.Chip
+import com.gostupid.launcher.Toggle
+import com.gostupid.launcher.ToggleStyle
+import com.gostupid.launcher.MobileBlankShell
 import com.gostupid.launcher.ui.Notice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

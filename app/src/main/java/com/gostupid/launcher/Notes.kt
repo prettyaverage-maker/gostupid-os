@@ -17,11 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.gostupid.launcher.ScreenShells.MobileTabShell
-import com.gostupid.launcher.LightOSComponents.BottomNavItem
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Note
-import com.gostupid.launcher.ScreenShells.BottomNav
+import com.gostupid.launcher.MobileTabShell
+import com.gostupid.launcher.Status
+import com.gostupid.launcher.Screen
 
 @Composable
 fun NotesScreen(

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,9 +44,12 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.gostupid.launcher.contacts.ContactsRepository
+import com.gostupid.launcher.GoTheme
 import com.gostupid.launcher.rememberStatus
-import com.gostupid.launcher.ui.GoTheme
 import com.gostupid.launcher.ui.PillButton
+import com.gostupid.launcher.Toggle
+import com.gostupid.launcher.ToggleStyle
+import com.gostupid.launcher.Mono
 import kotlinx.coroutines.delay
 
 class InCallActivity : ComponentActivity() {
@@ -189,9 +193,9 @@ fun CallScreen(
             }
         } else if (!ended) {
             Row(Modifier.fillMaxWidth().padding(bottom = 36.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Toggle(checked = muted, onCheckedChange = onMute, style = ToggleStyle.Chip, label = if (muted) "Muted" else "Mute")
-                Toggle(checked = speaker, onCheckedChange = onSpeaker, style = ToggleStyle.Chip, label = "Speaker")
-                Toggle(checked = keypad, onCheckedChange = onKeypad, style = ToggleStyle.Chip, label = "Keypad")
+                Toggle(checked = muted, onCheckedChange = { onMute() }, style = ToggleStyle.Chip, label = if (muted) "Muted" else "Mute")
+                Toggle(checked = speaker, onCheckedChange = { onSpeaker() }, style = ToggleStyle.Chip, label = "Speaker")
+                Toggle(checked = keypad, onCheckedChange = { onKeypad() }, style = ToggleStyle.Chip, label = "Keypad")
             }
             Box(Modifier.fillMaxWidth().padding(bottom = 40.dp), contentAlignment = Alignment.Center) {
                 PillButton("End call", Icons.Filled.CallEnd, onEnd, filled = false)

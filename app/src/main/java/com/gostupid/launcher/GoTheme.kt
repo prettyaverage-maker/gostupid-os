@@ -5,6 +5,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -202,21 +203,21 @@ data class DesignTokens(
 )
 
 data class SpacingTokens(
-    val xs = 4.dp,      // 4
-    val sm = 8.dp,      // 8
-    val md = 12.dp,     // 12
-    val lg = 16.dp,     // 16
-    val xl = 24.dp,     // 24 (screen padding)
-    val xxl = 32.dp,    // 32
-    val xxxl = 48.dp,   // 48
+    val xs: androidx.compose.ui.unit.Dp = 4.dp,      // 4
+    val sm: androidx.compose.ui.unit.Dp = 8.dp,      // 8
+    val md: androidx.compose.ui.unit.Dp = 12.dp,     // 12
+    val lg: androidx.compose.ui.unit.Dp = 16.dp,     // 16
+    val xl: androidx.compose.ui.unit.Dp = 24.dp,     // 24 (screen padding)
+    val xxl: androidx.compose.ui.unit.Dp = 32.dp,    // 32
+    val xxxl: androidx.compose.ui.unit.Dp = 48.dp,   // 48
 )
 
 data class ElevationTokens(
-    val level0 = 0.dp,
-    val level1 = 1.dp,
-    val level2 = 4.dp,
-    val level3 = 8.dp,
-    val level4 = 16.dp,
+    val level0: androidx.compose.ui.unit.Dp = 0.dp,
+    val level1: androidx.compose.ui.unit.Dp = 1.dp,
+    val level2: androidx.compose.ui.unit.Dp = 4.dp,
+    val level3: androidx.compose.ui.unit.Dp = 8.dp,
+    val level4: androidx.compose.ui.unit.Dp = 16.dp,
 )
 
 val LocalDesignTokens = staticCompositionLocalOf { DesignTokens() }

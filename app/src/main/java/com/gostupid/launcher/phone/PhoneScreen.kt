@@ -24,7 +24,11 @@ import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallMissed
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Dialpad
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,11 +46,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.LightOSComponents.Chip
-import com.gostupid.launcher.LightOSComponents.KeypadKey
-import com.gostupid.launcher.LightOSComponents.KeypadKeyStyle
-import com.gostupid.launcher.LightOSComponents.ToolCard
-import com.gostupid.launcher.ScreenShells.MobileBlankShell
+import com.gostupid.launcher.Chip
+import com.gostupid.launcher.KeypadKey
+import com.gostupid.launcher.KeypadKeyStyle
+import com.gostupid.launcher.ToolCard
+import com.gostupid.launcher.MobileBlankShell
 import com.gostupid.launcher.contacts.ContactsBrowser
 import com.gostupid.launcher.ui.Route
 import com.gostupid.launcher.ui.Router
@@ -56,7 +60,7 @@ import kotlinx.coroutines.withContext
 
 enum class PhoneTab(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
     Recents("Recents", Icons.Filled.History),
-    Contacts("Contacts", Icons.Filled.Contacts),
+    Contacts("Contacts", Icons.Filled.Person),
     Keypad("Keypad", Icons.Filled.Dialpad),
 }
 
@@ -235,7 +239,7 @@ fun Keypad(number: String, onNumber: (String) -> Unit, onCall: () -> Unit) {
 
             // Call button
             KeypadKey(
-                digit = '📞',
+                digit = '📞'.first(),
                 onClick = onCall,
                 style = KeypadKeyStyle.Accent,
                 size = 72.dp,

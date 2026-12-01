@@ -9,7 +9,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Note
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.Display
+import androidx.compose.material.icons.filled.Monitor
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.Bluetooth

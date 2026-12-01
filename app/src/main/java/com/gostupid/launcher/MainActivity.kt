@@ -49,11 +49,10 @@ import com.gostupid.launcher.music.MusicScreen
 import com.gostupid.launcher.phone.PhoneScreen
 import com.gostupid.launcher.phone.placeCall
 import com.gostupid.launcher.settings.BluetoothScreen
-import com.gostupid.launcher.settings.DisplayScreen
 import com.gostupid.launcher.settings.MobileScreen
 import com.gostupid.launcher.settings.WifiScreen
 import com.gostupid.launcher.system.SystemTheme
-import com.gostupid.launcher.ui.GoTheme
+import com.gostupid.launcher.GoTheme
 import com.gostupid.launcher.ui.LocalChrome
 import com.gostupid.launcher.ui.NoticeHost
 import com.gostupid.launcher.ui.Route
@@ -175,24 +174,14 @@ private fun App(onUnlock: () -> Unit) {
                     onBack = { screen = tab },
                     status = status,
                 )
-                Screen.Wifi -> WifiScreen(
-                    onBack = { screen = tab },
-                    status = status,
-                )
-                Screen.Bluetooth -> BluetoothScreen(
-                    onBack = { screen = tab },
-                    status = status,
-                )
-                Screen.Mobile -> MobileScreen(
-                    onBack = { screen = tab },
-                    status = status,
-                )
+                Screen.Wifi -> WifiScreen(onBack = { screen = tab })
+                Screen.Bluetooth -> BluetoothScreen(onBack = { screen = tab })
+                Screen.Mobile -> MobileScreen(onBack = { screen = tab })
 
                 // Blank/Immersive screens
                 Screen.Calculator -> CalculatorScreen()
                 Screen.Maps -> MapsScreen(
                     onExit = { screen = tab },
-                    immersive = true,
                 )
                 Screen.Markets -> MarketsScreen()
                 Screen.Phone -> PhoneScreen()

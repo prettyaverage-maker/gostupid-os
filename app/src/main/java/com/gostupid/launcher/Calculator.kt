@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,9 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.LightOSComponents.KeypadKey
-import com.gostupid.launcher.LightOSComponents.KeypadKeyStyle
-import com.gostupid.launcher.ScreenShells.MobileBlankShell
+import com.gostupid.launcher.KeypadKey
+import com.gostupid.launcher.KeypadKeyStyle
+import com.gostupid.launcher.MobileBlankShell
 import java.math.BigDecimal
 import java.math.MathContext
 
@@ -112,7 +113,7 @@ fun CalculatorScreen() {
                             val style = when {
                                 key in operators -> KeypadKeyStyle.Accent
                                 key == "=" -> KeypadKeyStyle.Accent
-                                key == "C" || key == "±" || key == "%" -> KeypadKeyStyle.Secondary
+                                key == "C" || key == "±" || key == "%" -> KeypadKeyStyle.Default
                                 key == "⌫" -> KeypadKeyStyle.Delete
                                 else -> KeypadKeyStyle.Default
                             }

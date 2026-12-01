@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -62,11 +63,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.LightOSComponents.ProgressRing
-import com.gostupid.launcher.LightOSComponents.Toggle
-import com.gostupid.launcher.LightOSComponents.ToggleStyle
-import com.gostupid.launcher.ScreenShells.StatusBar
-import com.gostupid.launcher.ScreenShells.BatteryIcon
+import com.gostupid.launcher.ProgressRing
+import com.gostupid.launcher.Toggle
+import com.gostupid.launcher.ToggleStyle
+import com.gostupid.launcher.StatusBar
+import com.gostupid.launcher.BatteryIcon
 import com.gostupid.launcher.settings.rememberRefresh
 import com.gostupid.launcher.system.Bluetooth
 import com.gostupid.launcher.system.Brightness
@@ -80,6 +81,7 @@ import androidx.compose.material.icons.filled.AirplanemodeActive
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import com.gostupid.launcher.ui.Notice
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Spacer
 
 data class Tile(val label: String, val detail: String, val icon: ImageVector, val on: Boolean, val tap: () -> Unit, val hold: () -> Unit)
 
@@ -196,7 +198,7 @@ fun QuickPanelContent(status: Status, tiles: List<Tile>, brightness: Float?, onB
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
         // Status bar area with time and battery
-        StatusBar(batteryLevel = status.batteryLevel, isCharging = status.isCharging)
+        StatusBar(status)
 
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.Bottom) {
@@ -206,7 +208,16 @@ fun QuickPanelContent(status: Status, tiles: List<Tile>, brightness: Float?, onB
         Spacer(Modifier.height(20.dp))
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
-                row.forEach { TileView(it, Modifier.weight(1f)) }
+                row.forEach { tile ->
+                    Toggle(
+                        checked = tile.on,
+                        onCheckedChange = { tile.tap() },
+                        style = ToggleStyle.Chip,
+                        label = tile.label,
+                        modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+                        enabled = true,
+                    )
+                }
             }
         }
         brightness?.let { level ->
@@ -225,29 +236,6 @@ fun QuickPanelContent(status: Status, tiles: List<Tile>, brightness: Float?, onB
         }
         Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.outlineVariant))
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun TileView(tile: Tile, modifier: Modifier) {
-    val bg by animateColorAsState(if (tile.on) MaterialTheme.colorScheme.onSurface else tileOff, tween(200), label = "tile")
-    val fg by animateColorAsState(if (tile.on) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface, tween(200), label = "tileText")
-    Row(
-        modifier
-            .height(64.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(bg)
-            .combinedClickable(onClick = tile.tap, onLongClick = tile.hold)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(tile.icon, null, tint = fg, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(tile.label, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(tile.detail.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, color = fg.copy(alpha = 0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

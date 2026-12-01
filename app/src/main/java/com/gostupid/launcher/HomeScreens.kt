@@ -7,12 +7,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gostupid.launcher.ToolCard
 import com.gostupid.launcher.ui.Notice
 
 @Composable
@@ -37,7 +41,7 @@ fun HomeScreen(
                 Text(
                     text = status.time,
                     style = MaterialTheme.typography.displayLarge,
-                    textAlign = androidx.compose.ui.text.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -45,7 +49,7 @@ fun HomeScreen(
                 Text(
                     text = status.date,
                     style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                    textAlign = androidx.compose.ui.text.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -84,6 +88,7 @@ fun ToolsScreen(
 
 @Composable
 private fun ToolGrid(tools: List<Tool>, open: (Screen) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -96,7 +101,6 @@ private fun ToolGrid(tools: List<Tool>, open: (Screen) -> Unit) {
                     when (tool) {
                         is Tool.Internal -> open(tool.screen)
                         is Tool.External -> {
-                            val context = androidx.compose.ui.platform.LocalContext.current
                             if (!context.launch(tool)) {
                                 Notice.show("${tool.label} isn't available")
                             }
