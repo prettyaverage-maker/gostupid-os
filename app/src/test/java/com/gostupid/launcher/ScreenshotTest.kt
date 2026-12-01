@@ -71,7 +71,7 @@ class ScreenshotTest {
         listOf("Wi-Fi", "Bluetooth", "Mobile Network", "Display & Brightness").forEach { row ->
             compose.onNodeWithText(row).performClick()
             back()
-            compose.onNodeWithText("Device Info").assertExists()
+            compose.onNodeWithText("GoStupid version").assertExists()
         }
 
         compose.onNodeWithText("NOTES").performClick()

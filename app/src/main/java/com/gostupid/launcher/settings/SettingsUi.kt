@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -177,4 +179,19 @@ fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     )
+}
+
+/** Settings → Lock screen & widgets: choose what the lock screen shows. */
+@Composable
+fun LockWidgetsScreen() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.remember { LockWidgets.load(context) }
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
+    ) {
+        ToggleRow("Live market data", LockWidgets.markets, detail = "Index levels, your watchlist and portfolio") { LockWidgets.set(context, "markets", it) }
+        ToggleRow("Weather", LockWidgets.weather, detail = "Temperature next to the date") { LockWidgets.set(context, "weather", it) }
+        ToggleRow("Unread messages", LockWidgets.messages, detail = "A count under the clock") { LockWidgets.set(context, "messages", it) }
+        ToggleRow("Now playing", LockWidgets.music, detail = "Song and play controls") { LockWidgets.set(context, "music", it) }
+    }
 }

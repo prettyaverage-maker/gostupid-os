@@ -46,6 +46,7 @@ import com.gostupid.launcher.maps.MapsScreen
 import com.gostupid.launcher.messages.EXTRA_ADDRESS
 import com.gostupid.launcher.messages.MessagesScreen
 import com.gostupid.launcher.music.MusicScreen
+import com.gostupid.launcher.settings.LockWidgetsScreen
 import com.gostupid.launcher.phone.PhoneScreen
 import com.gostupid.launcher.phone.placeCall
 import com.gostupid.launcher.settings.BluetoothScreen
@@ -226,6 +227,7 @@ private fun App(onUnlock: () -> Unit) {
                             Screen.Messages -> MessagesScreen()
                             Screen.Clock -> ClockScreen()
                             Screen.Music -> MusicScreen()
+                            Screen.LockWidgets -> LockWidgetsScreen()
                             else -> Unit
                         }
                     }

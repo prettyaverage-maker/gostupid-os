@@ -88,6 +88,24 @@ class SettingsLockScreenshotTest {
     }
 
     @Test
+    fun lockScreenDefault() = render("20c-lock-screen-default", false) {
+        LockContent(
+            status = status,
+            weather = Weather(24, 1),
+            markets = LockMarkets(indices = quotes, watchlist = watch, portfolio = null, headlines = emptyList()),
+            unread = 2,
+            torchOn = false,
+            onUnlock = {}, onCamera = {}, onTorch = {},
+            widgets = com.gostupid.launcher.lock.LockWidgetSet(markets = false),
+        )
+    }
+
+    @Test
+    fun lockWidgetsSettings() = render("25-settings-lock-widgets", true) {
+        com.gostupid.launcher.settings.LockWidgetsScreen()
+    }
+
+    @Test
     fun lockScreenWithMusic() = render("20b-lock-screen-music", false) {
         LockContent(
             status = status,

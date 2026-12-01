@@ -47,6 +47,7 @@ object Lockdown {
 
     /** Pins the device to GoStupid. Does nothing until the app is device owner. */
     fun enforce(activity: Activity) {
+        com.gostupid.launcher.system.Roles.claim(activity)
         if (!isActive(activity)) return
         val dpm = activity.getSystemService(DevicePolicyManager::class.java)
         val admin = ComponentName(activity, AdminReceiver::class.java)
@@ -81,7 +82,8 @@ object Lockdown {
             Telephony.Sms.getDefaultSmsPackage(context),
         )
         // Android's Bluetooth pairing confirmation dialog lives in the Settings app; nothing in GoStupid opens Settings itself.
-        val pairing = listOf("com.android.settings").filter { runCatching { pm.getPackageInfo(it, 0) }.isSuccess }
+        // The role request box and Android's own settings pages live in these packages.
+        val pairing = listOf("com.android.settings", "com.android.permissioncontroller", "com.google.android.permissioncontroller", "com.android.systemui").filter { runCatching { pm.getPackageInfo(it, 0) }.isSuccess }
         // Music plays through the Spotify app; it opens briefly the first time to approve GoStupid.
         val spotify = listOf(com.gostupid.launcher.music.SpotifyConfig.SPOTIFY_PACKAGE)
             .filter { runCatching { pm.getPackageInfo(it, 0) }.isSuccess }

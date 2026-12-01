@@ -1,5 +1,6 @@
 package com.gostupid.launcher.phone
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.PowerManager
 import android.telecom.Call
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +50,7 @@ import com.gostupid.launcher.contacts.ContactsRepository
 import com.gostupid.launcher.GoTheme
 import com.gostupid.launcher.rememberStatus
 import com.gostupid.launcher.ui.PillButton
+import com.gostupid.launcher.ui.RoundAction
 import com.gostupid.launcher.Toggle
 import com.gostupid.launcher.ToggleStyle
 import com.gostupid.launcher.Mono
@@ -132,6 +136,11 @@ private fun InCall(onFinished: () -> Unit, onActive: (Boolean) -> Unit) {
         speaker = CallManager.speaker,
         keypad = keypad,
         digits = digits,
+        held = state == Call.STATE_HOLDING,
+        onHold = CallManager::toggleHold,
+        onAddCall = {
+            context.startActivity(Intent(Intent.ACTION_DIAL).setPackage(context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        },
         onAnswer = CallManager::answer,
         onDecline = CallManager::decline,
         onEnd = CallManager::hangUp,
@@ -154,6 +163,9 @@ fun CallScreen(
     speaker: Boolean = false,
     keypad: Boolean = false,
     digits: String = "",
+    held: Boolean = false,
+    onHold: () -> Unit = {},
+    onAddCall: () -> Unit = {},
     onAnswer: () -> Unit = {},
     onDecline: () -> Unit = {},
     onEnd: () -> Unit = {},
@@ -192,13 +204,21 @@ fun CallScreen(
                 PillButton("Answer", Icons.Filled.Call, onAnswer, filled = true)
             }
         } else if (!ended) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 36.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Toggle(checked = muted, onCheckedChange = { onMute() }, style = ToggleStyle.Chip, label = if (muted) "Muted" else "Mute")
-                Toggle(checked = speaker, onCheckedChange = { onSpeaker() }, style = ToggleStyle.Chip, label = "Speaker")
-                Toggle(checked = keypad, onCheckedChange = { onKeypad() }, style = ToggleStyle.Chip, label = "Keypad")
+            // Round controls, as on a normal phone: mute, keypad, speaker, then add call and hold.
+            Column(Modifier.fillMaxWidth().padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    RoundAction(if (muted) Icons.Filled.MicOff else Icons.Filled.Mic, if (muted) "Muted" else "Mute", onMute, active = muted)
+                    RoundAction(Icons.Filled.Dialpad, "Keypad", onKeypad, active = keypad)
+                    RoundAction(Icons.AutoMirrored.Filled.VolumeUp, "Speaker", onSpeaker, active = speaker)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    RoundAction(Icons.Filled.PersonAdd, "Add call", onAddCall)
+                    RoundAction(Icons.Filled.Pause, if (held) "Resume" else "Hold", onHold, active = held)
+                    Spacer(Modifier.width(64.dp))
+                }
             }
             Box(Modifier.fillMaxWidth().padding(bottom = 40.dp), contentAlignment = Alignment.Center) {
-                PillButton("End call", Icons.Filled.CallEnd, onEnd, filled = false)
+                PillButton("End call", Icons.Filled.CallEnd, onEnd, filled = true, modifier = Modifier.fillMaxWidth(0.6f))
             }
         }
     }

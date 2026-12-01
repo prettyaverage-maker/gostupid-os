@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.gostupid.launcher.ui.PillButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -120,6 +121,12 @@ fun PhoneScreen(startTab: PhoneTab = PhoneTab.Recents) {
 @Composable
 fun DefaultAppHint(what: String, role: String) {
     val colors = MaterialTheme.colorScheme
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var held by remember { androidx.compose.runtime.mutableStateOf(com.gostupid.launcher.system.Roles.held(context, role)) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) {
+        held = com.gostupid.launcher.system.Roles.held(context, role)
+    }
+    if (held) return
 
     Column(
         Modifier
@@ -130,14 +137,16 @@ fun DefaultAppHint(what: String, role: String) {
             .padding(16.dp)
     ) {
         Text(
-            "Make GoStupid your $what app once, from your PC:",
-            style = MaterialTheme.typography.bodySmall.copy(color = colors.onSurfaceVariant, fontSize = 12.sp),
+            "GoStupid isn't your $what app yet, so calls and texts can't show their screens.",
+            style = MaterialTheme.typography.bodySmall.copy(color = colors.onSurfaceVariant, fontSize = 13.sp),
         )
-        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
-        Text(
-            "adb shell cmd role add-role-holder $role com.gostupid.launcher",
-            style = MaterialTheme.typography.bodySmall.copy(color = colors.onSurface, fontSize = 11.sp),
-        )
+        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
+        PillButton("Make default", null, {
+            runCatching {
+                val rm = context.getSystemService(android.app.role.RoleManager::class.java)
+                ask.launch(rm.createRequestRoleIntent(role))
+            }
+        }, filled = true, modifier = Modifier.fillMaxWidth())
     }
 }
 

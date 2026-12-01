@@ -40,6 +40,7 @@ enum class Screen(val title: String, val isTab: Boolean, val tabIndex: Int = -1)
     Camera("Camera", false),
     Clock("Clock", false),
     Music("Music", false),
+    LockWidgets("Lock screen", false),
 }
 
 sealed interface Tool {

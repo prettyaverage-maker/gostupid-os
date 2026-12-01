@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gostupid.launcher.finance.MarketsStore
 import com.gostupid.launcher.settings.SettingRow
+import com.gostupid.launcher.settings.SystemPages
 import com.gostupid.launcher.settings.rememberRefresh
 import com.gostupid.launcher.system.Bluetooth
 import com.gostupid.launcher.system.Brightness
@@ -64,6 +65,7 @@ fun SettingsScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(top = 8.dp, bottom = 16.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp),
             ) {
                 key(tick) {
                     SettingsSection("Connectivity") {
@@ -82,6 +84,10 @@ fun SettingsScreen(
                         SettingRow("Mobile Network", if (mobile.simReady) "${mobile.carrier} · ${mobile.network}" else "No SIM") { open(Screen.Mobile) }
                     }
 
+                    SettingsSection("Network") {
+                        SystemPages.network.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
+                    }
+
                     SettingsSection("Display & Sound") {
                         SettingRow("Display & Brightness", if (Brightness.auto(context)) "Auto" else "${Brightness.percent(context)}%") {
                             open(Screen.Display)
@@ -91,13 +97,27 @@ fun SettingsScreen(
                             Sound.cycle(context)
                             refresh()
                         }
+                        SystemPages.sound.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
+                        SettingRow("Lock screen & widgets", "", detail = "What shows when the phone is locked") { open(Screen.LockWidgets) }
+                    }
+
+                    SettingsSection("Security") {
+                        SystemPages.security.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
+                    }
+
+                    SettingsSection("Phone") {
+                        SystemPages.device.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
+                    }
+
+                    SettingsSection("System") {
+                        SystemPages.system.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
                     }
 
                     SettingsSection("Data & Storage") {
                         val markets = remember(tick) { MarketsStore(context) }
                         SettingRow("Markets", "${markets.watchlist.size} watching · ${markets.holdings.size} held") { open(Screen.Markets) }
-                        SettingRow("Storage", storageSummary())
-                        SettingRow("Device Info", deviceSummary(context))
+                        SettingRow("Free space", storageSummary())
+                        SettingRow("GoStupid version", deviceSummary(context))
                     }
                 }
             }

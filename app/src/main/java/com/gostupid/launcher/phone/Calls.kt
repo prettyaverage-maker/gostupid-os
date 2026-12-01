@@ -2,6 +2,7 @@ package com.gostupid.launcher.phone
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -46,6 +47,9 @@ object CallManager {
     fun decline() = current?.reject(false, null)
     fun hangUp() = current?.disconnect()
     fun toggleMute() = service?.setMuted(!muted)
+
+    val onHold: Boolean get() = current?.details?.state == Call.STATE_HOLDING
+    fun toggleHold() { current?.let { if (it.details.state == Call.STATE_HOLDING) it.unhold() else it.hold() } }
 
     @Suppress("DEPRECATION")
     fun toggleSpeaker() = service?.setAudioRoute(if (speaker) CallAudioState.ROUTE_WIRED_OR_EARPIECE else CallAudioState.ROUTE_SPEAKER)
@@ -108,23 +112,47 @@ class GoInCallService : InCallService() {
 private const val CALL_CHANNEL = "calls"
 private const val INCOMING_ID = 41
 
-/** Backup for incoming calls: if the call screen can't open by itself, this full-screen alert opens it. */
+/**
+ * The incoming-call card: it pops over whatever you're doing, or fills the screen when the phone is
+ * locked, with Answer and Decline on it. Also opens the call screen if that can't open by itself.
+ */
 private fun showIncomingNotification(context: Context, call: Call, intent: Intent) {
     val nm = context.getSystemService(NotificationManager::class.java)
     nm.createNotificationChannel(NotificationChannel(CALL_CHANNEL, "Calls", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) })
-    val pending = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+    val open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+    fun action(code: Int, what: String) = PendingIntent.getBroadcast(
+        context, code, Intent(context, CallActionReceiver::class.java).setAction(what), PendingIntent.FLAG_IMMUTABLE,
+    )
     val name = ContactsRepository(context).nameFor(call.number()) ?: call.number().ifBlank { "Unknown" }
-    val notification = NotificationCompat.Builder(context, CALL_CHANNEL)
+    val caller = android.app.Person.Builder().setName(name).setImportant(true).build()
+    val notification = Notification.Builder(context, CALL_CHANNEL)
         .setSmallIcon(R.drawable.ic_stat_gostupid)
-        .setContentTitle("Incoming call")
-        .setContentText(name)
-        .setCategory(NotificationCompat.CATEGORY_CALL)
-        .setPriority(NotificationCompat.PRIORITY_MAX)
+        .setStyle(Notification.CallStyle.forIncomingCall(caller, action(1, CallActionReceiver.DECLINE), action(2, CallActionReceiver.ANSWER)))
+        .setCategory(Notification.CATEGORY_CALL)
         .setOngoing(true)
-        .setFullScreenIntent(pending, true)
-        .setContentIntent(pending)
+        .setFullScreenIntent(open, true)
+        .setContentIntent(open)
         .build()
     runCatching { nm.notify(INCOMING_ID, notification) }
+}
+
+/** Answer and Decline on the incoming-call card. */
+class CallActionReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            ANSWER -> {
+                CallManager.answer()
+                context.startActivity(Intent(context, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            DECLINE -> CallManager.decline()
+        }
+        cancelIncomingNotification(context)
+    }
+
+    companion object {
+        const val ANSWER = "com.gostupid.launcher.CALL_ANSWER"
+        const val DECLINE = "com.gostupid.launcher.CALL_DECLINE"
+    }
 }
 
 private fun cancelIncomingNotification(context: Context) =

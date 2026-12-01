@@ -41,6 +41,7 @@
     <!-- Granted only on GoStupidOS, where GoStupid is a privileged system app (see os/). -->
     <uses-permission android:name="android.permission.NETWORK_AIRPLANE_MODE" />
     <uses-permission android:name="android.permission.MODIFY_PHONE_STATE" />
+    <uses-permission android:name="android.permission.MANAGE_ROLE_HOLDERS" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
@@ -167,6 +168,8 @@
         </receiver>
 
         <receiver android:name=".messages.SmsSentReceiver" android:exported="false" />
+
+        <receiver android:name=".phone.CallActionReceiver" android:exported="false" />
 
         <receiver android:name=".clock.AlarmReceiver" android:exported="false" />
 

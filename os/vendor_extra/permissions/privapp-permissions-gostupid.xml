@@ -10,6 +10,8 @@
         <permission name="android.permission.NETWORK_AIRPLANE_MODE" />
         <!-- Mobile data switch -->
         <permission name="android.permission.MODIFY_PHONE_STATE" />
+        <!-- Makes GoStupid the phone and messages app by itself -->
+        <permission name="android.permission.MANAGE_ROLE_HOLDERS" />
         <!-- Monochrome system theme, ADB on first boot -->
         <permission name="android.permission.WRITE_SECURE_SETTINGS" />
     </privapp-permissions>

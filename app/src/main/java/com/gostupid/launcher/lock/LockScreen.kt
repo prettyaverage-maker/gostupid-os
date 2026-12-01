@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Pause
@@ -70,6 +71,7 @@ import com.gostupid.launcher.finance.label
 import com.gostupid.launcher.finance.portfolio
 import com.gostupid.launcher.music.NowPlaying
 import com.gostupid.launcher.music.SpotifyPlayer
+import com.gostupid.launcher.settings.LockWidgets
 import com.gostupid.launcher.system.Torch
 import kotlinx.coroutines.delay
 
@@ -85,15 +87,18 @@ fun LockScreen(status: Status, onUnlock: () -> Unit) {
     var torch by remember { mutableStateOf(Torch.isOn) }
     var nextAlarm by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
+    remember { LockWidgets.load(context) }
+    val widgetSet = LockWidgetSet(LockWidgets.markets, LockWidgets.weather, LockWidgets.messages, LockWidgets.music)
+
+    // Only fetch what's switched on: market data stays off the network until you turn it on.
+    LaunchedEffect(widgetSet.markets, widgetSet.weather) {
         while (true) {
             unread = unreadMessages(context)
             nextAlarm = context.getSystemService(android.app.AlarmManager::class.java).nextAlarmClock?.triggerTime?.let {
                 java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(it))
             }
-            runCatching { store.refresh() }
-            version++
-            weather = WeatherSource.current(context)
+            if (widgetSet.markets) { runCatching { store.refresh() }; version++ }
+            if (widgetSet.weather) weather = WeatherSource.current(context)
             delay(60_000)
         }
     }
@@ -121,8 +126,12 @@ fun LockScreen(status: Status, onUnlock: () -> Unit) {
         music = SpotifyPlayer.now?.takeIf { SpotifyPlayer.onPhone },
         onMusicToggle = { SpotifyPlayer.togglePlay(context) },
         onMusicNext = { SpotifyPlayer.next(context) },
+        widgets = widgetSet,
     )
 }
+
+/** Which lock screen widgets are showing. */
+data class LockWidgetSet(val markets: Boolean = true, val weather: Boolean = true, val messages: Boolean = true, val music: Boolean = true)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -139,8 +148,11 @@ fun LockContent(
     music: NowPlaying? = null,
     onMusicToggle: () -> Unit = {},
     onMusicNext: () -> Unit = {},
+    widgets: LockWidgetSet = LockWidgetSet(),
 ) {
     var drag by remember { mutableFloatStateOf(0f) }
+    val colors = MaterialTheme.colorScheme
+    val dim = colors.onSurface.copy(alpha = 0.4f)
 
     GoThemeLockScreen {
         Box(
@@ -155,219 +167,148 @@ fun LockContent(
                 }
                 .safeDrawingPadding()
         ) {
-            // Top status row
+            // Top row
             Row(
                 Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    "LIGHTOS",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-
+                Text("GOSTUPID", style = MaterialTheme.typography.labelSmall.copy(color = dim), modifier = Modifier.weight(1f))
                 nextAlarm?.let {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Alarm, "Next alarm", tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f), modifier = Modifier.size(11.dp))
-                        androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp))
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)),
-                        )
-                        androidx.compose.foundation.layout.Spacer(Modifier.width(16.dp))
-                    }
+                    Icon(Icons.Filled.Alarm, "Next alarm", tint = dim, modifier = Modifier.size(11.dp))
+                    Text(" $it", style = MaterialTheme.typography.labelSmall.copy(color = dim))
+                    Spacer(Modifier.width(16.dp))
                 }
-
-                Text(
-                    status.battery,
-                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)),
-                )
+                Text(status.battery, style = MaterialTheme.typography.labelSmall.copy(color = dim))
             }
 
             Column(
-                Modifier.fillMaxWidth().padding(top = 80.dp, start = 24.dp, end = 24.dp),
+                Modifier.fillMaxWidth().padding(top = 96.dp, start = 24.dp, end = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Clock
+                Text(status.time, style = MaterialTheme.typography.displayLarge.copy(fontSize = 80.sp, lineHeight = 80.sp), maxLines = 1)
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    status.time,
-                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 72.sp, lineHeight = 72.sp),
-                )
-                androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
-
-                // Date + Weather
-                Text(
-                    listOfNotNull(status.date, weather?.let { "${it.celsius}° ${it.label}".trim() }).joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        letterSpacing = 0.02.em,
-                    ),
+                    listOfNotNull(status.date, weather?.takeIf { widgets.weather }?.let { "${it.celsius}° ${it.label}".trim() }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurfaceVariant, letterSpacing = 0.02.em),
                     textAlign = TextAlign.Center,
                 )
+                if (widgets.messages && unread > 0) {
+                    Spacer(Modifier.height(20.dp))
+                    Text(
+                        "$unread ${if (unread == 1) "MESSAGE" else "MESSAGES"}",
+                        style = MaterialTheme.typography.labelSmall.copy(color = colors.onSurface.copy(alpha = 0.7f)),
+                    )
+                }
 
-                androidx.compose.foundation.layout.Spacer(Modifier.height(48.dp))
-
-                // Markets with ProgressRing
-                markets.indices.chunked(2).forEach { pair ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(bottom = 10.dp).fillMaxWidth(),
-                    ) {
-                        pair.forEachIndexed { i, q ->
-                            if (i > 0) {
-                                Box(
-                                    modifier = Modifier.width(1.dp).height(12.dp).background(MaterialTheme.colorScheme.outlineVariant),
-                                )
-                            }
-                            IndexText(q)
+                if (widgets.markets) {
+                    Spacer(Modifier.height(44.dp))
+                    markets.indices.forEach { q ->
+                        Text(
+                            "${label(q.symbol)}  ${formatPrice(q.price)}  ${formatPercent(q.changePercent)}",
+                            style = MaterialTheme.typography.labelMedium.copy(color = colors.onSurface.copy(alpha = 0.8f)),
+                            maxLines = 1,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                    }
+                    if (markets.watchlist.isNotEmpty()) {
+                        Text(
+                            markets.watchlist.joinToString("   ") { "${label(it.symbol)} ${formatPercent(it.changePercent)}" },
+                            style = MaterialTheme.typography.labelSmall.copy(color = colors.onSurfaceVariant),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
+                        )
+                    }
+                    markets.portfolio?.let { p ->
+                        Text(
+                            "PORTFOLIO  ${formatMoney(p.value)}",
+                            style = MaterialTheme.typography.labelMedium.copy(color = colors.onSurface, fontWeight = FontWeight.SemiBold),
+                            maxLines = 1,
+                        )
+                        Text(
+                            "${if (p.dayChange >= 0) "+" else ""}${formatMoney(p.dayChange)} (${formatPercent(p.dayChangePercent)}) today",
+                            style = MaterialTheme.typography.labelSmall.copy(color = colors.onSurfaceVariant),
+                            maxLines = 1,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
+                        )
+                    }
+                    if (markets.headlines.isNotEmpty()) {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Text(
+                                markets.headlines.joinToString("   •   ").uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(color = colors.onSurfaceVariant.copy(alpha = 0.7f), letterSpacing = 0.12.em),
+                                maxLines = 1,
+                                modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp),
+                            )
+                            EdgeFade(Modifier.align(Alignment.CenterStart), left = true)
+                            EdgeFade(Modifier.align(Alignment.CenterEnd), left = false)
                         }
                     }
                 }
-
-                if (markets.watchlist.isNotEmpty()) {
-                    Text(
-                        markets.watchlist.joinToString("  •  ") { "${label(it.symbol)} ${formatPercent(it.changePercent)}" },
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            letterSpacing = 0.12.em,
-                        ),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
-                    )
-                }
-
-                markets.portfolio?.let { p ->
-                    ProgressRing(
-                        progress = (p.dayChangePercent / 100.0).coerceIn(-1.0, 1.0).toFloat(),
-                        size = 56.dp,
-                        strokeWidth = 3.dp,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                        progressColor = if (p.dayChange >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                    )
-                    Text(
-                        "Portfolio ${formatMoney(p.value)}   ${if (p.dayChange >= 0) "+" else ""}${formatMoney(p.dayChange)} (${formatPercent(p.dayChangePercent)})",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        modifier = Modifier.padding(bottom = 16.dp),
-                    )
-                }
-
-                if (markets.headlines.isNotEmpty()) {
-                    Box(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        Text(
-                            markets.headlines.joinToString("   •   ").uppercase(),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                letterSpacing = 0.12.em,
-                            ),
-                            maxLines = 1,
-                            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp),
-                        )
-                        EdgeFade(Modifier.align(Alignment.CenterStart), left = true)
-                        EdgeFade(Modifier.align(Alignment.CenterEnd), left = false)
-                    }
-                }
-
-                if (unread > 0) {
-                    androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
-                    Text(
-                        "$unread ${if (unread == 1) "Message" else "Messages"}",
-                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)),
-                    )
-                }
             }
 
-            // Bottom left: Camera/Torch
-            Column(
-                Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = 40.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(Icons.Filled.KeyboardArrowUp, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f), modifier = Modifier.size(14.dp))
-                Box(
-                    Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(if (torchOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                        .combinedClickable(onClick = onCamera, onLongClick = onTorch),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        if (torchOn) Icons.Filled.FlashlightOn else Icons.Filled.PhotoCamera,
-                        "Camera, hold for torch",
-                        tint = if (torchOn) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-
-            // Bottom center: Music
-            music?.let { m ->
+            // Now playing, above the bottom controls
+            music?.takeIf { widgets.music }?.let { m ->
                 Row(
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp).width(280.dp),
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 148.dp).padding(horizontal = 32.dp).fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         "${m.title} · ${m.artist}".uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                        ),
+                        style = MaterialTheme.typography.labelSmall.copy(color = colors.onSurfaceVariant.copy(alpha = 0.8f)),
                         maxLines = 1,
                         modifier = Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2_000),
                     )
                     Icon(
                         if (m.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
                         if (m.paused) "Play" else "Pause",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .padding(start = 10.dp)
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainer)
-                            .clickable(onClick = onMusicToggle)
-                            .padding(8.dp),
+                        tint = colors.onSurface,
+                        modifier = Modifier.padding(start = 10.dp).size(40.dp).clip(CircleShape).clickable(onClick = onMusicToggle).padding(8.dp),
                     )
                     Icon(
-                        Icons.Filled.SkipNext,
-                        "Next",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainer)
-                            .clickable(onClick = onMusicNext)
-                            .padding(8.dp),
+                        Icons.Filled.SkipNext, "Next", tint = colors.onSurface,
+                        modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onMusicNext).padding(8.dp),
                     )
                 }
             }
 
-            // Bottom center: Swipe indicator
-            Column(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            // Bottom: torch on the left, camera on the right, unlock in the middle
+            Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 32.dp, end = 32.dp, bottom = 32.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    "SWIPE UP TO UNLOCK",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
-                    ),
-                )
-                androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
-                Box(
-                    Modifier
-                        .width(44.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                )
+                Bubble(Icons.Filled.FlashlightOn, "Torch", on = torchOn, onClick = onTorch)
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        Icons.Filled.Fingerprint, "Unlock",
+                        tint = colors.onSurface.copy(alpha = 0.55f),
+                        modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onUnlock).padding(10.dp),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text("SWIPE UP TO UNLOCK", style = MaterialTheme.typography.labelSmall.copy(color = colors.onSurface.copy(alpha = 0.3f), fontSize = 9.sp), maxLines = 1)
+                    Spacer(Modifier.height(10.dp))
+                    Box(Modifier.width(44.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(colors.outlineVariant))
+                }
+                Bubble(Icons.Filled.PhotoCamera, "Camera", on = false, onClick = onCamera)
             }
         }
+    }
+}
+
+/** A round shortcut on the lock screen. Lit white while on. */
+@Composable
+private fun Bubble(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(if (on) colors.onSurface else Color.Black)
+            .border(1.dp, if (on) colors.onSurface else colors.outlineVariant, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, label, tint = if (on) Color.Black else colors.onSurface, modifier = Modifier.size(24.dp))
     }
 }
 
