@@ -46,11 +46,11 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.LightOSComponents.Toggle
-import com.gostupid.launcher.LightOSComponents.ToggleStyle
-import com.gostupid.launcher.ScreenShells.MobileStackShell
-import com.gostupid.launcher.ScreenShells.Section
-import com.gostupid.launcher.ScreenShells.SignalBars
+import com.gostupid.launcher.Toggle
+import com.gostupid.launcher.ToggleStyle
+import com.gostupid.launcher.MobileStackShell
+import com.gostupid.launcher.Section
+import com.gostupid.launcher.SignalBars
 import com.gostupid.launcher.system.Security
 import com.gostupid.launcher.system.Wifi
 import com.gostupid.launcher.system.WifiNetwork

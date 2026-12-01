@@ -30,7 +30,7 @@ import com.gostupid.launcher.clock.describeUntil
 import com.gostupid.launcher.clock.formatCountdown
 import com.gostupid.launcher.clock.formatStopwatch
 import com.gostupid.launcher.clock.nextTrigger
-import com.gostupid.launcher.ui.GoTheme
+import com.gostupid.launcher.GoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

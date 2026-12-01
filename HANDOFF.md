@@ -1,5 +1,11 @@
 # LightOS Phase 1 Handoff — Compilation Fixes
 
+> **Resolved (2026-12-01).** All compile errors below are fixed, the app builds and all 91 tests pass.
+> Also fixed: the shared back/title bar for in-app screens (Phone, Messages, Contacts, Clock, Music,
+> Calculator, Markets) was missing; stacked shell content overlapped; chip tabs and the pill button
+> laid out wrongly; the calculator delete key was red. Install on the phone with
+> `adb -s d56f2021 install -r -t app-debug.apk` (GoStupid is test-only, and is a system app on GoStupidOS).
+
 **Date:** 2026-12-02  
 **Branch:** main (commit f447bbb)  
 **Context:** 96% full — continuing in new session recommended
@@ -79,8 +85,8 @@ import com.gostupid.launcher.ui.InnerBack
 # Build release APK (for phone install)
 ./gradlew :app:assembleRelease --no-daemon
 
-# Install to Nothing Phone (1) via USB
-adb install -r app/build/outputs/apk/release/app-release.apk
+# Install to Nothing Phone (1) via USB (-t: test-only app; -s: pick the phone when two are connected)
+adb -s d56f2021 install -r -t app/build/outputs/apk/release/app-release.apk
 ```
 
 ---

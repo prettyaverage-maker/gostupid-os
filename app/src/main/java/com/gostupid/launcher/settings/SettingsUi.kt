@@ -1,5 +1,6 @@
 package com.gostupid.launcher.settings
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -38,8 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
-import com.gostupid.launcher.LightOSComponents.Toggle
-import com.gostupid.launcher.LightOSComponents.ToggleStyle
+import com.gostupid.launcher.Toggle
+import com.gostupid.launcher.ToggleStyle
 
 /** Bumps every [periodMs] (and on demand) so screens re-read system values. */
 @Composable
@@ -98,7 +99,7 @@ fun SettingRow(
         Text(value, style = MaterialTheme.typography.bodySmall, maxLines = 1)
         if (onClick != null) {
             Icon(
-                imageVector = androidx.compose.material.icons.Icons.Filled.ChevronRight,
+                imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = colors.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),

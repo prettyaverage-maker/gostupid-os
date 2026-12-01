@@ -178,21 +178,32 @@ private fun App(onUnlock: () -> Unit) {
                 Screen.Bluetooth -> BluetoothScreen(onBack = { screen = tab })
                 Screen.Mobile -> MobileScreen(onBack = { screen = tab })
 
-                // Blank/Immersive screens
-                Screen.Calculator -> CalculatorScreen()
+                // Full-screen, with their own exits
                 Screen.Maps -> MapsScreen(
                     onExit = { screen = tab },
                 )
-                Screen.Markets -> MarketsScreen()
-                Screen.Phone -> PhoneScreen()
-                Screen.Contacts -> ContactsBrowser(
-                    onCall = { placeCall(context, it) },
-                    onMessage = { Router.go(Route.Conversation(it)) },
-                )
-                Screen.Messages -> MessagesScreen()
                 Screen.Camera -> CameraScreen(secure = false, onExit = { screen = tab })
-                Screen.Clock -> ClockScreen()
-                Screen.Music -> MusicScreen()
+
+                // App screens share one back-and-title bar
+                else -> AppScreen(
+                    title = chrome.title ?: screen.title,
+                    battery = status.battery.filter { it.isDigit() }.toIntOrNull() ?: 0,
+                    onBack = { chrome.back?.invoke() ?: run { screen = tab } },
+                ) {
+                    when (screen) {
+                        Screen.Calculator -> CalculatorScreen()
+                        Screen.Markets -> MarketsScreen()
+                        Screen.Phone -> PhoneScreen()
+                        Screen.Contacts -> ContactsBrowser(
+                            onCall = { placeCall(context, it) },
+                            onMessage = { Router.go(Route.Conversation(it)) },
+                        )
+                        Screen.Messages -> MessagesScreen()
+                        Screen.Clock -> ClockScreen()
+                        Screen.Music -> MusicScreen()
+                        else -> Unit
+                    }
+                }
             }
 
             QuickPanelHost(
@@ -207,6 +218,22 @@ private fun App(onUnlock: () -> Unit) {
                 else LockScreen(status, onUnlock)
             }
             NoticeHost()
+        }
+    }
+}
+
+/** An app (Phone, Messages, Music…): back arrow and title on top, the app below. */
+@Composable
+private fun AppScreen(title: String, battery: Int, onBack: () -> Unit, content: @Composable () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.background)
+            .safeDrawingPadding()
+    ) {
+        SubScreenBar(title = title, batteryLevel = battery, onBack = onBack)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            CompositionLocalProvider(LocalAppBar provides true) { content() }
         }
     }
 }

@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gostupid.launcher.ProgressRing
+import com.gostupid.launcher.Chip
 import com.gostupid.launcher.Toggle
 import com.gostupid.launcher.ToggleStyle
 import com.gostupid.launcher.MobileBlankShell
@@ -87,18 +88,13 @@ fun ClockScreen() {
         content = {
             Column(Modifier.fillMaxSize()) {
                 if (editing == null) {
-                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ClockTab.entries.forEach { t ->
-                            Toggle(
-                                label = t.label,
-                                checked = t == tab,
-                                onCheckedChange = { tab = t },
-                                style = ToggleStyle.Chip,
-                            )
+                            Chip(label = t.label, selected = t == tab, onClick = { tab = t }, modifier = Modifier.weight(1f))
                         }
                     }
                 }
-                Box(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f).padding(horizontal = if (editing == null) 24.dp else 0.dp)) {
                     when (tab) {
                         ClockTab.Alarm -> AlarmsTab(editing) { editing = it }
                         ClockTab.Timer -> TimerTab()
@@ -285,14 +281,16 @@ fun TimerSetup(initialMs: Long, onStart: (Long) -> Unit) {
 fun TimerRunning(remainingMs: Long, totalMs: Long, phase: TimerPhase, onPauseResume: () -> Unit, onReset: () -> Unit, onAddMinute: () -> Unit) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(1f))
+        val track = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+        val fill = MaterialTheme.colorScheme.onSurface
         Box(Modifier.size(280.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val stroke = 4.dp.toPx()
                 val inset = stroke / 2
                 val arcSize = Size(size.width - stroke, size.height - stroke)
-                drawArc(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+                drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
                 val fraction = if (totalMs > 0) remainingMs.toFloat() / totalMs else 0f
-                drawArc(MaterialTheme.colorScheme.onSurface, -90f, 360f * fraction, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawArc(fill, -90f, 360f * fraction, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(formatCountdown(remainingMs), style = MaterialTheme.typography.displayLarge.copy(fontSize = if (remainingMs >= 3_600_000) 46.sp else 58.sp))

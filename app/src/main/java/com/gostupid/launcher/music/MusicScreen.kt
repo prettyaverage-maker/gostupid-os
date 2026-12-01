@@ -301,7 +301,7 @@ private fun MusicHome() {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, bottom = 12.dp),
+                        .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
                     MusicTab.entries.forEach { t ->
@@ -361,13 +361,11 @@ private fun LibraryTab(podcasts: Boolean, onOpen: (Source) -> Unit) {
         title = if (podcasts) "Podcasts" else "Playlists",
         onBack = { },
         content = {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                note?.let { item { StatusNote(it) } }
-                if (podcasts) {
-                    PodcastList(library, error, note, onOpen)
-                } else {
-                    LibraryList(library, error, onOpen, onSignOut = { SpotifyPlayer.signOut(context) }, note = note)
-                }
+            // Both lists scroll themselves and show the offline note.
+            if (podcasts) {
+                PodcastList(library, error, note, onOpen)
+            } else {
+                LibraryList(library, error, onOpen, onSignOut = { SpotifyPlayer.signOut(context) }, note = note)
             }
         },
     )

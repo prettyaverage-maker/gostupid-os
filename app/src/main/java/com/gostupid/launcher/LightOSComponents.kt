@@ -157,7 +157,8 @@ fun KeypadKey(
     val (bgColor, fgColor, iconColor) = when (style) {
         KeypadKeyStyle.Default -> Triple(colors.surfaceContainer, colors.onSurface, colors.onSurfaceVariant)
         KeypadKeyStyle.Accent -> Triple(colors.primary, colors.onPrimary, colors.onPrimary)
-        KeypadKeyStyle.Delete -> Triple(colors.errorContainer, colors.onErrorContainer, colors.onErrorContainer)
+        // Black and white only: delete is a plain key with an icon.
+        KeypadKeyStyle.Delete -> Triple(colors.surfaceContainer, colors.onSurface, colors.onSurface)
     }
 
     val baseModifier = Modifier
@@ -457,15 +458,16 @@ fun Chip(
     val baseModifier = Modifier
         .clip(MaterialTheme.shapes.small)
         .background(if (selected) colors.primaryContainer else colors.surfaceContainer)
-        .padding(horizontal = 16.dp, vertical = 10.dp)
 
     Box(
-        modifier = baseModifier
+        modifier = modifier
+            .then(baseModifier)
             .then(if (enabled) Modifier.clickable(onClick = {
                 haptic(HapticFeedbackConstants.VIRTUAL_KEY, ctx)
                 onClick()
             }) else Modifier)
-            .then(modifier)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -484,6 +486,8 @@ fun Chip(
                 text = label,
                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
                 color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                maxLines = 1,
+                softWrap = false,
             )
         }
     }

@@ -1,5 +1,7 @@
 package com.gostupid.launcher.lock
 
+import com.gostupid.launcher.GoTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize

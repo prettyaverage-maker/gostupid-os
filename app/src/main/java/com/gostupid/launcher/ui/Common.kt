@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -162,7 +164,7 @@ fun SearchField(
         leadingIcon?.let {
             Icon(it, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-        } ?: Icon(Search, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        } ?: Icon(Icons.Filled.Search, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
 
         Spacer(Modifier.width(10.dp))
 
@@ -235,18 +237,16 @@ fun PillButton(
     val bg = if (filled) colors.primary else Color.Transparent
     val borderColor = if (filled) Color.Transparent else colors.outline
 
-    val baseModifier = Modifier
-        .clip(MaterialTheme.shapes.extraLarge)
-        .padding(horizontal = 24.dp, vertical = 12.dp)
-        .graphicsLayer { alpha = if (enabled) 1f else 0.5f }
-
     val filledModifier = if (filled) Modifier.background(bg) else Modifier.border(1.dp, borderColor, MaterialTheme.shapes.extraLarge)
 
+    // Size first, then shape and fill, then the tap area, then the inner padding.
     Row(
-        modifier = baseModifier
+        modifier = modifier
+            .graphicsLayer { alpha = if (enabled) 1f else 0.5f }
+            .clip(MaterialTheme.shapes.extraLarge)
             .then(filledModifier)
             .clickable(enabled = enabled, onClick = onClick)
-            .then(modifier),
+            .padding(horizontal = 24.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -298,7 +298,7 @@ fun TileView(
                 Text(text = label, style = MaterialTheme.typography.bodyLarge, color = if (active) colors.onPrimaryContainer else colors.onSurface)
             }
             if (active) {
-                Icon(Check, null, tint = colors.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                Icon(Icons.Filled.Check, null, tint = colors.onPrimaryContainer, modifier = Modifier.size(20.dp))
             }
         }
     }

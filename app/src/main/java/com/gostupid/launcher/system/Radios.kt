@@ -47,7 +47,7 @@ class Wifi(context: Context) {
     fun networks(): List<WifiNetwork> {
         val saved = savedIds().keys
         val current = connectedSsid
-        return runCatching { wifi.scanResults }.getOrDefault(emptyList())
+        return (runCatching { wifi.scanResults }.getOrNull() ?: emptyList())
             .filter { it.SSID.isNotBlank() }
             .groupBy { it.SSID }
             .map { (ssid, results) ->

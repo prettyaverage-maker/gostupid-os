@@ -47,7 +47,7 @@ import com.gostupid.launcher.music.parseRecent
 import com.gostupid.launcher.music.parseSearch
 import com.gostupid.launcher.music.parseTokens
 import com.gostupid.launcher.music.playRequest
-import com.gostupid.launcher.ui.GoTheme
+import com.gostupid.launcher.GoTheme
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

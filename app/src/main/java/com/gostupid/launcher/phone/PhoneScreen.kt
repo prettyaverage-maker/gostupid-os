@@ -91,7 +91,7 @@ fun PhoneScreen(startTab: PhoneTab = PhoneTab.Recents) {
                 // Tab bar using Chip component
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     PhoneTab.entries.forEach { t ->
                         Chip(
@@ -99,6 +99,7 @@ fun PhoneScreen(startTab: PhoneTab = PhoneTab.Recents) {
                             icon = t.icon,
                             selected = t == tab,
                             onClick = { tab = t },
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -239,7 +240,7 @@ fun Keypad(number: String, onNumber: (String) -> Unit, onCall: () -> Unit) {
 
             // Call button
             KeypadKey(
-                digit = '📞'.first(),
+                digit = '☎',
                 onClick = onCall,
                 style = KeypadKeyStyle.Accent,
                 size = 72.dp,

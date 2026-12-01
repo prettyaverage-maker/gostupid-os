@@ -1,5 +1,6 @@
 package com.gostupid.launcher.settings
 
+import androidx.compose.material3.MaterialTheme
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.os.Build
@@ -27,10 +28,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.LightOSComponents.Toggle
-import com.gostupid.launcher.LightOSComponents.ToggleStyle
-import com.gostupid.launcher.ScreenShells.MobileStackShell
-import com.gostupid.launcher.ScreenShells.Section
+import com.gostupid.launcher.Toggle
+import com.gostupid.launcher.ToggleStyle
+import com.gostupid.launcher.MobileStackShell
+import com.gostupid.launcher.Section
 import com.gostupid.launcher.system.Bluetooth
 import com.gostupid.launcher.system.Bluetooth.Companion.toBt
 import com.gostupid.launcher.system.BtDevice

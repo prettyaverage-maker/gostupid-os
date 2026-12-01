@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +64,12 @@ import kotlinx.coroutines.delay
 // Top: StatusBar (optional), Content, Bottom: BottomNav
 // ============================================================================
 
+/**
+ * True inside an app screen (Phone, Messages, Music…) that MainActivity already gives a back-and-title bar.
+ * Shells inside it hand their title and back action to that bar instead of drawing a second one.
+ */
+val LocalAppBar = staticCompositionLocalOf { false }
+
 @Composable
 fun MobileTabShell(
     currentTab: Screen,
@@ -76,16 +83,17 @@ fun MobileTabShell(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
+            .safeDrawingPadding()
     ) {
         // Status bar area
         StatusBar(status)
 
         // Content area
-        Box(
+        Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp) // Space.screen
+                .padding(horizontal = 24.dp)
         ) {
             content()
         }
@@ -121,12 +129,19 @@ fun MobileStackShell(
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val chrome = LocalChrome.current
+
+    if (LocalAppBar.current) {
+        // Inside an app screen: the shared bar shows this title; the screen's InnerBack handles back.
+        com.gostupid.launcher.ui.ScreenTitle(title)
+        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) { content() }
+        return
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
+            .safeDrawingPadding()
     ) {
         SubScreenBar(
             title = title,
@@ -135,11 +150,11 @@ fun MobileStackShell(
             onBack = onBack,
         )
 
-        Box(
+        Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp) // Space.screen
+                .padding(horizontal = 24.dp)
         ) {
             content()
         }
@@ -159,6 +174,14 @@ fun MobileBlankShell(
 ) {
     val colors = MaterialTheme.colorScheme
 
+    if (LocalAppBar.current) {
+        Column(Modifier.fillMaxSize()) {
+            header?.invoke()
+            Column(Modifier.weight(1f).fillMaxWidth()) { content() }
+        }
+        return
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -168,7 +191,7 @@ fun MobileBlankShell(
             // Full-screen immersive content
             Column(modifier = Modifier.fillMaxSize()) {
                 header?.invoke()
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     content()
                 }
             }
@@ -180,7 +203,7 @@ fun MobileBlankShell(
                     .safeDrawingPadding()
             ) {
                 header?.invoke()
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     content()
                 }
             }

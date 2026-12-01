@@ -1,5 +1,6 @@
 package com.gostupid.launcher.apps
 
+import androidx.compose.material3.MaterialTheme
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,7 +36,7 @@ import com.gostupid.launcher.phone.CallScreen
 import com.gostupid.launcher.phone.Keypad
 import com.gostupid.launcher.phone.RecentCall
 import com.gostupid.launcher.phone.RecentsList
-import com.gostupid.launcher.ui.GoTheme
+import com.gostupid.launcher.GoTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
