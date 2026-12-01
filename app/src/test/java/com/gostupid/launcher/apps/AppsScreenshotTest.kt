@@ -132,15 +132,15 @@ class AppsScreenshotTest {
     fun camera() = render("38-camera", padded = false) {
         CameraChrome(
             ui = CameraUi(Lens.Normal, FlashMode.Off, ShotMode.Still, mono = true, exposure = 0, exposureRange = -4..4,
-                rollCount = 12, rollThumb = null, busy = false, countdown = null, secure = false),
+                rollCount = 12, rollThumb = null, busy = false, countdown = null, secure = false, battery = "84%"),
             shutterFlash = 0f,
             viewfinder = {
                 val bitmap = javaClass.classLoader!!.getResourceAsStream("maps/bg-explore.png").use(BitmapFactory::decodeStream)
                 Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
                     colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }))
             },
-            onFocus = { _, _ -> }, onLens = {}, onFlash = {}, onMode = {}, onMono = {}, onExposure = {},
-            onShutter = {}, onRoll = {}, onExit = {},
+            onFocus = { _, _ -> }, onFlash = {}, onMono = {},
+            onShutter = {}, onRoll = {}, onExit = {}, onFlip = {},
         )
     }
 }

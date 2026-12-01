@@ -47,6 +47,10 @@ import androidx.compose.material.icons.filled.FlashAuto
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -103,6 +107,7 @@ data class CameraUi(
     val busy: Boolean,
     val countdown: Int?,
     val secure: Boolean,
+    val battery: String = "",
 )
 
 /** Full-screen camera. In [secure] mode (opened from the lock screen) the roll stays hidden. */
@@ -132,6 +137,8 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
             .build()
     }
     var camera by remember { mutableStateOf<Camera?>(null) }
+    var front by remember { mutableStateOf(false) }
+    val battery = com.gostupid.launcher.rememberStatus().battery
 
     suspend fun reloadRoll() {
         if (secure) return
@@ -140,7 +147,7 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
     }
 
     LaunchedEffect(Unit) { reloadRoll() }
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, front) {
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
             val provider = future.get()
@@ -149,7 +156,7 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
                 .build().also { it.surfaceProvider = previewView.surfaceProvider }
             runCatching {
                 provider.unbindAll()
-                camera = provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture).also {
+                camera = provider.bindToLifecycle(lifecycleOwner, if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA, preview, capture).also {
                     range = it.cameraInfo.exposureState.exposureCompensationRange.let { r -> r.lower..r.upper }
                 }
             }.onFailure { Notice.show("Couldn't open the camera") }
@@ -223,7 +230,7 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
         immersive = true,
         content = {
             CameraChrome(
-                ui = CameraUi(lens, flash, mode, mono, exposure, range, roll.size, thumb, busy, countdown, secure),
+                ui = CameraUi(lens, flash, mode, mono, exposure, range, roll.size, thumb, busy, countdown, secure, battery),
                 shutterFlash = shutterFlash.value,
                 viewfinder = {
                     AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
@@ -232,14 +239,12 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
                     val point = previewView.meteringPointFactory.createPoint(x, y)
                     camera?.cameraControl?.startFocusAndMetering(FocusMeteringAction.Builder(point).build())
                 },
-                onLens = { lens = it },
                 onFlash = { flash = FlashMode.entries[(flash.ordinal + 1) % FlashMode.entries.size] },
-                onMode = { mode = it },
                 onMono = { mono = !mono },
-                onExposure = { exposure = it.coerceIn(range) },
                 onShutter = ::onShutter,
                 onRoll = { if (!secure && roll.isNotEmpty()) viewingRoll = true },
                 onExit = onExit,
+                onFlip = { front = !front; lens = Lens.Wide },
             )
         },
     )
@@ -251,127 +256,116 @@ fun CameraChrome(
     shutterFlash: Float,
     viewfinder: @Composable () -> Unit,
     onFocus: (Float, Float) -> Unit,
-    onLens: (Lens) -> Unit,
     onFlash: () -> Unit,
-    onMode: (ShotMode) -> Unit,
     onMono: () -> Unit,
-    onExposure: (Int) -> Unit,
     onShutter: () -> Unit,
     onRoll: () -> Unit,
     onExit: () -> Unit,
+    onFlip: () -> Unit = {},
 ) {
-    val colors = MaterialTheme.colorScheme
-    val lowest = Color(0xFF0D0E0F)
-    val low = Color(0xFF000000)
-    val high = Color(0xFF1C1C1C)
-    val bright = Color(0xFF383939)
-    val tertiary = Color(0xFFC8C6C5)
-    val tertiaryDim = Color(0xFF929090)
+    val white = Color.White
+    val glass = Color.Black.copy(alpha = 0.4f)
+    val hairline = Color.White.copy(alpha = 0.12f)
 
-    Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding()) {
-        // Telemetry strip
-        Row(Modifier.fillMaxWidth().background(lowest).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", style = mono(14.sp, colors.onSurface), modifier = Modifier.clickable(onClick = onExit).padding(end = 10.dp))
-            Box(Modifier.size(6.dp).clip(CircleShape).background(if (ui.busy) colors.onSurface else bright))
-            Spacer(Modifier.width(8.dp))
-            Text(if (ui.busy) "[CAM] BUSY" else "[CAM] RDY", style = mono(9.sp, tertiary))
-            Text("  |  ", style = mono(9.sp, tertiaryDim))
-            Text("EXP ${"%+.1f".format(ui.exposure / 2f)}EV", style = mono(9.sp, colors.onSurface, FontWeight.SemiBold))
-            Spacer(Modifier.weight(1f))
-            Text("4:3", style = mono(9.sp, tertiary))
-            Spacer(Modifier.width(8.dp))
-            Row(Modifier.clip(RoundedCornerShape(3.dp)).background(high).clickable(onClick = onFlash).padding(horizontal = 6.dp, vertical = 3.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Icon(when (ui.flash) { FlashMode.Off -> Icons.Filled.FlashOff; FlashMode.Auto -> Icons.Filled.FlashAuto; FlashMode.On -> Icons.Filled.FlashOn },
-                    "Flash", tint = tertiary, modifier = Modifier.size(12.dp))
-                Spacer(Modifier.width(3.dp))
-                Text(ui.flash.label, style = mono(9.sp, tertiary))
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        // Edge-to-edge viewfinder, tap to focus
+        viewfinder()
+        FocusTapLayer(onFocus)
+
+        // Framing corners and a faint focus ring
+        Canvas(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 112.dp, bottom = 168.dp)) {
+            val len = 16.dp.toPx()
+            val w = 2.dp.toPx()
+            val c = white.copy(alpha = 0.4f)
+            listOf(Offset(0f, 0f) to Offset(1f, 1f), Offset(size.width, 0f) to Offset(-1f, 1f),
+                Offset(0f, size.height) to Offset(1f, -1f), Offset(size.width, size.height) to Offset(-1f, -1f)).forEach { (o, d) ->
+                drawLine(c, o, o + Offset(len * d.x, 0f), w)
+                drawLine(c, o, o + Offset(0f, len * d.y), w)
             }
+            val center = Offset(size.width / 2, size.height / 2)
+            drawCircle(white.copy(alpha = 0.3f), 16.dp.toPx(), center, style = Stroke(1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4f, 6f))))
+            drawCircle(white.copy(alpha = 0.6f), 2.dp.toPx(), center)
         }
 
-        // Viewfinder
-        Box(Modifier.fillMaxWidth().aspectRatio(4f / 5f).background(lowest)) {
-            viewfinder()
-            FocusTapLayer(onFocus)
-            Reticle(ui)
-            ExposureLadder(ui.exposure, ui.exposureRange, onExposure, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
-            Box(Modifier.fillMaxSize().alpha(shutterFlash).background(colors.onSurface))
-            ui.countdown?.let {
-                Text("$it", style = mono(96.sp, colors.onSurface, FontWeight.Bold), modifier = Modifier.align(Alignment.Center))
-            }
+        Box(Modifier.fillMaxSize().alpha(shutterFlash).background(white))
+        ui.countdown?.let {
+            Text("$it", style = mono(96.sp, white, FontWeight.Bold), modifier = Modifier.align(Alignment.Center))
         }
 
-        // Focal length detents
-        Box(Modifier.fillMaxWidth().background(low).padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-            Row(Modifier.clip(RoundedCornerShape(50)).background(lowest).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Lens.entries.forEach { l ->
-                    val on = l == ui.lens
-                    Chip(
-                        label = l.label,
-                        selected = on,
-                        onClick = { onLens(l) },
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            // Top: close, flash and mode, battery
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.8f), Color.Black.copy(alpha = 0.4f), Color.Transparent)))
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(glass).border(1.dp, hairline, CircleShape).clickable(onClick = onExit),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Filled.Close, "Close camera", tint = white, modifier = Modifier.size(20.dp)) }
+
+                Row(
+                    Modifier.clip(CircleShape).background(glass).border(1.dp, hairline, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        when (ui.flash) { FlashMode.Off -> Icons.Filled.FlashOff; FlashMode.Auto -> Icons.Filled.FlashAuto; FlashMode.On -> Icons.Filled.FlashOn },
+                        "Flash ${ui.flash.label}", tint = if (ui.flash == FlashMode.Off) white.copy(alpha = 0.7f) else white,
+                        modifier = Modifier.size(18.dp).clickable(onClick = onFlash),
+                    )
+                    Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(12.dp).background(white.copy(alpha = 0.2f)))
+                    Row(Modifier.clickable(onClick = onMono), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(if (ui.busy) white.copy(alpha = 0.4f) else white))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (ui.mono) "MONO" else "COLOR", style = mono(11.sp, white.copy(alpha = 0.9f)))
+                    }
+                }
+
+                Box(Modifier.width(48.dp), contentAlignment = Alignment.CenterEnd) {
+                    if (ui.battery.isNotEmpty()) Text(
+                        ui.battery,
+                        style = mono(10.sp, white),
+                        modifier = Modifier.clip(CircleShape).background(glass).border(1.dp, hairline, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
             }
-        }
 
-        // Cockpit: roll, shutter, modes
-        Row(Modifier.fillMaxWidth().weight(1f).background(low).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.width(80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(high).clickable(onClick = onRoll), contentAlignment = Alignment.BottomEnd) {
+            Spacer(Modifier.weight(1f))
+
+            // Bottom: roll, shutter, flip
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.9f))))
+                    .padding(start = 32.dp, end = 32.dp, top = 56.dp, bottom = 32.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1C1C1C)).border(1.dp, white.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                        .clickable(onClick = onRoll),
+                    contentAlignment = Alignment.Center,
+                ) {
                     if (!ui.secure) ui.rollThumb?.let {
                         Image(it.asImageBitmap(), "Last photo", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     }
-                    if (!ui.secure && ui.rollCount > 0) {
-                        Text("${ui.rollCount}", style = mono(8.sp, colors.onSurface), modifier = Modifier.padding(2.dp).clip(RoundedCornerShape(3.dp))
-                            .background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 3.dp))
-                    }
+                    if (ui.secure) Icon(Icons.Filled.Lock, "Locked", tint = white.copy(alpha = 0.6f), modifier = Modifier.size(18.dp))
                 }
-                Spacer(Modifier.height(4.dp))
-                Text(if (ui.secure) "LOCKED" else "ROLL", style = mono(9.sp, tertiary))
-            }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(92.dp).clip(CircleShape).background(lowest).padding(6.dp)) {
-                    Box(Modifier.fillMaxSize().clip(CircleShape).background(bright).padding(4.dp)) {
-                        Box(Modifier.fillMaxSize().clip(CircleShape).background(high).padding(6.dp)) {
-                            Box(Modifier.fillMaxSize().clip(CircleShape).background(if (ui.busy) tertiary else colors.onSurface).clickable(onClick = onShutter),
-                                contentAlignment = Alignment.Center) {
-                                Box(Modifier.size(24.dp).clip(CircleShape).border(1.dp, Color.Black.copy(alpha = 0.2f), CircleShape), contentAlignment = Alignment.Center) {
-                                    Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF000000)))
-                                }
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(if (ui.busy) "REC • ${if (ui.mono) "MONO" else "COLOR"}" else "PRESS • CAPTURE", style = mono(9.sp, tertiary))
-            }
-            Column(Modifier.width(80.dp), horizontalAlignment = Alignment.End) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(lowest).padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ShotMode.entries.forEach { m ->
-                        val on = m == ui.mode
-                        Chip(
-                            label = m.name.uppercase(),
-                            selected = on,
-                            onClick = { onMode(m) },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
-                Text("MODE", style = mono(9.sp, tertiary), modifier = Modifier.padding(end = 4.dp))
-            }
-        }
 
-        // Footer
-        Row(Modifier.fillMaxWidth().background(lowest).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("AF-CONTINUOUS", style = mono(9.sp, tertiary))
-            Spacer(Modifier.weight(1f))
-            Toggle(
-                checked = !ui.mono,
-                onCheckedChange = { onMono() },
-                style = ToggleStyle.Switch,
-                label = if (ui.mono) "MONO" else "COLOR",
-            )
+                Box(Modifier.size(80.dp).clip(CircleShape).border(2.dp, white.copy(alpha = 0.5f), CircleShape).padding(7.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.fillMaxSize().clip(CircleShape).background(if (ui.busy) white.copy(alpha = 0.5f) else white).clickable(onClick = onShutter),
+                    )
+                }
+
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).background(glass).border(1.dp, white.copy(alpha = 0.2f), CircleShape).clickable(onClick = onFlip),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Filled.Sync, "Flip camera", tint = white.copy(alpha = 0.9f), modifier = Modifier.size(22.dp)) }
+            }
         }
     }
 }
@@ -379,49 +373,6 @@ fun CameraChrome(
 @Composable
 private fun FocusTapLayer(onFocus: (Float, Float) -> Unit) {
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onFocus(it.x, it.y) } })
-}
-
-@Composable
-private fun Reticle(ui: CameraUi) {
-    Canvas(Modifier.fillMaxSize().padding(16.dp)) {
-        val len = 18.dp.toPx()
-        val w = 1.5.dp.toPx()
-        val c = Color(0xFFC8C6C5).copy(alpha = 0.8f)
-        listOf(Offset(0f, 0f) to Offset(1f, 1f), Offset(size.width, 0f) to Offset(-1f, 1f),
-            Offset(0f, size.height) to Offset(1f, -1f), Offset(size.width, size.height) to Offset(-1f, -1f)).forEach { (o, d) ->
-            drawLine(c, o, o + Offset(len * d.x, 0f), w)
-            drawLine(c, o, o + Offset(0f, len * d.y), w)
-        }
-        val center = Offset(size.width / 2, size.height / 2)
-        drawCircle(Color(0xFFC8C6C5).copy(alpha = 0.35f), 52.dp.toPx(), center, style = Stroke(1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4f, 12f))))
-    }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(38.dp).rotate(45f).border(1.dp, Color(0xFFC8C6C5)), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.onSurface))
-        }
-        Text(
-            "[ + ] ${ui.lens.label} · ${"%.1f".format(ui.lens.zoom)}×",
-            style = mono(9.sp, MaterialTheme.colorScheme.onSurface),
-            modifier = Modifier.padding(top = 120.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF0D0E0F).copy(alpha = 0.8f)).padding(horizontal = 8.dp, vertical = 2.dp),
-        )
-        Text(if (ui.mono) "MONO D-96" else "COLOR", style = mono(9.sp, Color(0xFFC8C6C5).copy(alpha = 0.7f)),
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp))
-        Text("GOSTUPID // OPTIC.ENGINE", style = mono(8.sp, Color(0xFF929090).copy(alpha = 0.6f)),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp))
-    }
-}
-
-@Composable
-private fun ExposureLadder(value: Int, range: IntRange, onChange: (Int) -> Unit, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF0D0E0F).copy(alpha = 0.7f)).padding(horizontal = 4.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        listOf(2, 1, 0, -1, -2).forEach { ev ->
-            val index = ev * 2
-            val on = value == index
-            Text(if (ev > 0) "+$ev" else "$ev", style = mono(if (on) 10.sp else 8.sp, if (on) MaterialTheme.colorScheme.onSurface else Color(0xFFC8C6C5), if (on) FontWeight.Bold else FontWeight.Normal),
-                modifier = Modifier.clickable(enabled = index in range || range == 0..0) { onChange(index) }.padding(horizontal = 4.dp, vertical = 2.dp))
-        }
-    }
 }
 
 @Composable
