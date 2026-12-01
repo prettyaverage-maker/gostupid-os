@@ -25,14 +25,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.LocalTextSelectionColors
-import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -55,34 +52,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.Colors
-import com.gostupid.launcher.Type
+import com.gostupid.launcher.GoTheme
 import kotlinx.coroutines.delay
-
-/** Pure greyscale Material theme: no accent colour can leak into cursors, ripples, sliders or selections. */
-private val mono = darkColorScheme(
-    primary = Colors.text, onPrimary = Color.Black,
-    primaryContainer = Color(0xFF292A2A), onPrimaryContainer = Colors.text,
-    secondary = Colors.secondary, onSecondary = Color.Black,
-    secondaryContainer = Color(0xFF292A2A), onSecondaryContainer = Colors.text,
-    tertiary = Colors.secondary, onTertiary = Color.Black,
-    background = Colors.background, onBackground = Colors.text,
-    surface = Color(0xFF121414), onSurface = Colors.text,
-    surfaceVariant = Color(0xFF292A2A), onSurfaceVariant = Colors.secondary,
-    surfaceTint = Color.Transparent,
-    outline = Color(0xFF5A5A5A), outlineVariant = Color(0xFF343535),
-    error = Colors.text, onError = Color.Black,
-)
-
-@Composable
-fun GoTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = mono) {
-        CompositionLocalProvider(
-            LocalTextSelectionColors provides TextSelectionColors(handleColor = Colors.text, backgroundColor = Colors.text.copy(alpha = 0.3f)),
-            content = content,
-        )
-    }
-}
+import kotlin.Deprecated
+import kotlin.ReplaceWith
 
 /** In-app messages, used instead of system toasts (which would show the system's colours). */
 object Notice {
@@ -113,8 +86,11 @@ fun NoticeHost(modifier: Modifier = Modifier) {
         AnimatedVisibility(message != null, enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 }) {
             Text(
                 message.orEmpty(),
-                style = Type.value.copy(color = Color.Black, fontSize = 12.sp),
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Colors.text).clickable { Notice.clear() }
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(MaterialTheme.colorScheme.onSurface)
+                    .clickable { Notice.clear() }
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
@@ -152,53 +128,120 @@ fun ScreenTitle(title: String?) {
     }
 }
 
+/**
+ * Search field using design system tokens.
+ * @param value Current text value
+ * @param onChange Callback when text changes
+ * @param hint Placeholder text
+ * @param modifier Modifier for layout
+ * @param type Keyboard type
+ */
 @Composable
-fun SearchField(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, type: KeyboardType = KeyboardType.Text) {
+fun SearchField(
+    value: String,
+    onChange: (String) -> Unit,
+    hint: String,
+    modifier: Modifier = Modifier,
+    type: KeyboardType = KeyboardType.Text,
+    leadingIcon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
+    onTrailingClick: (() -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+
     Row(
-        modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1B1C1C)).padding(horizontal = 12.dp),
+        modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(colors.surfaceVariant)
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Search, null, tint = Colors.faint, modifier = Modifier.size(18.dp))
+        leadingIcon?.let {
+            Icon(it, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+        } ?: Icon(Icons.Filled.Search, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+
         Spacer(Modifier.width(10.dp))
+
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text(hint, style = Type.body.copy(fontSize = 15.sp, color = Colors.faint))
+            if (value.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, color = colors.onSurfaceVariant))
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = Type.body.copy(fontSize = 15.sp),
-                cursorBrush = SolidColor(Colors.text),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+                cursorBrush = SolidColor(colors.primary),
                 keyboardOptions = KeyboardOptions(keyboardType = type),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+
+        trailingIcon?.let {
+            Spacer(Modifier.width(8.dp))
+            Icon(it, null, tint = colors.onSurfaceVariant, modifier = Modifier
+                .size(20.dp)
+                .fillMaxHeight()
+                .clickable(onClick = onTrailingClick ?: { })
+                .padding(horizontal = 4.dp))
+        }
     }
 }
 
-/** Round icon with a mono label underneath, as in the in-call mockup. */
+/**
+ * @deprecated Use [KeypadKey] or [ToolCard] from LightOSComponents instead.
+ * Migration: RoundAction(icon, label, onClick) → KeypadKey or ToolCard with icon
+ */
+@Deprecated(
+    "Use KeypadKey or ToolCard from LightOSComponents",
+    ReplaceWith("KeypadKey(digit = '1', onClick = { })")
+)
 @Composable
 fun RoundAction(icon: ImageVector, label: String, onClick: () -> Unit, active: Boolean = false, size: Dp = 56.dp) {
+    val colors = MaterialTheme.colorScheme
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick).padding(4.dp)) {
         Box(
-            Modifier.size(size).clip(CircleShape).background(if (active) Colors.text else Color(0xFF1B1C1C)),
+            Modifier.size(size).clip(CircleShape).background(if (active) colors.primary else colors.surfaceContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, label, tint = if (active) Color.Black else Colors.text, modifier = Modifier.size(size * 0.43f))
+            Icon(icon, label, tint = if (active) colors.onPrimary else colors.onSurface, modifier = Modifier.size(size * 0.43f))
         }
         Spacer(Modifier.height(6.dp))
-        Text(label.uppercase(), style = Type.label.copy(fontSize = 10.sp, color = if (active) Colors.text else Colors.secondary))
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, color = if (active) colors.primary else colors.onSurfaceVariant))
     }
 }
 
+/**
+ * Enhanced PillButton using design system tokens.
+ * @param text Button text
+ * @param icon Optional leading icon
+ * @param onClick Click handler
+ * @param filled Whether to use filled or outlined style
+ * @param modifier Modifier for layout
+ */
 @Composable
-fun PillButton(text: String, icon: ImageVector?, onClick: () -> Unit, filled: Boolean, modifier: Modifier = Modifier) {
-    val fg = if (filled) Color.Black else Colors.text
+fun PillButton(
+    text: String,
+    icon: ImageVector? = null,
+    onClick: () -> Unit,
+    filled: Boolean = true,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = MaterialTheme.colorScheme
+    val fg = if (filled) colors.onPrimary else colors.onSurface
+    val bg = if (filled) colors.primary else Color.Transparent
+    val borderColor = if (filled) Color.Transparent else colors.outline
+
     Row(
         modifier
-            .clip(RoundedCornerShape(50))
-            .then(if (filled) Modifier.background(Colors.text) else Modifier.border(1.dp, Colors.text.copy(alpha = 0.4f), RoundedCornerShape(50)))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 28.dp, vertical = 14.dp),
+            .clip(MaterialTheme.shapes.extraLarge)
+            .then(if (filled) Modifier.background(bg) else Modifier.border(1.dp, borderColor, MaterialTheme.shapes.extraLarge))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 12.dp)
+            .alpha(if (enabled) 1f else 0.5f)
+            .then(modifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -206,7 +249,53 @@ fun PillButton(text: String, icon: ImageVector?, onClick: () -> Unit, filled: Bo
             Icon(it, null, tint = fg, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text.uppercase(), style = Type.label.copy(fontSize = 12.sp, color = fg, fontWeight = FontWeight.SemiBold))
+        Text(text.uppercase(), style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, color = fg, fontWeight = FontWeight.SemiBold))
+    }
+}
+
+/**
+ * @deprecated Use [Toggle] from LightOSComponents instead.
+ * Migration: TileView → Toggle(style = ToggleStyle.Chip) or Toggle(style = ToggleStyle.Switch)
+ */
+@Deprecated(
+    "Use Toggle from LightOSComponents",
+    ReplaceWith("Toggle(checked = false, onCheckedChange = { }, style = ToggleStyle.Chip)")
+)
+@Composable
+fun TileView(
+    label: String,
+    icon: ImageVector? = null,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(if (active) colors.primaryContainer else colors.surfaceContainer)
+            .clickable(onClick = onClick)
+            .then(modifier)
+            .padding(horizontal = 16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                icon?.let {
+                    Icon(it, null, tint = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(12.dp))
+                }
+                Text(text = label, style = MaterialTheme.typography.bodyLarge, color = if (active) colors.onPrimaryContainer else colors.onSurface)
+            }
+            if (active) {
+                Icon(Icons.Filled.Check, null, tint = colors.onPrimaryContainer, modifier = Modifier.size(20.dp))
+            }
+        }
     }
 }
 
@@ -224,4 +313,3 @@ fun shortTime(millis: Long, now: Long = System.currentTimeMillis()): String {
     }
     return java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(java.util.Date(millis))
 }
-

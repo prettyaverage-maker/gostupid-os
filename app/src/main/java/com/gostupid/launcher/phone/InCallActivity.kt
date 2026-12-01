@@ -42,13 +42,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.gostupid.launcher.Colors
-import com.gostupid.launcher.Type
 import com.gostupid.launcher.contacts.ContactsRepository
 import com.gostupid.launcher.rememberStatus
 import com.gostupid.launcher.ui.GoTheme
 import com.gostupid.launcher.ui.PillButton
-import com.gostupid.launcher.ui.RoundAction
 import kotlinx.coroutines.delay
 
 class InCallActivity : ComponentActivity() {
@@ -161,26 +158,27 @@ fun CallScreen(
     onKeypad: () -> Unit = {},
     onDigit: (Char) -> Unit = {},
 ) {
-    Column(Modifier.fillMaxSize().background(Colors.background).safeDrawingPadding().padding(horizontal = 24.dp)) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(horizontal = 24.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.weight(1f))
-            Text("GOSTUPID", style = Type.label.copy(fontSize = 10.sp, color = Colors.faint))
-            Text(battery, style = Type.label.copy(fontSize = 11.sp), textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            Text("GOSTUPID", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, color = colors.onSurfaceVariant))
+            Text(battery, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), textAlign = TextAlign.End, modifier = Modifier.weight(1f))
         }
 
         Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             if (keypad && !incoming) {
-                Text(digits.ifEmpty { name }, style = Type.title.copy(fontSize = 26.sp), textAlign = TextAlign.Center, maxLines = 1)
+                Text(digits.ifEmpty { name }, style = MaterialTheme.typography.titleLarge.copy(fontSize = 26.sp), textAlign = TextAlign.Center, maxLines = 1)
                 Spacer(Modifier.height(24.dp))
                 DtmfPad(onDigit)
             } else {
-                Text(name, style = Type.title.copy(fontSize = 34.sp, lineHeight = 40.sp), textAlign = TextAlign.Center, maxLines = 2)
+                Text(name, style = MaterialTheme.typography.titleLarge.copy(fontSize = 34.sp, lineHeight = 40.sp), textAlign = TextAlign.Center, maxLines = 2)
                 if (number.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
-                    Text(number, style = Type.value.copy(fontSize = 14.sp))
+                    Text(number, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontFamily = Mono))
                 }
                 Spacer(Modifier.height(12.dp))
-                Text(timer, style = Type.label.copy(fontSize = 14.sp, color = Colors.secondary))
+                Text(timer, style = MaterialTheme.typography.labelSmall.copy(fontSize = 14.sp, color = colors.onSurfaceVariant))
             }
         }
 
@@ -191,9 +189,9 @@ fun CallScreen(
             }
         } else if (!ended) {
             Row(Modifier.fillMaxWidth().padding(bottom = 36.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                RoundAction(if (muted) Icons.Filled.MicOff else Icons.Filled.Mic, if (muted) "Muted" else "Mute", onMute, active = muted)
-                RoundAction(Icons.AutoMirrored.Filled.VolumeUp, "Speaker", onSpeaker, active = speaker)
-                RoundAction(Icons.Filled.Dialpad, "Keypad", onKeypad, active = keypad)
+                Toggle(checked = muted, onCheckedChange = onMute, style = ToggleStyle.Chip, label = if (muted) "Muted" else "Mute")
+                Toggle(checked = speaker, onCheckedChange = onSpeaker, style = ToggleStyle.Chip, label = "Speaker")
+                Toggle(checked = keypad, onCheckedChange = onKeypad, style = ToggleStyle.Chip, label = "Keypad")
             }
             Box(Modifier.fillMaxWidth().padding(bottom = 40.dp), contentAlignment = Alignment.Center) {
                 PillButton("End call", Icons.Filled.CallEnd, onEnd, filled = false)
@@ -212,7 +210,7 @@ private fun DtmfPad(onDigit: (Char) -> Unit) {
                 row.forEach { key ->
                     Text(
                         key.toString(),
-                        style = Type.big.copy(fontSize = 30.sp),
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, fontFamily = Mono),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.width(56.dp).clickable { onDigit(key) }.padding(vertical = 8.dp),
                     )

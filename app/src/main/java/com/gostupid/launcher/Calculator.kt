@@ -1,24 +1,28 @@
 package com.gostupid.launcher
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gostupid.launcher.LightOSComponents.KeypadKey
+import com.gostupid.launcher.LightOSComponents.KeypadKeyStyle
+import com.gostupid.launcher.ScreenShells.MobileBlankShell
 import java.math.BigDecimal
 import java.math.MathContext
 
@@ -69,45 +73,63 @@ fun CalculatorScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Spacer(Modifier.weight(1f))
-        Text(
-            listOfNotNull(stored, op).joinToString(" "),
-            style = Type.label,
-            textAlign = TextAlign.End,
-            modifier = Modifier.fillMaxWidth().height(20.dp),
-        )
-        Text(
-            display,
-            style = Type.big.copy(fontSize = if (display.length > 8) 40.sp else 56.sp),
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-        )
-        keys.forEach { row ->
-            Row(Modifier.fillMaxWidth()) {
-                row.forEach { key ->
-                    val color = when {
-                        key == op -> Colors.text
-                        key in operators || key == "=" -> Colors.secondary
-                        key.first().isDigit() || key == "." -> Colors.text
-                        else -> Colors.muted
+    MobileBlankShell(
+        immersive = true,
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // History line
+                Text(
+                    text = listOfNotNull(stored, op).joinToString(" "),
+                    style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                // Display
+                Text(
+                    text = display,
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = if (display.length > 8) 48.sp else 64.sp,
+                        textAlign = TextAlign.End,
+                    ),
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                // Keypad
+                keys.forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        row.forEach { key ->
+                            val style = when {
+                                key in operators -> KeypadKeyStyle.Accent
+                                key == "=" -> KeypadKeyStyle.Accent
+                                key == "C" || key == "±" || key == "%" -> KeypadKeyStyle.Secondary
+                                key == "⌫" -> KeypadKeyStyle.Delete
+                                else -> KeypadKeyStyle.Default
+                            }
+
+                            KeypadKey(
+                                digit = key.first(),
+                                letters = "",
+                                onClick = { press(key) },
+                                style = style,
+                                size = 72.dp,
+                            )
+                        }
                     }
-                    Text(
-                        key,
-                        style = Type.big.copy(fontSize = 26.sp, color = color),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { press(key) }
-                            .padding(vertical = 18.dp)
-                            .wrapContentHeight(),
-                    )
                 }
             }
-        }
-        Spacer(Modifier.height(16.dp))
-    }
+        },
+    )
 }
 
 private fun compute(a: String, b: String, op: String): String {

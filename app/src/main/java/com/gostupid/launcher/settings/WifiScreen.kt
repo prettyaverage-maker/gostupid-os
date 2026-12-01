@@ -45,15 +45,18 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.Colors
-import com.gostupid.launcher.Type
+import com.gostupid.launcher.LightOSComponents.Toggle
+import com.gostupid.launcher.LightOSComponents.ToggleStyle
+import com.gostupid.launcher.ScreenShells.MobileStackShell
+import com.gostupid.launcher.ScreenShells.Section
+import com.gostupid.launcher.ScreenShells.SignalBars
 import com.gostupid.launcher.system.Security
 import com.gostupid.launcher.system.Wifi
 import com.gostupid.launcher.system.WifiNetwork
 import kotlinx.coroutines.delay
 
 @Composable
-fun WifiScreen() {
+fun WifiScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val wifi = remember { Wifi(context) }
     val (tick, refresh) = rememberRefresh(3_000)
@@ -76,16 +79,22 @@ fun WifiScreen() {
     }
 
     key(tick) {
-        WifiList(
-            enabled = wifi.enabled,
-            networks = if (wifi.enabled) wifi.networks() else emptyList(),
-            message = message,
-            onToggle = { on ->
-                if (!wifi.setEnabled(on)) message = "Wi-Fi control needs the lockdown (device owner) to be active."
-                refresh()
+        MobileStackShell(
+            title = "Wi-Fi",
+            onBack = onBack,
+            content = {
+                WifiList(
+                    enabled = wifi.enabled,
+                    networks = if (wifi.enabled) wifi.networks() else emptyList(),
+                    message = message,
+                    onToggle = { on ->
+                        if (!wifi.setEnabled(on)) message = "Wi-Fi control needs the lockdown (device owner) to be active."
+                        refresh()
+                    },
+                    onJoin = { n -> if (n.saved || n.security == Security.Open) join(n, null) else joining = n },
+                    onForget = { n -> wifi.forget(n.ssid); message = "Forgot ${n.ssid}"; refresh() },
+                )
             },
-            onJoin = { n -> if (n.saved || n.security == Security.Open) join(n, null) else joining = n },
-            onForget = { n -> wifi.forget(n.ssid); message = "Forgot ${n.ssid}"; refresh() },
         )
     }
     joining?.let { network ->
@@ -104,8 +113,13 @@ fun WifiList(
 ) {
     var expanded by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-        ToggleRow("Wi-Fi", enabled, onToggle = onToggle)
-        message?.let { Text(it, style = Type.value.copy(fontSize = 12.sp), modifier = Modifier.padding(vertical = 6.dp)) }
+        Toggle(
+            label = "Wi-Fi",
+            checked = enabled,
+            onCheckedChange = onToggle,
+            style = ToggleStyle.Switch,
+        )
+        message?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), modifier = Modifier.padding(vertical = 6.dp)) }
         if (!enabled) return@Column
         val (known, other) = networks.partition { it.saved || it.connected }
         if (known.isNotEmpty()) Section("Saved")
@@ -132,11 +146,11 @@ private fun NetworkRow(network: WifiNetwork, expanded: Boolean, onClick: () -> U
         SignalBars(network.level)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(network.ssid, style = Type.row.copy(color = if (expanded) Colors.text else Type.row.color), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (network.connected) Text("CONNECTED", style = Type.label.copy(fontSize = 10.sp, color = Colors.text))
-            else if (network.security == Security.Enterprise) Text("ENTERPRISE · NOT SUPPORTED", style = Type.label.copy(fontSize = 10.sp))
+            Text(network.ssid, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (network.connected) Text("CONNECTED", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface))
+            else if (network.security == Security.Enterprise) Text("ENTERPRISE · NOT SUPPORTED", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
         }
-        if (network.security != Security.Open) Icon(Icons.Filled.Lock, "Secured", tint = Colors.faint, modifier = Modifier.size(14.dp))
+        if (network.security != Security.Open) Icon(Icons.Filled.Lock, "Secured", tint = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.size(14.dp))
     }
 }
 
@@ -147,20 +161,20 @@ fun PasswordSheet(network: WifiNetwork, onJoin: (String) -> Unit, onCancel: () -
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
-    Box(Modifier.fillMaxSize().background(Colors.background).imePadding()) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
         Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-            Text("Join", style = Type.label)
-            Text(network.ssid, style = Type.title)
+            Text("Join", style = MaterialTheme.typography.labelSmall)
+            Text(network.ssid, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 24.sp))
             Spacer(Modifier.height(28.dp))
-            Text("PASSWORD", style = Type.label.copy(fontSize = 10.sp))
+            Text("PASSWORD", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
             Spacer(Modifier.height(6.dp))
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Colors.faint.copy(alpha = 0.2f)).padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)).padding(14.dp)) {
                 BasicTextField(
                     value = password,
                     onValueChange = { password = it },
                     singleLine = true,
-                    textStyle = Type.body,
-                    cursorBrush = SolidColor(Colors.text),
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
                     visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
@@ -175,7 +189,7 @@ fun PasswordSheet(network: WifiNetwork, onJoin: (String) -> Unit, onCancel: () -
             }
             if (password.isNotEmpty() && password.length < 8) {
                 Spacer(Modifier.height(10.dp))
-                Text("Wi-Fi passwords are at least 8 characters", style = Type.value.copy(fontSize = 11.sp))
+                Text("Wi-Fi passwords are at least 8 characters", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp))
             }
         }
     }

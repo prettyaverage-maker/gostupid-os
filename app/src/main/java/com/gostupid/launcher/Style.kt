@@ -10,23 +10,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kotlin.Deprecated
+import kotlin.ReplaceWith
 
 @OptIn(ExperimentalTextApi::class)
 private fun variable(res: Int, weight: Int) =
     Font(res, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
 
-val Grotesk = FontFamily(
-    variable(R.font.space_grotesk, 400),
-    variable(R.font.space_grotesk, 500),
-    variable(R.font.space_grotesk, 700),
-)
+// FontFamilies — now defined in GoTheme.kt, re-exported here for migration compat
+val Grotesk = com.gostupid.launcher.Grotesk
+val Geist = com.gostupid.launcher.Geist
+val Mono = com.gostupid.launcher.Mono
 
-val Mono = FontFamily(
-    variable(R.font.jetbrains_mono, 400),
-    variable(R.font.jetbrains_mono, 500),
-    variable(R.font.jetbrains_mono, 600),
+/**
+ * @deprecated Use [MaterialTheme.colorScheme] from [GoTheme] instead.
+ * Migration: Colors.background → colorScheme.background, Colors.text → colorScheme.onSurface, etc.
+ */
+@Deprecated(
+    "Use MaterialTheme.colorScheme from GoTheme",
+    ReplaceWith("MaterialTheme.colorScheme")
 )
-
 object Colors {
     val background = Color.Black
     val text = Color(0xFFE3E2E2)
@@ -36,6 +39,14 @@ object Colors {
     val error = Color(0xFFFFB4AB)
 }
 
+/**
+ * @deprecated Use [MaterialTheme.typography] from [GoTheme] instead.
+ * Migration: Type.clock → typography.displayLarge, Type.body → typography.bodyLarge, etc.
+ */
+@Deprecated(
+    "Use MaterialTheme.typography from GoTheme",
+    ReplaceWith("MaterialTheme.typography")
+)
 object Type {
     val clock = TextStyle(fontFamily = Grotesk, fontSize = 64.sp, lineHeight = 64.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.04).em, color = Colors.text)
     val date = TextStyle(fontFamily = Grotesk, fontSize = 15.sp, color = Colors.secondary.copy(alpha = 0.7f))
@@ -48,6 +59,14 @@ object Type {
     val big = TextStyle(fontFamily = Mono, fontSize = 56.sp, fontWeight = FontWeight.Normal, color = Colors.text)
 }
 
+/**
+ * @deprecated Use [DesignTokens.spacing] from [GoTheme] instead.
+ * Migration: Space.screen → DesignTokens.spacing.xl, etc.
+ */
+@Deprecated(
+    "Use DesignTokens.spacing from GoTheme",
+    ReplaceWith("LocalDesignTokens.current.spacing")
+)
 object Space {
     val screen = 24.dp
     val toolGap = 20.dp

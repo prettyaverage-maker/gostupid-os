@@ -43,13 +43,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.Colors
-import com.gostupid.launcher.Type
-import com.gostupid.launcher.ui.InnerBack
+import com.gostupid.launcher.LightOSComponents.PillButton
+import com.gostupid.launcher.ScreenShells.MobileBlankShell
+import com.gostupid.launcher.ScreenShells.MobileStackShell
+import com.gostupid.launcher.ScreenShells.ScreenTitle
+import com.gostupid.launcher.ScreenShells.InnerBack
+import com.gostupid.launcher.ScreenShells.SearchField
 import com.gostupid.launcher.ui.Notice
-import com.gostupid.launcher.ui.PillButton
-import com.gostupid.launcher.ui.ScreenTitle
-import com.gostupid.launcher.ui.SearchField
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -69,23 +69,37 @@ fun ContactsBrowser(onCall: (String) -> Unit, onMessage: (String) -> Unit) {
 
     when {
         adding -> {
-            ScreenTitle("New contact")
-            AddContactForm(onSave = { name, number ->
-                if (repo.add(name, number)) Notice.show("Saved $name") else Notice.show("Couldn't save the contact")
-                adding = false
-                version++
-            })
+            MobileStackShell(
+                title = "New contact",
+                onBack = { adding = false },
+                content = {
+                    AddContactForm(onSave = { name, number ->
+                        if (repo.add(name, number)) Notice.show("Saved $name") else Notice.show("Couldn't save the contact")
+                        adding = false
+                        version++
+                    })
+                },
+            )
         }
         open != null -> {
             val c = open!!
-            ScreenTitle(c.name)
-            ContactDetail(c, onCall, onMessage, onDelete = {
-                if (repo.delete(c.id)) Notice.show("Deleted ${c.name}")
-                open = null
-                version++
-            })
+            MobileStackShell(
+                title = c.name,
+                onBack = { open = null },
+                content = {
+                    ContactDetail(c, onCall, onMessage, onDelete = {
+                        if (repo.delete(c.id)) Notice.show("Deleted ${c.name}")
+                        open = null
+                        version++
+                    })
+                },
+            )
         }
-        else -> ContactList(ContactsRepository.filter(contacts, query), query, { query = it }, { open = it }, { adding = true })
+        else -> MobileBlankShell(
+            content = {
+                ContactList(ContactsRepository.filter(contacts, query), query, { query = it }, { open = it }, { adding = true })
+            },
+        )
     }
 }
 
@@ -98,10 +112,10 @@ fun ContactList(contacts: List<Contact>, query: String, onQuery: (String) -> Uni
             Box(
                 Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1B1C1C)).clickable(onClick = onAdd),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Filled.Add, "New contact", tint = Colors.text) }
+            ) { Icon(Icons.Filled.Add, "New contact", tint = MaterialTheme.colorScheme.onSurface) }
         }
         if (contacts.isEmpty()) {
-            Text(if (query.isBlank()) "No contacts yet. Tap + to add one." else "No matches", style = Type.value, modifier = Modifier.padding(top = 24.dp))
+            Text(if (query.isBlank()) "No contacts yet. Tap + to add one." else "No matches", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 24.dp))
         }
         LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp)) {
             var last: Char? = null
@@ -109,13 +123,13 @@ fun ContactList(contacts: List<Contact>, query: String, onQuery: (String) -> Uni
                 if (c.initial != last && query.isBlank()) {
                     last = c.initial
                     item(key = "h${c.initial}") {
-                        Text(c.initial.toString(), style = Type.label.copy(fontSize = 10.sp), modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                        Text(c.initial.toString(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     }
                 }
                 item(key = c.id) {
                     Text(
                         c.name,
-                        style = Type.row.copy(fontSize = 20.sp),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth().clickable { onOpen(c) }.padding(vertical = 10.dp),
@@ -130,24 +144,24 @@ fun ContactList(contacts: List<Contact>, query: String, onQuery: (String) -> Uni
 fun ContactDetail(contact: Contact, onCall: (String) -> Unit, onMessage: (String) -> Unit, onDelete: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(top = 12.dp)) {
-        Text(contact.name, style = Type.title.copy(fontSize = 30.sp))
+        Text(contact.name, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 30.sp))
         Spacer(Modifier.height(24.dp))
         contact.numbers.forEach { n ->
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).clickable { onCall(n.number) }) {
-                    Text(n.number, style = Type.row.copy(fontSize = 19.sp))
-                    Text(n.label.uppercase(), style = Type.label.copy(fontSize = 10.sp))
+                    Text(n.number, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp))
+                    Text(n.label.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
                 }
-                Icon(Icons.AutoMirrored.Filled.Message, "Message", tint = Colors.text,
+                Icon(Icons.AutoMirrored.Filled.Message, "Message", tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.clickable { onMessage(n.number) }.padding(10.dp).size(22.dp))
-                Icon(Icons.Filled.Call, "Call", tint = Colors.text,
+                Icon(Icons.Filled.Call, "Call", tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.clickable { onCall(n.number) }.padding(10.dp).size(22.dp))
             }
         }
         Spacer(Modifier.weight(1f))
         Text(
             if (confirm) "TAP AGAIN TO DELETE ${contact.name.uppercase()}" else "DELETE CONTACT",
-            style = Type.label.copy(fontSize = 11.sp, color = if (confirm) Colors.text else Colors.faint),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, color = if (confirm) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.clickable { if (confirm) onDelete() else confirm = true }.padding(vertical = 16.dp),
         )
     }
@@ -168,15 +182,15 @@ fun AddContactForm(onSave: (String, String) -> Unit) {
 @Composable
 private fun Labelled(label: String, value: String, onChange: (String) -> Unit, type: KeyboardType, caps: KeyboardCapitalization) {
     Column {
-        Text(label.uppercase(), style = Type.label.copy(fontSize = 10.sp))
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
         Spacer(Modifier.height(6.dp))
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1B1C1C)).padding(14.dp)) {
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = Type.body,
-                cursorBrush = SolidColor(Colors.text),
+                textStyle = MaterialTheme.typography.bodyMedium,
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
                 keyboardOptions = KeyboardOptions(keyboardType = type, capitalization = caps),
                 modifier = Modifier.fillMaxWidth(),
             )

@@ -7,7 +7,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +49,7 @@ import com.gostupid.launcher.music.MusicScreen
 import com.gostupid.launcher.phone.PhoneScreen
 import com.gostupid.launcher.phone.placeCall
 import com.gostupid.launcher.settings.BluetoothScreen
+import com.gostupid.launcher.settings.DisplayScreen
 import com.gostupid.launcher.settings.MobileScreen
 import com.gostupid.launcher.settings.WifiScreen
 import com.gostupid.launcher.system.SystemTheme
@@ -144,57 +144,75 @@ private fun App(onUnlock: () -> Unit) {
 
     CompositionLocalProvider(LocalImmersive provides { immersive = it }, LocalChrome provides chrome) {
         Box(Modifier.fillMaxSize()) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .background(Colors.background)
-                    .then(if (immersive) Modifier else Modifier.safeDrawingPadding())
-            ) {
-                when {
-                    immersive || screen == Screen.Home -> Unit
-                    screen.isTab -> StatusBar(status)
-                    else -> SubScreenBar(chrome.title ?: screen.title, status.battery, onBack = { chrome.back?.invoke() ?: run { screen = tab } })
-                }
-                if (screen == Screen.Notes || screen == Screen.Settings) {
-                    Text(screen.title, style = Type.title, modifier = Modifier.padding(horizontal = Space.screen, vertical = 8.dp))
-                }
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = if (immersive) 0.dp else Space.screen)
-                ) {
-                    when (screen) {
-                        Screen.Home -> HomeScreen(status, open)
-                        Screen.Tools -> ToolsScreen(open)
-                        Screen.Notes -> NotesScreen()
-                        Screen.Settings -> SettingsScreen(open)
-                        Screen.Calculator -> CalculatorScreen()
-                        Screen.Display -> DisplayScreen()
-                        Screen.Maps -> MapsScreen(onExit = { screen = tab })
-                        Screen.Wifi -> WifiScreen()
-                        Screen.Bluetooth -> BluetoothScreen()
-                        Screen.Mobile -> MobileScreen()
-                        Screen.Markets -> MarketsScreen()
-                        Screen.Phone -> PhoneScreen()
-                        Screen.Contacts -> ContactsBrowser(
-                            onCall = { placeCall(context, it) },
-                            onMessage = { Router.go(Route.Conversation(it)) },
-                        )
-                        Screen.Messages -> MessagesScreen()
-                        Screen.Camera -> CameraScreen(secure = false, onExit = { screen = tab })
-                        Screen.Clock -> ClockScreen()
-                        Screen.Music -> MusicScreen()
-                    }
-                }
-                if (screen.isTab && !immersive) BottomNav(current = screen, onSelect = open)
+            when (screen) {
+                // Tab screens use MobileTabShell
+                Screen.Home -> HomeScreen(
+                    status = status,
+                    currentTab = screen,
+                    onTabSelect = open,
+                    open = open,
+                )
+                Screen.Tools -> ToolsScreen(
+                    currentTab = screen,
+                    onTabSelect = open,
+                    status = status,
+                    open = open,
+                )
+                Screen.Notes -> NotesScreen(
+                    currentTab = screen,
+                    onTabSelect = open,
+                    status = status,
+                )
+                Screen.Settings -> SettingsScreen(
+                    currentTab = screen,
+                    onTabSelect = open,
+                    status = status,
+                    open = open,
+                )
+
+                // Stack screens use MobileStackShell
+                Screen.Display -> DisplayScreen(
+                    onBack = { screen = tab },
+                    status = status,
+                )
+                Screen.Wifi -> WifiScreen(
+                    onBack = { screen = tab },
+                    status = status,
+                )
+                Screen.Bluetooth -> BluetoothScreen(
+                    onBack = { screen = tab },
+                    status = status,
+                )
+                Screen.Mobile -> MobileScreen(
+                    onBack = { screen = tab },
+                    status = status,
+                )
+
+                // Blank/Immersive screens
+                Screen.Calculator -> CalculatorScreen()
+                Screen.Maps -> MapsScreen(
+                    onExit = { screen = tab },
+                    immersive = true,
+                )
+                Screen.Markets -> MarketsScreen()
+                Screen.Phone -> PhoneScreen()
+                Screen.Contacts -> ContactsBrowser(
+                    onCall = { placeCall(context, it) },
+                    onMessage = { Router.go(Route.Conversation(it)) },
+                )
+                Screen.Messages -> MessagesScreen()
+                Screen.Camera -> CameraScreen(secure = false, onExit = { screen = tab })
+                Screen.Clock -> ClockScreen()
+                Screen.Music -> MusicScreen()
             }
+
             QuickPanelHost(
                 stripHeight = if (screen == Screen.Home) 200.dp else 56.dp,
                 stripEnabled = !immersive && screen.isTab && !LockState.locked,
                 status = status,
                 open = open,
             )
+
             if (LockState.locked) {
                 if (LockState.camera) CameraScreen(secure = true, onExit = { LockState.camera = false })
                 else LockScreen(status, onUnlock)
@@ -206,63 +224,3 @@ private fun App(onUnlock: () -> Unit) {
 
 /** Lets a screen (e.g. live navigation) take over the whole display. */
 val LocalImmersive = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
-
-@Composable
-private fun StatusBar(status: Status) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Space.screen, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(status.network.uppercase(), style = Type.label, modifier = Modifier.weight(1f))
-        Text(status.time, style = Type.value.copy(color = Colors.text, letterSpacing = Type.label.letterSpacing))
-        Text(status.battery, style = Type.label, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun SubScreenBar(title: String, battery: String, onBack: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            "←",
-            style = Type.tool.copy(fontSize = Type.row.fontSize, color = Colors.secondary),
-            modifier = Modifier
-                .clickable(onClick = onBack)
-                .padding(12.dp)
-                .width(24.dp)
-        )
-        Text(title.uppercase(), style = Type.label, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text(
-            battery,
-            style = Type.label,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.width(60.dp).padding(end = 12.dp),
-        )
-    }
-}
-
-@Composable
-private fun BottomNav(current: Screen, onSelect: (Screen) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf(Screen.Home, Screen.Tools, Screen.Notes, Screen.Settings).forEach { tab ->
-            Text(
-                tab.title.uppercase(),
-                style = Type.label.copy(color = if (tab == current) Colors.text else Colors.faint),
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable { onSelect(tab) }
-                    .padding(vertical = 16.dp)
-            )
-        }
-    }
-}

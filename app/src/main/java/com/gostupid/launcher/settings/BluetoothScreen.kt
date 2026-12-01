@@ -27,14 +27,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.Colors
-import com.gostupid.launcher.Type
+import com.gostupid.launcher.LightOSComponents.Toggle
+import com.gostupid.launcher.LightOSComponents.ToggleStyle
+import com.gostupid.launcher.ScreenShells.MobileStackShell
+import com.gostupid.launcher.ScreenShells.Section
 import com.gostupid.launcher.system.Bluetooth
 import com.gostupid.launcher.system.Bluetooth.Companion.toBt
 import com.gostupid.launcher.system.BtDevice
 
 @Composable
-fun BluetoothScreen() {
+fun BluetoothScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val bt = remember { Bluetooth(context) }
     val (tick, refresh) = rememberRefresh(3_000)
@@ -64,21 +66,27 @@ fun BluetoothScreen() {
 
     key(tick) {
         val paired = if (bt.enabled) bt.paired() else emptyList()
-        BluetoothList(
-            available = bt.available,
-            enabled = bt.enabled,
-            paired = paired,
-            found = found.filter { f -> paired.none { it.address == f.address } },
-            scanning = scanning,
-            message = message,
-            onToggle = { on ->
-                if (!bt.setEnabled(on)) message = "Bluetooth control needs the lockdown (device owner) to be active."
-                refresh()
-            },
-            onScan = { found = emptyList(); scanning = true; bt.startDiscovery() },
-            onPair = { d ->
-                bt.stopDiscovery()
-                message = if (bt.pair(d.address)) "Pairing with ${d.name}… confirm on the device if asked." else "Couldn't pair with ${d.name}"
+        MobileStackShell(
+            title = "Bluetooth",
+            onBack = onBack,
+            content = {
+                BluetoothList(
+                    available = bt.available,
+                    enabled = bt.enabled,
+                    paired = paired,
+                    found = found.filter { f -> paired.none { it.address == f.address } },
+                    scanning = scanning,
+                    message = message,
+                    onToggle = { on ->
+                        if (!bt.setEnabled(on)) message = "Bluetooth control needs the lockdown (device owner) to be active."
+                        refresh()
+                    },
+                    onScan = { found = emptyList(); scanning = true; bt.startDiscovery() },
+                    onPair = { d ->
+                        bt.stopDiscovery()
+                        message = if (bt.pair(d.address)) "Pairing with ${d.name}… confirm on the device if asked." else "Couldn't pair with ${d.name}"
+                    },
+                )
             },
         )
     }
@@ -98,11 +106,16 @@ fun BluetoothList(
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         if (!available) {
-            Text("This phone has no Bluetooth.", style = Type.body)
+            Text("This phone has no Bluetooth.", style = MaterialTheme.typography.bodyMedium)
             return@Column
         }
-        ToggleRow("Bluetooth", enabled, onToggle = onToggle)
-        message?.let { Text(it, style = Type.value.copy(fontSize = 12.sp), modifier = Modifier.padding(vertical = 6.dp)) }
+        Toggle(
+            label = "Bluetooth",
+            checked = enabled,
+            onCheckedChange = onToggle,
+            style = ToggleStyle.Switch,
+        )
+        message?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), modifier = Modifier.padding(vertical = 6.dp)) }
         if (!enabled) return@Column
 
         if (paired.isNotEmpty()) Section("Paired devices")
@@ -115,7 +128,7 @@ fun BluetoothList(
         }
         found.forEach { d -> DeviceRow(d) { onPair(d) } }
         if (found.isEmpty() && !scanning) {
-            Text("Put your headphones or speaker in pairing mode, then tap SCAN.", style = Type.value.copy(fontSize = 12.sp),
+            Text("Put your headphones or speaker in pairing mode, then tap SCAN.", style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                 modifier = Modifier.padding(vertical = 8.dp))
         }
     }
@@ -128,8 +141,8 @@ private fun DeviceRow(device: BtDevice, onClick: (() -> Unit)?) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(device.name, style = Type.row, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(device.kind.uppercase(), style = Type.label.copy(fontSize = 10.sp))
+            Text(device.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(device.kind.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
         }
         Spacer(Modifier.width(12.dp))
         Text(
@@ -138,7 +151,7 @@ private fun DeviceRow(device: BtDevice, onClick: (() -> Unit)?) {
                 device.paired -> "Paired"
                 else -> "Pair"
             },
-            style = Type.value.copy(color = if (device.connected) Colors.text else Type.value.color),
+            style = MaterialTheme.typography.bodySmall.copy(color = if (device.connected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant),
         )
     }
 }

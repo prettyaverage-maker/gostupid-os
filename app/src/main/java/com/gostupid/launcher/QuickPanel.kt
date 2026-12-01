@@ -62,6 +62,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gostupid.launcher.LightOSComponents.ProgressRing
+import com.gostupid.launcher.LightOSComponents.Toggle
+import com.gostupid.launcher.LightOSComponents.ToggleStyle
+import com.gostupid.launcher.ScreenShells.StatusBar
+import com.gostupid.launcher.ScreenShells.BatteryIcon
 import com.gostupid.launcher.settings.rememberRefresh
 import com.gostupid.launcher.system.Bluetooth
 import com.gostupid.launcher.system.Brightness
@@ -70,9 +75,9 @@ import com.gostupid.launcher.system.SoundMode
 import com.gostupid.launcher.system.Torch
 import com.gostupid.launcher.system.Airplane
 import com.gostupid.launcher.system.MobileData
+import com.gostupid.launcher.system.Wifi
 import androidx.compose.material.icons.filled.AirplanemodeActive
 import androidx.compose.material.icons.filled.SignalCellularAlt
-import com.gostupid.launcher.system.Wifi
 import com.gostupid.launcher.ui.Notice
 import kotlinx.coroutines.launch
 
@@ -190,15 +195,14 @@ fun QuickPanelContent(status: Status, tiles: List<Tile>, brightness: Float?, onB
             .safeDrawingPadding()
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
+        // Status bar area with time and battery
+        StatusBar(batteryLevel = status.batteryLevel, isCharging = status.isCharging)
+
+        Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(status.time, style = Type.clock.copy(fontSize = 44.sp, lineHeight = 44.sp))
+            Text(status.date, style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
             Spacer(Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.End) {
-                Text(status.battery, style = Type.label)
-                Text(status.network.uppercase(), style = Type.label.copy(fontSize = 10.sp))
-            }
         }
-        Text(status.date, style = Type.date)
         Spacer(Modifier.height(20.dp))
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
@@ -208,19 +212,19 @@ fun QuickPanelContent(status: Status, tiles: List<Tile>, brightness: Float?, onB
         brightness?.let { level ->
             var value by remember(level) { mutableFloatStateOf(level) }
             Spacer(Modifier.height(6.dp))
-            Text("BRIGHTNESS", style = Type.label.copy(fontSize = 10.sp))
+            Text("BRIGHTNESS", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
             Slider(
                 value = value,
                 onValueChange = { value = it; onBrightness(it) },
                 valueRange = 0.02f..1f,
                 colors = SliderDefaults.colors(
-                    thumbColor = Colors.text, activeTrackColor = Colors.text,
-                    inactiveTrackColor = Colors.faint.copy(alpha = 0.4f),
+                    thumbColor = MaterialTheme.colorScheme.onSurface, activeTrackColor = MaterialTheme.colorScheme.onSurface,
+                    inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                 ),
             )
         }
         Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Colors.faint))
+            Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.outlineVariant))
         }
     }
 }
@@ -228,8 +232,8 @@ fun QuickPanelContent(status: Status, tiles: List<Tile>, brightness: Float?, onB
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TileView(tile: Tile, modifier: Modifier) {
-    val bg by animateColorAsState(if (tile.on) Colors.text else tileOff, tween(200), label = "tile")
-    val fg by animateColorAsState(if (tile.on) Colors.background else Colors.text, tween(200), label = "tileText")
+    val bg by animateColorAsState(if (tile.on) MaterialTheme.colorScheme.onSurface else tileOff, tween(200), label = "tile")
+    val fg by animateColorAsState(if (tile.on) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface, tween(200), label = "tileText")
     Row(
         modifier
             .height(64.dp)
@@ -242,8 +246,8 @@ private fun TileView(tile: Tile, modifier: Modifier) {
         Icon(tile.icon, null, tint = fg, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(tile.label, style = Type.row.copy(fontSize = 14.sp, color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(tile.detail.uppercase(), style = Type.label.copy(fontSize = 9.sp, color = fg.copy(alpha = 0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(tile.label, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(tile.detail.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, color = fg.copy(alpha = 0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

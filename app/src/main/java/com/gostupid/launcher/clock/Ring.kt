@@ -52,11 +52,10 @@ import androidx.core.app.ServiceCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.gostupid.launcher.Colors
 import com.gostupid.launcher.R
-import com.gostupid.launcher.Type
 import com.gostupid.launcher.rememberStatus
 import com.gostupid.launcher.ui.GoTheme
+import com.gostupid.launcher.ui.GoThemeLockScreen
 import com.gostupid.launcher.ui.PillButton
 
 enum class RingKind { Alarm, Timer }
@@ -189,7 +188,7 @@ class RingActivity : ComponentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         setContent {
-            GoTheme {
+            GoThemeLockScreen {
                 val ring = Ringing.current
                 LaunchedEffect(ring) { if (ring == null) finish() }
                 val status = rememberStatus()
@@ -205,19 +204,29 @@ class RingActivity : ComponentActivity() {
 
 @Composable
 fun RingScreen(ring: RingInfo, time: String, date: String, onPrimary: () -> Unit, onSecondary: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Colors.background).safeDrawingPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.weight(1f))
-        Icon(if (ring.kind == RingKind.Alarm) Icons.Filled.Alarm else Icons.Filled.Timer, null, tint = Colors.text)
-        Spacer(Modifier.height(16.dp))
-        Text(if (ring.kind == RingKind.Timer) "TIME'S UP" else ring.label.uppercase(), style = Type.label.copy(fontSize = 13.sp, color = Colors.secondary), textAlign = TextAlign.Center)
-        Spacer(Modifier.height(10.dp))
-        Text(time, style = Type.clock.copy(fontSize = 88.sp, lineHeight = 88.sp))
-        Text(date, style = Type.date)
-        Spacer(Modifier.weight(1.3f))
-        Row(Modifier.fillMaxWidth().padding(bottom = 32.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            if (ring.kind == RingKind.Alarm) PillButton("Snooze 10", Icons.Filled.Snooze, onSecondary, filled = false)
-            else PillButton("+1 min", null, onSecondary, filled = false)
-            PillButton(if (ring.kind == RingKind.Alarm) "Dismiss" else "Stop", null, onPrimary, filled = true)
+    GoThemeLockScreen {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.weight(1f))
+            Icon(
+                if (ring.kind == RingKind.Alarm) Icons.Filled.Alarm else Icons.Filled.Timer,
+                null,
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                if (ring.kind == RingKind.Timer) "TIME'S UP" else ring.label.uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant),
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(time, style = MaterialTheme.typography.displayLarge.copy(fontSize = 88.sp, lineHeight = 88.sp))
+            Text(date, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.weight(1.3f))
+            Row(Modifier.fillMaxWidth().padding(bottom = 32.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                if (ring.kind == RingKind.Alarm) PillButton("Snooze 10", Icons.Filled.Snooze, onSecondary, filled = false)
+                else PillButton("+1 min", null, onSecondary, filled = false)
+                PillButton(if (ring.kind == RingKind.Alarm) "Dismiss" else "Stop", null, onPrimary, filled = true)
+            }
         }
     }
 }

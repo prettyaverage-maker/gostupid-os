@@ -1,0 +1,78 @@
+---
+gsd_state_version: "1.0"
+milestone: LightOS v1
+milestone_name: Roadmap
+status: unknown
+stopped_at: context exhaustion at 75% (2026-12-01)
+last_updated: "2026-12-01T06:59:47.135Z"
+state_head: 401e42ee7f8b8b6e914418cf920e15e886364c3b
+progress:
+  total_phases: 7
+  completed_phases: 0
+  total_plans: 1
+  completed_plans: 0
+  percent: 0
+project: lightos
+phase_status: not_started
+git_commit: 4869218ef6dec8638bc42a8cd767ad688908b53b
+current_phase: 0
+---
+
+# LightOS — Project State
+
+## Current Status
+**Onboarding complete.** Codebase mapped, PROJECT.md, REQUIREMENTS.md, ROADMAP.md, config.json created. Ready to begin Phase 1.
+
+## Phase Progress
+| Phase | Name | Status | Started | Completed | Notes |
+|-------|------|--------|---------|-----------|-------|
+| 0 | Onboarding | ✅ Done | 2026-11-30 | 2026-11-30 | Codebase map, planning docs created |
+| 1 | Design System Foundation | ⏳ Pending | — | — | Blocks all subsequent phases |
+| 2 | Widget System Core | ⏳ Pending | — | — | Depends on Phase 1 |
+| 3 | Widget Implementations | ⏳ Pending | — | — | Depends on Phase 2 |
+| 4 | Gesture Navigation | ⏳ Pending | — | — | Depends on Phase 1 |
+| 5 | Lock Screen Redesign | ⏳ Pending | — | — | Depends on Phase 1 |
+| 6 | Quick Settings Overhaul | ⏳ Pending | — | — | Depends on Phase 1 |
+
+## Key Decisions Logged
+| Date | Decision | Rationale |
+|------|----------|-----------|
+| 2026-11-30 | Use Glance (Jetpack Compose for widgets) over RemoteViews | Modern, type-safe, shares design system composables |
+| 2026-11-30 | Keep single-Activity + NavState enum architecture | Working well, no need to migrate to Navigation Compose |
+| 2026-11-30 | Health Connect for step counter (not Google Fit) | API 31+ native, better privacy model |
+| 2026-11-30 | Twelve Data API for finance widget | Already integrated in Markets screen |
+| 2026-11-30 | Spotify App Remote for music widget | Already integrated, local AAR |
+| 2026-11-30 | Custom gesture overlay (not system gesture APIs) | Full control, works on all API 31+ devices |
+| 2026-11-30 | True black (`#000000`) lock screen for OLED | Nothing Phone (1) has OLED display |
+
+## Open Questions
+| Question | Status | Resolution Target |
+|----------|--------|-------------------|
+| AOD support on Nothing Phone (1) hardware? | 🔍 Researching | Phase 5 start |
+| Gesture conflict with MapLibre pan/zoom? | 🔍 Researching | Phase 4 start |
+| WorkManager minimum interval reliability on GoStupidOS? | 🔍 Researching | Phase 2 start |
+| BiometricPrompt customization limits? | 🔍 Researching | Phase 5 start |
+
+## Active Blockers
+| Blocker | Impact | Mitigation |
+|---------|--------|------------|
+| Requires GoStupidOS build for privileged permissions | Cannot test airplane mode, quick settings tiles fully on stock Android | Develop on target device; mock system APIs for unit tests |
+| No CI/CD pipeline | Manual verification only | Document manual test procedures per phase |
+
+## Next Actions
+1. **Run `/gsd-discuss-phase 1`** — Clarify Phase 1 approach before planning
+2. **Run `/gsd-plan-phase 1`** — Create detailed PLAN.md with task breakdown
+3. **Run `/gsd-execute-phase 1`** — Execute design system implementation
+
+## Context for Resume
+- **Codebase:** Gostupid Launcher (Kotlin, Compose, single Activity)
+- **Target:** Nothing Phone (1) + GoStupidOS (device owner)
+- **Design Reference:** LightOS HTML mockups (provided in onboarding)
+- **Key Files:** `MainActivity.kt` (NavState), `GoStupidApp.kt`, `app/build.gradle.kts`
+- **Privileged Permissions:** `WRITE_SECURE_SETTINGS`, `NETWORK_AIRPLANE_MODE`, `MODIFY_PHONE_STATE` — only on GoStupidOS
+
+## Session
+
+**Last session:** 2026-12-01T06:59:47.069Z
+**Stopped at:** context exhaustion at 75% (2026-12-01)
+**Resume file:** None

@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Wifi
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.gostupid.launcher.Colors
 import com.gostupid.launcher.QuickPanelContent
 import com.gostupid.launcher.Status
 import com.gostupid.launcher.Tile
@@ -60,8 +59,10 @@ class SettingsLockScreenshotTest {
 
     private fun render(name: String, padded: Boolean, content: @Composable () -> Unit) {
         compose.setContent {
-            Box(Modifier.fillMaxSize().background(Colors.background).then(if (padded) Modifier.padding(horizontal = 24.dp, vertical = 16.dp) else Modifier)) {
-                content()
+            GoTheme {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).then(if (padded) Modifier.padding(horizontal = 24.dp, vertical = 16.dp) else Modifier)) {
+                    content()
+                }
             }
         }
         compose.onRoot().captureRoboImage("screenshots/$name.png")

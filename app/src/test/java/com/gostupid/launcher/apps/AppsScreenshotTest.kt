@@ -16,7 +16,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.gostupid.launcher.Colors
 import com.gostupid.launcher.camera.CameraChrome
 import com.gostupid.launcher.camera.CameraUi
 import com.gostupid.launcher.camera.FlashMode
@@ -57,7 +56,7 @@ class AppsScreenshotTest {
     private fun render(name: String, padded: Boolean = true, content: @Composable () -> Unit) {
         compose.setContent {
             GoTheme {
-                Box(Modifier.fillMaxSize().background(Colors.background).then(if (padded) Modifier.padding(horizontal = 24.dp, vertical = 16.dp) else Modifier)) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).then(if (padded) Modifier.padding(horizontal = 24.dp, vertical = 16.dp) else Modifier)) {
                     content()
                 }
             }

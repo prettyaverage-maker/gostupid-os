@@ -15,24 +15,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.Type
+import com.gostupid.launcher.LightOSComponents.Toggle
+import com.gostupid.launcher.LightOSComponents.ToggleStyle
+import com.gostupid.launcher.ScreenShells.MobileStackShell
+import com.gostupid.launcher.ScreenShells.Section
+import com.gostupid.launcher.ScreenShells.SettingRow
+import com.gostupid.launcher.ScreenShells.SignalBars
 import com.gostupid.launcher.system.Airplane
 import com.gostupid.launcher.system.MobileData
 import com.gostupid.launcher.system.MobileInfo
 import com.gostupid.launcher.system.mobileInfo
 
 @Composable
-fun MobileScreen() {
+fun MobileScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val (tick, _) = rememberRefresh(3_000)
     key(tick) {
         val canSwitch = Airplane.canSet(context) && MobileData.canSet(context)
-        MobileDetails(
-            mobileInfo(context),
-            airplane = Airplane.isOn(context),
-            canSwitch = canSwitch,
-            onAirplane = { Airplane.set(context, it) },
-            onData = { MobileData.set(context, it) },
+        MobileStackShell(
+            title = "Mobile network",
+            onBack = onBack,
+            content = {
+                MobileDetails(
+                    mobileInfo(context),
+                    airplane = Airplane.isOn(context),
+                    canSwitch = canSwitch,
+                    onAirplane = { Airplane.set(context, it) },
+                    onData = { MobileData.set(context, it) },
+                )
+            },
         )
     }
 }
@@ -49,12 +60,22 @@ fun MobileDetails(
         SettingRow("Carrier", info.carrier)
         SettingRow("Network", info.network)
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Signal", style = Type.row, modifier = Modifier.weight(1f))
+            Text("Signal", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             SignalBars(info.bars)
         }
         if (canSwitch) {
-            ToggleRow("Airplane mode", airplane, onToggle = onAirplane)
-            ToggleRow("Mobile data", info.dataOn, onToggle = onData)
+            Toggle(
+                label = "Airplane mode",
+                checked = airplane,
+                onCheckedChange = onAirplane,
+                style = ToggleStyle.Switch,
+            )
+            Toggle(
+                label = "Mobile data",
+                checked = info.dataOn,
+                onCheckedChange = onData,
+                style = ToggleStyle.Switch,
+            )
         } else {
             SettingRow("Airplane mode", if (airplane) "On" else "Off")
             SettingRow("Mobile data", if (info.dataOn) "On" else "Off")
@@ -64,7 +85,7 @@ fun MobileDetails(
             Spacer(Modifier.height(24.dp))
             Text(
                 "Airplane mode and mobile data switch from here on GoStupidOS, where GoStupid is part of the system.",
-                style = Type.value.copy(fontSize = 12.sp),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
             )
         }
     }

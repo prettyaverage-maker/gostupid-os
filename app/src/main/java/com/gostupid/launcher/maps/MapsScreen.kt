@@ -26,7 +26,6 @@ import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.LocalGroceryStore
 import androidx.compose.material.icons.filled.LocalParking
 import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Wc
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.Text
@@ -51,7 +50,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.LocalImmersive
+import com.gostupid.launcher.LightOSComponents.Chip
+import com.gostupid.launcher.LightOSComponents.ProgressRing
+import com.gostupid.launcher.ScreenShells.MobileBlankShell
+import com.gostupid.launcher.ScreenShells.StatusBar
 import com.gostupid.launcher.rememberStatus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -106,30 +108,35 @@ fun MapsScreen(onExit: () -> Unit) {
     val apiKey = remember(keyVersion) { HereKey.get(context) }
     var hasPermission by remember { mutableStateOf(context.hasLocationPermission()) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { hasPermission = it }
+    val status = rememberStatus()
 
     when {
-        apiKey == null -> Message(
-            "Maps needs your HERE API key. Send it from your PC once:",
-            "adb shell am broadcast -n com.gostupid.launcher/.maps.HereKeyReceiver --es key YOUR_KEY",
-            "CHECK AGAIN",
-        ) { keyVersion++ }
-        !hasPermission -> Message("Maps needs your location to show where you are and plan routes.", null, "ALLOW LOCATION") {
-            permissionLauncher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        apiKey == null -> MobileBlankShell {
+            Message(
+                "Maps needs your HERE API key. Send it from your PC once:",
+                "adb shell am broadcast -n com.gostupid.launcher/.maps.HereKeyReceiver --es key YOUR_KEY",
+                "CHECK AGAIN",
+            ) { keyVersion++ }
         }
-        else -> MapsApp(remember(apiKey) { HereClient(apiKey) }, onExit)
+        !hasPermission -> MobileBlankShell {
+            Message("Maps needs your location to show where you are and plan routes.", null, "ALLOW LOCATION") {
+                permissionLauncher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+            }
+        }
+        else -> MapsApp(remember(apiKey) { HereClient(apiKey) }, onExit, status)
     }
 }
 
 @Composable
 private fun Message(text: String, command: String?, action: String, onAction: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(top = 32.dp)) {
-        Text(text, style = MapType.body)
+        Text(text, style = MaterialTheme.typography.bodyMedium)
         command?.let {
             Spacer(Modifier.height(20.dp))
-            Text(it, style = MapType.mono(12.sp, Ink.text))
+            Text(it, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp))
         }
         Spacer(Modifier.height(28.dp))
-        Text(action, style = MapType.mono(12.sp, Ink.text), modifier = Modifier.clickable(onClick = onAction).padding(vertical = 8.dp))
+        Text(action, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), modifier = Modifier.clickable(onClick = onAction).padding(vertical = 8.dp))
     }
 }
 
@@ -152,15 +159,13 @@ private val alongChips = listOf(
 )
 
 @Composable
-private fun MapsApp(client: HereClient, onExit: () -> Unit) {
+private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
     val context = LocalContext.current
     val view = LocalView.current
     val density = LocalDensity.current
     val screenHeightPx = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }.toInt()
-    val setImmersive = LocalImmersive.current
     val scope = rememberCoroutineScope()
     val saved = remember { SavedPlaces(context) }
-    val status = rememberStatus()
     val voice = remember { Voice(context) }
 
     var controller by remember { mutableStateOf<MapController?>(null) }
@@ -177,9 +182,7 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit) {
     var savedVersion by remember { mutableIntStateOf(0) }
 
     DisposableEffect(Unit) {
-        setImmersive(true)
         onDispose {
-            setImmersive(false)
             view.keepScreenOn = false
             voice.shutdown()
         }
@@ -413,148 +416,153 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Ink.surface)) {
-        GoMap(Modifier.fillMaxSize()) { controller = it }
+    MobileBlankShell(
+        immersive = true,
+        content = {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                GoMap(Modifier.fillMaxSize()) { controller = it }
 
-        when (val s = state) {
-            MapState.Explore -> ExploreOverlay(
-                status = status,
-                chips = exploreChips,
-                bearing = cameraBearing,
-                following = following,
-                onBack = onExit,
-                onSearch = { query = ""; state = MapState.Search },
-                onChip = { chip ->
-                    when {
-                        chip.query != null -> runQuery(chip.query)
-                        chip.label == "Home" -> saved.home?.let { open(it, MapState.Explore) } ?: run { state = MapState.Search }
-                        else -> saved.work?.let { open(it, MapState.Explore) } ?: run { state = MapState.Search }
-                    }
-                },
-                onCompass = { controller?.northUp() },
-                onMyLocation = {
-                    following = true
-                    fix?.let { controller?.ease(it.position, maxOf(controller?.zoom ?: 15.5, 15.5)) }
-                },
-            )
-            MapState.Search -> SearchOverlay(
-                query = query,
-                onQuery = { query = it },
-                onSubmit = { if (query.isNotBlank()) runQuery(query.trim()) },
-                onBack = { state = MapState.Explore },
-                suggestions = suggestions,
-                recents = remember(savedVersion) { saved.recents },
-                home = remember(savedVersion) { saved.home },
-                work = remember(savedVersion) { saved.work },
-                message = searchMessage,
-                distanceTo = ::distanceTo,
-                onPick = { open(it, MapState.Explore) },
-                onQueryPick = ::runQuery,
-            )
-            is MapState.Results -> {
-                LaunchedEffect(controller, s) { controller?.onPinTap = { i -> s.places.getOrNull(i)?.let { open(it, s) } } }
-                ResultsOverlay(s.query, s.places, s.message, ::distanceTo, { open(it, s) }, { query = s.query; state = MapState.Search }) {
-                    state = MapState.Explore
-                }
-            }
-            is MapState.Viewing -> PlaceSheetOverlay(
-                place = s.place,
-                details = details,
-                distance = distanceTo(s.place),
-                isHome = remember(savedVersion) { saved.home?.position == s.place.position },
-                isWork = remember(savedVersion) { saved.work?.position == s.place.position },
-                onDirections = { state = MapState.Preview(s.place, emptyList()) },
-                onCall = { dial(context, it) },
-                onSaveHome = { saved.home = s.place; savedVersion++ },
-                onSaveWork = { saved.work = s.place; savedVersion++ },
-                onClose = { state = s.back },
-            )
-            is MapState.Preview -> {
-                RoutePreviewOverlay(
-                    status = status,
-                    destination = s.destination,
-                    stops = s.stops,
-                    mode = mode,
-                    routes = routes,
-                    selected = selectedRoute,
-                    onMode = { mode = it },
-                    transit = transit,
-                    onSelect = { selectedRoute = it },
-                    onSteps = { showSteps = true },
-                    onStart = {
-                        val route = (routes as? Loadable.Ready)?.value?.getOrNull(selectedRoute) ?: return@RoutePreviewOverlay
-                        progress = null
-                        following = true
-                        state = MapState.Navigating(NavigationSession(s.destination, s.stops, route, mode))
-                        voice.say("Starting route to ${s.destination.title}")
-                    },
-                    onBack = { state = MapState.Viewing(s.destination, MapState.Explore) },
-                )
-                val option = (transit as? Loadable.Ready)?.value?.getOrNull(selectedRoute)
-                if (showSteps && mode == Mode.Transit && option != null) {
-                    TransitItinerary(s.destination.title, option) { showSteps = false }
-                }
-                val route = (routes as? Loadable.Ready)?.value?.getOrNull(selectedRoute)
-                if (showSteps && mode != Mode.Transit && route != null) {
-                    StepsSheet(s.destination.title, route, RouteTracker(route).maneuverDistances, 0.0, -1) { showSteps = false }
-                }
-            }
-            is MapState.Navigating -> {
-                val session = s.session
-                NavHud(
-                    ui = navUi(session, progress, fix, rerouting, voiceOn, following, tilted),
-                    status = status,
-                    onBack = { state = MapState.Preview(session.destination, session.stops) },
-                    onVoice = { voiceOn = !voiceOn },
-                    onSearchAlong = { alongResults = Loadable.Ready(emptyList()) },
-                    onOverview = {
-                        following = false
-                        controller?.fit(session.route.path, dp(40), dp(40), dp(40))
-                    },
-                    onRecenter = { following = true },
-                    onTilt = { tilted = !tilted },
-                    onSteps = { showSteps = true },
-                    onReroute = { scope.launch { reroute(session) } },
-                    onExit = { state = MapState.Explore; progress = null },
-                )
-                if (showSteps) {
-                    val along = progress?.let { session.tracker.maneuverDistances.getOrNull(it.nextIndex)?.minus(it.metersToNext) } ?: 0.0
-                    StepsSheet(session.destination.title, session.route, session.tracker.maneuverDistances, along, progress?.nextIndex ?: -1) {
-                        showSteps = false
-                    }
-                }
-                alongResults?.let { results ->
-                    AlongRouteSheet(
-                        results = results,
+                when (val s = state) {
+                    MapState.Explore -> ExploreOverlay(
+                        status = status,
+                        chips = exploreChips,
+                        bearing = cameraBearing,
+                        following = following,
+                        onBack = onExit,
+                        onSearch = { query = ""; state = MapState.Search },
                         onChip = { chip ->
-                            val at = fix?.position ?: return@AlongRouteSheet
-                            val ahead = session.route.path.drop((progress?.segmentIndex ?: 0))
-                            alongResults = Loadable.Loading
-                            scope.launch {
-                                alongResults = try {
-                                    Loadable.Ready(client.discover(chip.query ?: chip.label, at, ahead))
-                                } catch (e: Exception) {
-                                    Loadable.Failed(e.message ?: "Search failed")
-                                }
+                            when {
+                                chip.query != null -> runQuery(chip.query)
+                                chip.label == "Home" -> saved.home?.let { open(it, MapState.Explore) } ?: run { state = MapState.Search }
+                                else -> saved.work?.let { open(it, MapState.Explore) } ?: run { state = MapState.Search }
                             }
                         },
-                        onAddStop = { stop ->
-                            alongResults = null
-                            scope.launch {
-                                val from = fix?.position ?: return@launch
-                                rerouting = true
-                                val stops = session.stops + stop
-                                runCatching { client.routes(from, session.destination.position, session.mode, stops.map { it.position }).first() }
-                                    .onSuccess { session.replaceRoute(it, stops); controller?.showPins(stops) }
-                                rerouting = false
-                            }
+                        onCompass = { controller?.northUp() },
+                        onMyLocation = {
+                            following = true
+                            fix?.let { controller?.ease(it.position, maxOf(controller?.zoom ?: 15.5, 15.5)) }
                         },
-                        onClose = { alongResults = null },
                     )
+                    MapState.Search -> SearchOverlay(
+                        query = query,
+                        onQuery = { query = it },
+                        onSubmit = { if (query.isNotBlank()) runQuery(query.trim()) },
+                        onBack = { state = MapState.Explore },
+                        suggestions = suggestions,
+                        recents = remember(savedVersion) { saved.recents },
+                        home = remember(savedVersion) { saved.home },
+                        work = remember(savedVersion) { saved.work },
+                        message = searchMessage,
+                        distanceTo = ::distanceTo,
+                        onPick = { open(it, MapState.Explore) },
+                        onQueryPick = ::runQuery,
+                    )
+                    is MapState.Results -> {
+                        LaunchedEffect(controller, s) { controller?.onPinTap = { i -> s.places.getOrNull(i)?.let { open(it, s) } } }
+                        ResultsOverlay(s.query, s.places, s.message, ::distanceTo, { open(it, s) }, { query = s.query; state = MapState.Search }) {
+                            state = MapState.Explore
+                        }
+                    }
+                    is MapState.Viewing -> PlaceSheetOverlay(
+                        place = s.place,
+                        details = details,
+                        distance = distanceTo(s.place),
+                        isHome = remember(savedVersion) { saved.home?.position == s.place.position },
+                        isWork = remember(savedVersion) { saved.work?.position == s.place.position },
+                        onDirections = { state = MapState.Preview(s.place, emptyList()) },
+                        onCall = { dial(context, it) },
+                        onSaveHome = { saved.home = s.place; savedVersion++ },
+                        onSaveWork = { saved.work = s.place; savedVersion++ },
+                        onClose = { state = s.back },
+                    )
+                    is MapState.Preview -> {
+                        RoutePreviewOverlay(
+                            status = status,
+                            destination = s.destination,
+                            stops = s.stops,
+                            mode = mode,
+                            routes = routes,
+                            selected = selectedRoute,
+                            onMode = { mode = it },
+                            transit = transit,
+                            onSelect = { selectedRoute = it },
+                            onSteps = { showSteps = true },
+                            onStart = {
+                                val route = (routes as? Loadable.Ready)?.value?.getOrNull(selectedRoute) ?: return@RoutePreviewOverlay
+                                progress = null
+                                following = true
+                                state = MapState.Navigating(NavigationSession(s.destination, s.stops, route, mode))
+                                voice.say("Starting route to ${s.destination.title}")
+                            },
+                            onBack = { state = MapState.Viewing(s.destination, MapState.Explore) },
+                        )
+                        val option = (transit as? Loadable.Ready)?.value?.getOrNull(selectedRoute)
+                        if (showSteps && mode == Mode.Transit && option != null) {
+                            TransitItinerary(s.destination.title, option) { showSteps = false }
+                        }
+                        val route = (routes as? Loadable.Ready)?.value?.getOrNull(selectedRoute)
+                        if (showSteps && mode != Mode.Transit && route != null) {
+                            StepsSheet(s.destination.title, route, RouteTracker(route).maneuverDistances, 0.0, -1) { showSteps = false }
+                        }
+                    }
+                    is MapState.Navigating -> {
+                        val session = s.session
+                        NavHud(
+                            ui = navUi(session, progress, fix, rerouting, voiceOn, following, tilted),
+                            status = status,
+                            onBack = { state = MapState.Preview(session.destination, session.stops) },
+                            onVoice = { voiceOn = !voiceOn },
+                            onSearchAlong = { alongResults = Loadable.Ready(emptyList()) },
+                            onOverview = {
+                                following = false
+                                controller?.fit(session.route.path, dp(40), dp(40), dp(40))
+                            },
+                            onRecenter = { following = true },
+                            onTilt = { tilted = !tilted },
+                            onSteps = { showSteps = true },
+                            onReroute = { scope.launch { reroute(session) } },
+                            onExit = { state = MapState.Explore; progress = null },
+                        )
+                        if (showSteps) {
+                            val along = progress?.let { session.tracker.maneuverDistances.getOrNull(it.nextIndex)?.minus(it.metersToNext) } ?: 0.0
+                            StepsSheet(session.destination.title, session.route, session.tracker.maneuverDistances, along, progress?.nextIndex ?: -1) {
+                                showSteps = false
+                            }
+                        }
+                        alongResults?.let { results ->
+                            AlongRouteSheet(
+                                results = results,
+                                onChip = { chip ->
+                                    val at = fix?.position ?: return@AlongRouteSheet
+                                    val ahead = session.route.path.drop((progress?.segmentIndex ?: 0))
+                                    alongResults = Loadable.Loading
+                                    scope.launch {
+                                        alongResults = try {
+                                            Loadable.Ready(client.discover(chip.query ?: chip.label, at, ahead))
+                                        } catch (e: Exception) {
+                                            Loadable.Failed(e.message ?: "Search failed")
+                                        }
+                                    }
+                                },
+                                onAddStop = { stop ->
+                                    alongResults = null
+                                    scope.launch {
+                                        val from = fix?.position ?: return@launch
+                                        rerouting = true
+                                        val stops = session.stops + stop
+                                        runCatching { client.routes(from, session.destination.position, session.mode, stops.map { it.position }).first() }
+                                            .onSuccess { session.replaceRoute(it, stops); controller?.showPins(stops) }
+                                        rerouting = false
+                                    }
+                                },
+                                onClose = { alongResults = null },
+                            )
+                        }
+                    }
                 }
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -564,7 +572,7 @@ private fun AlongRouteSheet(
     onAddStop: (Place) -> Unit,
     onClose: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().background(Ink.surface.copy(alpha = 0.5f)).clickable(onClick = onClose)) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)).clickable(onClick = onClose)) {
         BottomSheet(Modifier.align(Alignment.BottomCenter).clickable(enabled = false) {}) {
             SectionLabel("Search along route")
             Spacer(Modifier.height(10.dp))
@@ -574,8 +582,8 @@ private fun AlongRouteSheet(
             Spacer(Modifier.height(10.dp))
             Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
                 when (results) {
-                    Loadable.Loading -> Text("Searching…", style = MapType.mono(11.sp, Ink.muted), modifier = Modifier.padding(vertical = 12.dp))
-                    is Loadable.Failed -> Text(results.message, style = MapType.body.copy(color = Ink.secondary))
+                    Loadable.Loading -> Text("Searching…", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), modifier = Modifier.padding(vertical = 12.dp))
+                    is Loadable.Failed -> Text(results.message, style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     is Loadable.Ready -> results.value.forEach { place ->
                         PlaceRow(place.title, "ADD STOP · ${place.address}", { onAddStop(place) })
                     }

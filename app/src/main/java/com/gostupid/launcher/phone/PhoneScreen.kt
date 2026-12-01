@@ -42,8 +42,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.Colors
-import com.gostupid.launcher.Type
+import com.gostupid.launcher.LightOSComponents.Chip
+import com.gostupid.launcher.LightOSComponents.KeypadKey
+import com.gostupid.launcher.LightOSComponents.KeypadKeyStyle
+import com.gostupid.launcher.LightOSComponents.ToolCard
+import com.gostupid.launcher.ScreenShells.MobileBlankShell
 import com.gostupid.launcher.contacts.ContactsBrowser
 import com.gostupid.launcher.ui.Route
 import com.gostupid.launcher.ui.Router
@@ -51,7 +54,11 @@ import com.gostupid.launcher.ui.shortTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-enum class PhoneTab(val label: String) { Recents("Recents"), Contacts("Contacts"), Keypad("Keypad") }
+enum class PhoneTab(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Recents("Recents", Icons.Filled.History),
+    Contacts("Contacts", Icons.Filled.Contacts),
+    Keypad("Keypad", Icons.Filled.Dialpad),
+}
 
 @Composable
 fun PhoneScreen(startTab: PhoneTab = PhoneTab.Recents) {
@@ -66,67 +73,100 @@ fun PhoneScreen(startTab: PhoneTab = PhoneTab.Recents) {
     }
     LaunchedEffect(tab) { if (tab == PhoneTab.Recents) recents = withContext(Dispatchers.IO) { recentCalls(context) } }
 
-    Column(Modifier.fillMaxSize()) {
-        if (!remember { isDefaultDialer(context) }) DefaultAppHint("phone", "android.app.role.DIALER")
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            PhoneTab.entries.forEach { t ->
-                Text(
-                    t.label.uppercase(),
-                    style = Type.label.copy(fontSize = 11.sp, color = if (t == tab) Colors.text else Colors.faint),
-                    modifier = Modifier.clickable { tab = t }.padding(vertical = 8.dp),
-                )
+    MobileBlankShell(
+        immersive = true,
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (!remember { isDefaultDialer(context) }) DefaultAppHint("phone", "android.app.role.DIALER")
+
+                // Tab bar using Chip component
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    PhoneTab.entries.forEach { t ->
+                        Chip(
+                            label = t.label,
+                            icon = t.icon,
+                            selected = t == tab,
+                            onClick = { tab = t },
+                        )
+                    }
+                }
+
+                // Tab content
+                Box(Modifier.weight(1f)) {
+                    when (tab) {
+                        PhoneTab.Recents -> RecentsList(recents, call)
+                        PhoneTab.Contacts -> ContactsBrowser(onCall = call, onMessage = { Router.go(Route.Conversation(it)) })
+                        PhoneTab.Keypad -> Keypad(number, { number = it }, { call(number) })
+                    }
+                }
             }
-        }
-        Box(Modifier.weight(1f)) {
-            when (tab) {
-                PhoneTab.Recents -> RecentsList(recents, call)
-                PhoneTab.Contacts -> ContactsBrowser(onCall = call, onMessage = { Router.go(Route.Conversation(it)) })
-                PhoneTab.Keypad -> Keypad(number, { number = it }, { call(number) })
-            }
-        }
-    }
+        },
+    )
 }
 
 @Composable
 fun DefaultAppHint(what: String, role: String) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-        .background(Color(0xFF1B1C1C)).padding(12.dp)) {
-        Text("Make GoStupid your $what app once, from your PC:", style = Type.value.copy(fontSize = 12.sp, color = Colors.secondary))
-        Spacer(Modifier.height(4.dp))
-        Text("adb shell cmd role add-role-holder $role com.gostupid.launcher", style = Type.value.copy(fontSize = 11.sp, color = Colors.text))
+    val colors = MaterialTheme.colorScheme
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(colors.surfaceContainer)
+            .padding(16.dp)
+    ) {
+        Text(
+            "Make GoStupid your $what app once, from your PC:",
+            style = MaterialTheme.typography.bodySmall.copy(color = colors.onSurfaceVariant, fontSize = 12.sp),
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
+        Text(
+            "adb shell cmd role add-role-holder $role com.gostupid.launcher",
+            style = MaterialTheme.typography.bodySmall.copy(color = colors.onSurface, fontSize = 11.sp),
+        )
     }
 }
 
 @Composable
 fun RecentsList(recents: List<RecentCall>, onCall: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+
     if (recents.isEmpty()) {
-        Text("No recent calls", style = Type.value, modifier = Modifier.padding(top = 16.dp))
+        Text("No recent calls", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 16.dp))
         return
     }
+
     LazyColumn(Modifier.fillMaxSize()) {
         items(recents) { r ->
-            Row(
-                Modifier.fillMaxWidth().clickable { onCall(r.number) }.padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    when (r.kind) {
-                        CallKind.Incoming -> Icons.AutoMirrored.Filled.CallReceived
-                        CallKind.Outgoing -> Icons.AutoMirrored.Filled.CallMade
-                        CallKind.Missed -> Icons.AutoMirrored.Filled.CallMissed
-                    },
-                    r.kind.name, tint = if (r.kind == CallKind.Missed) Colors.text else Colors.faint, modifier = Modifier.size(16.dp),
-                )
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(r.name ?: r.number.ifBlank { "Unknown" }, style = Type.row.copy(fontSize = 19.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        listOfNotNull(r.name?.let { r.number }, if (r.kind == CallKind.Missed) "Missed" else null).joinToString(" · ").uppercase(),
-                        style = Type.label.copy(fontSize = 10.sp),
-                    )
-                }
-                Text(shortTime(r.date), style = Type.value.copy(fontSize = 12.sp))
-            }
+            ToolCard(
+                label = r.name ?: r.number.ifBlank { "Unknown" },
+                trailing = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            when (r.kind) {
+                                CallKind.Incoming -> Icons.AutoMirrored.Filled.CallReceived
+                                CallKind.Outgoing -> Icons.AutoMirrored.Filled.CallMade
+                                CallKind.Missed -> Icons.AutoMirrored.Filled.CallMissed
+                            },
+                            r.kind.name,
+                            tint = if (r.kind == CallKind.Missed) colors.onSurface else colors.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                        Text(shortTime(r.date), style = MaterialTheme.typography.bodySmall)
+                    }
+                },
+                onClick = { onCall(r.number) },
+            )
         }
     }
 }
@@ -141,47 +181,74 @@ private val keys = listOf(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Keypad(number: String, onNumber: (String) -> Unit, onCall: () -> Unit) {
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.weight(1f))
+    val colors = MaterialTheme.colorScheme
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+
+        // Number display
         Text(
-            number.ifEmpty { " " },
-            style = Type.big.copy(fontSize = if (number.length > 11) 30.sp else 40.sp),
+            text = number.ifEmpty { " " },
+            style = MaterialTheme.typography.displayLarge.copy(
+                fontSize = if (number.length > 11) 36.sp else 48.sp,
+            ),
             maxLines = 1,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(28.dp))
+
+        // Keypad grid
         keys.forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
                 row.forEach { (digit, letters) ->
-                    Column(
-                        Modifier.width(88.dp)
-                            .combinedClickable(
-                                onClick = { onNumber(number + digit) },
-                                onLongClick = { onNumber(number + if (digit == '0') '+' else digit) },
-                            )
-                            .padding(vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(digit.toString(), style = Type.big.copy(fontSize = 32.sp))
-                        Text(letters, style = Type.label.copy(fontSize = 9.sp))
-                    }
+                    KeypadKey(
+                        digit = digit,
+                        letters = letters,
+                        onClick = { onNumber(number + digit) },
+                        onLongClick = { onNumber(number + if (digit == '0') '+' else digit) },
+                        style = KeypadKeyStyle.Default,
+                        size = 72.dp,
+                    )
                 }
             }
         }
-        Spacer(Modifier.height(20.dp))
-        Row(Modifier.fillMaxWidth().padding(bottom = 24.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.width(56.dp))
-            Box(
-                Modifier.size(68.dp).clip(CircleShape).background(Colors.text).clickable(enabled = number.isNotEmpty(), onClick = onCall),
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Filled.Call, "Call", tint = Color.Black, modifier = Modifier.size(28.dp)) }
-            Box(
-                Modifier.size(56.dp).combinedClickable(onClick = { onNumber(number.dropLast(1)) }, onLongClick = { onNumber("") }),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (number.isNotEmpty()) Icon(Icons.AutoMirrored.Filled.Backspace, "Delete", tint = Colors.secondary, modifier = Modifier.size(22.dp))
-            }
+
+        // Call / Delete row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 24.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Empty spacer
+            Box(Modifier.size(72.dp))
+
+            // Call button
+            KeypadKey(
+                digit = '📞',
+                onClick = onCall,
+                style = KeypadKeyStyle.Accent,
+                size = 72.dp,
+            )
+
+            // Delete button
+            KeypadKey(
+                digit = '⌫',
+                onClick = { onNumber(number.dropLast(1)) },
+                onLongClick = { onNumber("") },
+                style = KeypadKeyStyle.Delete,
+                size = 60.dp,
+            )
         }
     }
 }

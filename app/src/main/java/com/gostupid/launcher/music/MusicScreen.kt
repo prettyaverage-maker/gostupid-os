@@ -79,10 +79,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.gostupid.launcher.Colors
-import com.gostupid.launcher.Grotesk
-import com.gostupid.launcher.Mono
-import com.gostupid.launcher.Type
+import com.gostupid.launcher.LightOSComponents.Chip
+import com.gostupid.launcher.LightOSComponents.MiniPlayer
+import com.gostupid.launcher.LightOSComponents.ProgressRing
+import com.gostupid.launcher.LightOSComponents.Scrubber
+import com.gostupid.launcher.LightOSComponents.Toggle
+import com.gostupid.launcher.LightOSComponents.ToggleStyle
+import com.gostupid.launcher.ScreenShells.MobileBlankShell
+import com.gostupid.launcher.ScreenShells.MobileStackShell
+import com.gostupid.launcher.ScreenShells.Section
 import com.gostupid.launcher.ui.InnerBack
 import com.gostupid.launcher.ui.Notice
 import com.gostupid.launcher.ui.PillButton
@@ -140,7 +145,7 @@ fun MusicScreen() {
     when {
         clientId == null -> MusicSetup(remember { signingFingerprint(context) })
         SpotifyState.signedIn -> MusicHome()
-        busy -> Text("SIGNING IN…", style = Type.label, modifier = Modifier.padding(top = 24.dp))
+        busy -> MobileBlankShell { Text("SIGNING IN…", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 24.dp)) }
         webLogin -> SpotifyWebLogin(clientId, onResult = ::finish, onClose = { webLogin = false })
         else -> MusicSignIn(
             spotifyInstalled = SpotifyConfig.isSpotifyInstalled(context),
@@ -149,7 +154,6 @@ fun MusicScreen() {
                 val state = Pkce.verifier().take(24)
                 PendingSignIn.verifier = verifier
                 PendingSignIn.state = state
-                // Prefer the Spotify app: you're already logged in there, so it's one tap.
                 val intent = SpotifyAppAuth.intent(context, clientId, Pkce.challenge(verifier), state)
                 if (intent == null || runCatching { appLogin.launch(intent) }.isFailure) webLogin = true
             },
@@ -166,37 +170,44 @@ fun MusicScreen() {
 
 @Composable
 fun MusicSetup(fingerprint: String?) {
-    LazyColumn(Modifier.fillMaxSize()) {
-        item {
-            Text("Spotify", style = Type.title, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
-            Text("Music needs the client ID of your Spotify developer app. Send it from your PC:", style = Type.body.copy(color = Colors.secondary))
-            Code("adb shell am broadcast -n com.gostupid.launcher/.music.SpotifyKeyReceiver --es id YOUR_CLIENT_ID")
-            Header("In your Spotify dashboard")
-            Fact("Redirect URI", SpotifyConfig.REDIRECT_URI)
-            Fact("Android package", "com.gostupid.launcher")
-            fingerprint?.let { Fact("SHA-1 fingerprint", it) }
-            Fact("APIs", "Web API, Android")
+    MobileBlankShell {
+        LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                Section("Spotify")
+                Text("Music needs the client ID of your Spotify developer app. Send it from your PC:", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                Code("adb shell am broadcast -n com.gostupid.launcher/.music.SpotifyKeyReceiver --es id YOUR_CLIENT_ID")
+                Section("In your Spotify dashboard")
+                Fact("Redirect URI", SpotifyConfig.REDIRECT_URI)
+                Fact("Android package", "com.gostupid.launcher")
+                fingerprint?.let { Fact("SHA-1 fingerprint", it) }
+                Fact("APIs", "Web API, Android")
+            }
         }
     }
 }
 
 @Composable
 fun MusicSignIn(spotifyInstalled: Boolean, onConnect: () -> Unit, onWeb: () -> Unit = {}) {
-    Column(Modifier.fillMaxSize()) {
-        Text("Spotify", style = Type.title, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
-        Text(
-            if (spotifyInstalled) "Sign in to browse your playlists, liked songs and search. The Spotify app asks you to agree once."
-            else "Sign in to browse your playlists, liked songs and search. Use your email and password; Google sign-in doesn't work here.",
-            style = Type.body.copy(color = Colors.secondary),
-        )
-        Spacer(Modifier.height(20.dp))
-        Fact("Spotify app", if (spotifyInstalled) "Installed. Music plays through it." else "Not installed. Needed to play on this phone.")
-        Fact("Account", "Spotify Premium")
-        Spacer(Modifier.height(32.dp))
-        PillButton("Connect Spotify", null, onConnect, filled = true, modifier = Modifier.fillMaxWidth())
-        if (spotifyInstalled) {
-            Text("SIGN IN WITH A WEB PAGE INSTEAD", style = Type.label.copy(color = Colors.faint), textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().clickable(onClick = onWeb).padding(vertical = 20.dp))
+    MobileBlankShell {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            Text("Spotify", style = MaterialTheme.typography.titleLarge)
+            Text(
+                if (spotifyInstalled) "Sign in to browse your playlists, liked songs and search. The Spotify app asks you to agree once."
+                else "Sign in to browse your playlists, liked songs and search. Use your email and password; Google sign-in doesn't work here.",
+                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                textAlign = TextAlign.Center,
+            )
+            Fact("Spotify app", if (spotifyInstalled) "Installed. Music plays through it." else "Not installed. Needed to play on this phone.")
+            Fact("Account", "Spotify Premium")
+            PillButton("Connect Spotify", null, onConnect, filled = true, modifier = Modifier.fillMaxWidth())
+            if (spotifyInstalled) {
+                Text("SIGN IN WITH A WEB PAGE INSTEAD", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)), textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onWeb).padding(vertical = 20.dp))
+            }
         }
     }
 }
@@ -227,7 +238,6 @@ private fun SpotifyWebLogin(clientId: String, onResult: (AuthResult, String?) ->
                     setBackgroundColor(android.graphics.Color.BLACK)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
-                    // Some login pages refuse embedded browsers; look like ordinary Chrome.
                     settings.userAgentString = settings.userAgentString.replace("; wv", "")
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -261,8 +271,8 @@ private fun SpotifyWebLogin(clientId: String, onResult: (AuthResult, String?) ->
         if (loading || problem != null) {
             Text(
                 (problem ?: "Loading Spotify…").uppercase(),
-                style = Type.label,
-                modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().background(Colors.background).padding(vertical = 24.dp),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(vertical = 24.dp),
             )
         }
     }
@@ -285,30 +295,49 @@ private fun MusicHome() {
     }
     InnerBack(opened != null) { opened = null }
 
-    Column(Modifier.fillMaxSize()) {
-        if (opened == null) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                MusicTab.entries.forEach { t ->
-                    Text(t.label.uppercase(), style = Type.label.copy(fontSize = 11.sp, color = if (t == tab) Colors.text else Colors.faint),
-                        modifier = Modifier.clickable { tab = t }.padding(vertical = 8.dp))
+    MobileBlankShell(
+        header = {
+            if (opened == null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    MusicTab.entries.forEach { t ->
+                        Chip(
+                            label = t.label,
+                            selected = t == tab,
+                            onClick = { tab = t },
+                        )
+                    }
                 }
             }
-        }
-        Box(Modifier.weight(1f)) {
-            val source = opened
-            when {
-                source != null -> SourcePage(source)
-                tab == MusicTab.Playlists -> LibraryTab(podcasts = false) { opened = it }
-                tab == MusicTab.Podcasts -> LibraryTab(podcasts = true) { opened = it }
-                tab == MusicTab.Search -> SearchTab { opened = it }
-                else -> PlayingTab()
+        },
+        immersive = true,
+        content = {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f)) {
+                    val source = opened
+                    when {
+                        source != null -> SourcePage(source)
+                        tab == MusicTab.Playlists -> LibraryTab(podcasts = false) { opened = it }
+                        tab == MusicTab.Podcasts -> LibraryTab(podcasts = true) { opened = it }
+                        tab == MusicTab.Search -> SearchTab { opened = it }
+                        else -> PlayingTab()
+                    }
+                }
+                val playing = SpotifyPlayer.now
+                if (playing != null && (tab != MusicTab.Playing || opened != null)) {
+                    MiniPlayer(
+                        state = playing,
+                        onOpen = { opened = null; tab = MusicTab.Playing },
+                        onToggle = { SpotifyPlayer.togglePlay(context) },
+                    )
+                }
             }
-        }
-        val playing = SpotifyPlayer.now
-        if (playing != null && (tab != MusicTab.Playing || opened != null)) {
-            MiniPlayer(playing, onOpen = { opened = null; tab = MusicTab.Playing }, onToggle = { SpotifyPlayer.togglePlay(context) })
-        }
-    }
+        },
+    )
 }
 
 /** Reloads the library each visit; falls back to the saved copy when offline. */
@@ -326,28 +355,40 @@ private fun LibraryTab(podcasts: Boolean, onOpen: (Source) -> Unit) {
         }
     }
     val library = MusicCache.library
-    // With a saved copy, an error just means you're offline: say so quietly and keep the list.
     val note = if (library != null && error != null) "Offline · saved list" else null
-    if (podcasts) PodcastList(library, error, note, onOpen)
-    else LibraryList(library, error, onOpen, onSignOut = { SpotifyPlayer.signOut(context) }, note = note)
+
+    MobileStackShell(
+        title = if (podcasts) "Podcasts" else "Playlists",
+        onBack = { },
+        content = {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                note?.let { item { StatusNote(it) } }
+                if (podcasts) {
+                    PodcastList(library, error, note, onOpen)
+                } else {
+                    LibraryList(library, error, onOpen, onSignOut = { SpotifyPlayer.signOut(context) }, note = note)
+                }
+            }
+        },
+    )
 }
 
 @Composable
 fun LibraryList(library: Library?, error: String?, onOpen: (Source) -> Unit, onSignOut: () -> Unit, note: String? = null) {
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         note?.let { item { StatusNote(it) } }
         item {
             SourceRow(likedSongs, onOpen)
             SourceRow(recentlyPlayed, onOpen)
         }
         if (library == null) {
-            item { Text((error ?: "Loading…").uppercase(), style = Type.label, modifier = Modifier.padding(top = 24.dp)) }
+            item { Text((error ?: "Loading…").uppercase(), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 24.dp)) }
         } else {
             sourceSection("Playlists", library.playlists, onOpen)
             sourceSection("Albums", library.albums, onOpen)
         }
         item {
-            Text("SIGN OUT OF SPOTIFY", style = Type.label.copy(color = Colors.faint),
+            Text("SIGN OUT OF SPOTIFY", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)),
                 modifier = Modifier.clickable(onClick = onSignOut).padding(top = 32.dp, bottom = 24.dp))
         }
     }
@@ -355,10 +396,10 @@ fun LibraryList(library: Library?, error: String?, onOpen: (Source) -> Unit, onS
 
 @Composable
 fun PodcastList(library: Library?, error: String?, note: String?, onOpen: (Source) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         note?.let { item { StatusNote(it) } }
         when {
-            library == null -> item { Text((error ?: "Loading…").uppercase(), style = Type.label, modifier = Modifier.padding(top = 12.dp)) }
+            library == null -> item { Text((error ?: "Loading…").uppercase(), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp)) }
             library.shows.isEmpty() -> item { Note("No podcasts yet. Find one in Search, then follow it in Spotify.") }
             else -> items(library.shows, key = { "show-${it.id}" }) { SourceRow(it, onOpen) }
         }
@@ -367,7 +408,7 @@ fun PodcastList(library: Library?, error: String?, note: String?, onOpen: (Sourc
 
 @Composable
 private fun StatusNote(text: String) =
-    Text(text.uppercase(), style = Type.label.copy(fontSize = 10.sp, color = Colors.faint), modifier = Modifier.padding(bottom = 8.dp))
+    Text(text.uppercase(), style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)), modifier = Modifier.padding(bottom = 8.dp))
 
 @Composable
 private fun SourcePage(source: Source) {
@@ -382,7 +423,6 @@ private fun SourcePage(source: Source) {
             MusicCache.tracks[source.id] = SpotifyApi(context).tracks(source)
             MusicCache.save(context)
         } catch (e: Exception) {
-            // Offline with a saved list is fine; otherwise say what went wrong.
             if (!MusicCache.tracks.containsKey(source.id)) Notice.show(e.message ?: "Couldn't load this")
         }
         loading = false
@@ -396,18 +436,23 @@ private fun SourcePage(source: Source) {
             SpotifyPlayer.play(context, playRequest(source, tracks, index, user), shuffle)
         }
     }
-    SourceView(
-        source, cover, tracks, loading, SpotifyPlayer.now?.uri,
-        onPlay = { play(it, null) },
-        onPlayAll = {
-            // Podcasts start at the newest episode you haven't finished.
-            val first = if (source.kind == SourceKind.Show) tracks?.indexOfFirst { !it.played }?.takeIf { it >= 0 } ?: 0 else 0
-            play(first, if (source.kind == SourceKind.Show) null else false)
-        },
-        onShuffle = { play(tracks?.indices?.randomOrNull() ?: 0, true) },
-        onDownload = {
-            if (openInSpotify(context, source)) Notice.show("Turn on Download in Spotify, then press home")
-            else Notice.show("Couldn't open Spotify")
+    MobileStackShell(
+        title = source.name,
+        onBack = { },
+        content = {
+            SourceView(
+                source, cover, tracks, loading, SpotifyPlayer.now?.uri,
+                onPlay = { play(it, null) },
+                onPlayAll = {
+                    val first = if (source.kind == SourceKind.Show) tracks?.indexOfFirst { !it.played }?.takeIf { it >= 0 } ?: 0 else 0
+                    play(first, if (source.kind == SourceKind.Show) null else false)
+                },
+                onShuffle = { play(tracks?.indices?.randomOrNull() ?: 0, true) },
+                onDownload = {
+                    if (openInSpotify(context, source)) Notice.show("Turn on Download in Spotify, then press home")
+                    else Notice.show("Couldn't open Spotify")
+                },
+            )
         },
     )
 }
@@ -425,33 +470,40 @@ fun SourceView(
     onDownload: () -> Unit = {},
 ) {
     val podcast = source.kind == SourceKind.Show
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (source.kind != SourceKind.Liked && source.kind != SourceKind.Recent) {
-                    Cover(cover, Modifier.size(112.dp))
-                    Spacer(Modifier.width(18.dp))
+                    Cover(cover, modifier = Modifier.size(112.dp))
+                    Spacer(modifier = Modifier.width(18.dp))
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(source.name, style = Type.title.copy(fontSize = 24.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(source.name, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 24.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
                     if (source.subtitle.isNotEmpty()) {
-                        Text(source.subtitle.uppercase(), style = Type.label.copy(fontSize = 10.sp), maxLines = 2, modifier = Modifier.padding(top = 6.dp))
+                        Text(source.subtitle.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), maxLines = 2, modifier = Modifier.padding(top = 6.dp))
                     }
                 }
             }
-            Row(Modifier.padding(top = 20.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.padding(top = 20.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 PillButton(if (podcast) "Latest" else "Play", Icons.Filled.PlayArrow, onPlayAll, filled = true)
                 if (!podcast && source.kind != SourceKind.Artist) PillButton("Shuffle", Icons.Filled.Shuffle, onShuffle, filled = false)
                 if (source.kind != SourceKind.Artist && source.kind != SourceKind.Recent) {
                     Box(
-                        Modifier.size(48.dp).clip(CircleShape).border(1.dp, Colors.text.copy(alpha = 0.4f), CircleShape).clickable(onClick = onDownload),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                            .clickable(onClick = onDownload),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Filled.Download, "Download in Spotify", tint = Colors.text, modifier = Modifier.size(20.dp)) }
+                    ) { Icon(Icons.Filled.Download, "Download in Spotify", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp)) }
                 }
             }
             when {
-                loading && tracks == null -> Text("LOADING…", style = Type.label, modifier = Modifier.padding(top = 12.dp))
+                loading && tracks == null -> Text("LOADING…", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
                 tracks == null && source.kind == SourceKind.Artist ->
                     Note("Plays this artist on Spotify, starting with their popular songs.")
                 tracks == null -> Note("Spotify only lists the songs in playlists you own or collaborate on. You can still play this one.")
@@ -464,14 +516,15 @@ fun SourceView(
 
 @Composable
 private fun Cover(art: ImageBitmap?, modifier: Modifier) {
-    Box(modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF1B1C1C)), contentAlignment = Alignment.Center) {
+    val colors = MaterialTheme.colorScheme
+    Box(modifier.clip(RoundedCornerShape(4.dp)).background(colors.surfaceVariant), contentAlignment = Alignment.Center) {
         if (art != null) Image(art, null, contentScale = ContentScale.Crop, colorFilter = grayscale, modifier = Modifier.fillMaxSize())
-        else Icon(Icons.Filled.MusicNote, null, tint = Colors.faint, modifier = Modifier.size(32.dp))
+        else Icon(Icons.Filled.MusicNote, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(32.dp))
     }
 }
 
 @Composable
-private fun SearchTab(onOpen: (Source) -> Unit) {
+fun SearchTab(onOpen: (Source) -> Unit) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf(MusicCache.query) }
     LaunchedEffect(query) {
@@ -487,24 +540,31 @@ private fun SearchTab(onOpen: (Source) -> Unit) {
             Notice.show(e.message ?: "Search failed")
         }
     }
-    Column(Modifier.fillMaxSize().imePadding()) {
-        SearchField(query, { query = it }, "Songs, artists, podcasts")
-        Spacer(Modifier.height(8.dp))
-        SearchResultsView(
-            MusicCache.results.takeIf { query.isNotBlank() }, SpotifyPlayer.now?.uri,
-            onTrack = { SpotifyPlayer.play(context, PlayRequest(null, listOf(it.uri), 0)) },
-            onOpen = onOpen,
-        )
-    }
+    MobileStackShell(
+        title = "Search",
+        onBack = { },
+        content = {
+            Column(modifier = Modifier.fillMaxSize().imePadding()) {
+                SearchField(query, { query = it }, "Songs, artists, podcasts")
+                Spacer(modifier = Modifier.height(8.dp))
+                SearchResultsView(
+                    MusicCache.results.takeIf { query.isNotBlank() }, SpotifyPlayer.now?.uri,
+                    onTrack = { SpotifyPlayer.play(context, PlayRequest(null, listOf(it.uri), 0)) },
+                    onOpen = onOpen,
+                )
+            }
+        },
+    )
 }
 
 @Composable
 fun SearchResultsView(results: SearchResults?, playingUri: String?, onTrack: (Track) -> Unit, onOpen: (Source) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize()) {
+    val colors = MaterialTheme.colorScheme
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         if (results == null) return@LazyColumn
         if (results.isEmpty) item { Note("Nothing found.") }
         if (results.tracks.isNotEmpty()) {
-            item { Header("Songs") }
+            item { Section("Songs") }
             items(results.tracks) { t -> TrackRow(t, null, t.uri == playingUri) { onTrack(t) } }
         }
         sourceSection("Artists", results.artists, onOpen)
@@ -512,7 +572,7 @@ fun SearchResultsView(results: SearchResults?, playingUri: String?, onTrack: (Tr
         sourceSection("Playlists", results.playlists, onOpen)
         sourceSection("Podcasts", results.shows, onOpen)
         if (results.episodes.isNotEmpty()) {
-            item { Header("Episodes") }
+            item { Section("Episodes") }
             items(results.episodes) { t -> TrackRow(t, null, t.uri == playingUri) { onTrack(t) } }
         }
     }
@@ -536,22 +596,27 @@ private fun PlayingTab() {
         SpotifyPlayer.link == PhoneLink.NotInstalled -> "Install the Spotify app to play on this phone"
         else -> SpotifyPlayer.linkProblem
     }
-    NowPlayingView(
-        state = state,
-        art = SpotifyPlayer.art,
-        now = clock,
-        where = where,
-        canRetry = SpotifyPlayer.link == PhoneLink.Failed,
-        actions = PlayerActions(
-            toggle = { SpotifyPlayer.togglePlay(context) },
-            next = { SpotifyPlayer.next(context) },
-            previous = { SpotifyPlayer.previous(context) },
-            seek = { SpotifyPlayer.seek(context, it) },
-            shuffle = { SpotifyPlayer.toggleShuffle(context) },
-            repeat = { SpotifyPlayer.cycleRepeat(context) },
-            retry = { SpotifyPlayer.connect(context) },
-            jump = { SpotifyPlayer.jump(context, it) },
-        ),
+    MobileBlankShell(
+        immersive = true,
+        content = {
+            NowPlayingView(
+                state = state,
+                art = SpotifyPlayer.art,
+                now = clock,
+                where = where,
+                canRetry = SpotifyPlayer.link == PhoneLink.Failed,
+                actions = PlayerActions(
+                    toggle = { SpotifyPlayer.togglePlay(context) },
+                    next = { SpotifyPlayer.next(context) },
+                    previous = { SpotifyPlayer.previous(context) },
+                    seek = { SpotifyPlayer.seek(context, it) },
+                    shuffle = { SpotifyPlayer.toggleShuffle(context) },
+                    repeat = { SpotifyPlayer.cycleRepeat(context) },
+                    retry = { SpotifyPlayer.connect(context) },
+                    jump = { SpotifyPlayer.jump(context, it) },
+                ),
+            )
+        },
     )
 }
 
@@ -570,128 +635,155 @@ private val grayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSatur
 
 @Composable
 fun NowPlayingView(state: NowPlaying?, art: ImageBitmap?, now: Long, where: String?, canRetry: Boolean, actions: PlayerActions) {
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
         if (state == null) {
-            Spacer(Modifier.weight(1f))
-            Icon(Icons.Filled.MusicNote, null, tint = Colors.faint, modifier = Modifier.size(40.dp))
-            Spacer(Modifier.height(16.dp))
-            Text("NOTHING PLAYING", style = Type.label.copy(color = Colors.secondary))
-            Spacer(Modifier.height(8.dp))
-            Text("Pick something from your library or search.", style = Type.body.copy(fontSize = 15.sp, color = Colors.muted), textAlign = TextAlign.Center)
-            Spacer(Modifier.weight(1f))
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(1f))
+            Icon(Icons.Filled.MusicNote, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(40.dp))
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
+            Text("NOTHING PLAYING", style = MaterialTheme.typography.labelLarge.copy(color = colors.onSurfaceVariant))
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
+            Text("Pick something from your library or search.", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, color = colors.onSurface.copy(alpha = 0.5f)), textAlign = TextAlign.Center)
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(1f))
             Where(where, canRetry, actions.retry)
             return@Column
         }
 
-        Spacer(Modifier.weight(0.4f))
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(0.4f))
         Box(
-            Modifier.fillMaxWidth(0.86f).aspectRatio(1f).clip(RoundedCornerShape(6.dp)).background(Color(0xFF1B1C1C)),
+            modifier = Modifier
+                .fillMaxWidth(0.86f)
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(6.dp))
+                .background(colors.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
             if (art != null) Image(art, state.album, contentScale = ContentScale.Crop, colorFilter = grayscale, modifier = Modifier.fillMaxSize())
-            else Icon(Icons.Filled.MusicNote, null, tint = Colors.faint, modifier = Modifier.size(56.dp))
+            else Icon(Icons.Filled.MusicNote, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(56.dp))
         }
-        Spacer(Modifier.height(28.dp))
-        Column(Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 state.title,
-                style = androidx.compose.ui.text.TextStyle(fontFamily = Grotesk, fontSize = 24.sp, fontWeight = FontWeight.Medium, color = Colors.text),
+                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 24.sp),
                 maxLines = 1,
                 modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2_000),
             )
-            Text(state.artist, style = Type.body.copy(fontSize = 15.sp, color = Colors.secondary.copy(alpha = 0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(state.artist, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, color = colors.onSurfaceVariant.copy(alpha = 0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.height(20.dp))
-        SeekBar(state.position(now), state.durationMs, actions.seek)
-        Spacer(Modifier.height(20.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Toggle(Icons.Filled.Shuffle, "Shuffle", state.shuffle, actions.shuffle)
-            if (state.isEpisode) Control(Icons.Filled.Replay10, "Back 10 seconds", 32.dp) { actions.jump(-10_000) }
-            else Control(Icons.Filled.SkipPrevious, "Previous", 36.dp, actions.previous)
+        Scrubber(
+            progress = if (state.durationMs > 0) (state.position(now).toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f,
+            onProgressChange = { actions.seek((it * state.durationMs).toLong()) },
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Toggle(
+                checked = state.shuffle,
+                onCheckedChange = { actions.shuffle() },
+                style = ToggleStyle.Chip,
+                label = "Shuffle",
+            )
+            if (state.isEpisode) {
+                Control(Icons.Filled.Replay10, "Back 10 seconds", 32.dp) { actions.jump(-10_000) }
+            } else {
+                Control(Icons.Filled.SkipPrevious, "Previous", 36.dp, actions.previous)
+            }
             Box(
-                Modifier.size(72.dp).clip(CircleShape).background(Colors.text).clickable(onClick = actions.toggle),
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(colors.primary)
+                    .clickable(onClick = actions.toggle),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (state.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (state.paused) "Play" else "Pause",
-                    tint = Color.Black, modifier = Modifier.size(36.dp))
+                Icon(
+                    if (state.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                    if (state.paused) "Play" else "Pause",
+                    tint = colors.onPrimary,
+                    modifier = Modifier.size(36.dp),
+                )
             }
-            if (state.isEpisode) Control(Icons.Filled.Forward30, "Ahead 30 seconds", 32.dp) { actions.jump(30_000) }
-            else Control(Icons.Filled.SkipNext, "Next", 36.dp, actions.next)
-            Toggle(if (state.repeat == Repeat.One) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Repeat", state.repeat != Repeat.Off, actions.repeat)
+            if (state.isEpisode) {
+                Control(Icons.Filled.Forward30, "Ahead 30 seconds", 32.dp) { actions.jump(30_000) }
+            } else {
+                Control(Icons.Filled.SkipNext, "Next", 36.dp, actions.next)
+            }
+            Toggle(
+                checked = state.repeat != Repeat.Off,
+                onCheckedChange = { actions.repeat() },
+                style = ToggleStyle.Chip,
+                label = if (state.repeat == Repeat.One) "Repeat One" else "Repeat",
+            )
         }
-        Spacer(Modifier.weight(0.6f))
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(0.6f))
         Where(where, canRetry, actions.retry)
     }
 }
 
 @Composable
 private fun Where(where: String?, canRetry: Boolean, retry: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        where?.let { Text(it.uppercase(), style = Type.label.copy(fontSize = 10.sp), textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false)) }
-        if (canRetry) Text("   RETRY", style = Type.label.copy(fontSize = 10.sp, color = Colors.text), modifier = Modifier.clickable(onClick = retry))
-    }
-}
-
-@Composable
-private fun SeekBar(position: Long, duration: Long, onSeek: (Long) -> Unit) {
-    var dragging by remember { mutableStateOf(false) }
-    var dragFraction by remember { mutableFloatStateOf(0f) }
-    val fraction = if (dragging) dragFraction else if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-    val shown = if (dragging) (dragFraction * duration).toLong() else position
-    Column(Modifier.fillMaxWidth()) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(28.dp)
-                .pointerInput(duration) { detectTapGestures { onSeek((it.x / size.width * duration).toLong().coerceIn(0, duration)) } }
-                .pointerInput(duration) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { dragging = true; dragFraction = (it.x / size.width).coerceIn(0f, 1f) },
-                        onDragEnd = { onSeek((dragFraction * duration).toLong()); dragging = false },
-                        onDragCancel = { dragging = false },
-                    ) { change, _ -> dragFraction = (change.position.x / size.width).coerceIn(0f, 1f) }
-                },
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(Modifier.fillMaxWidth().height(2.dp).background(Colors.faint.copy(alpha = 0.4f)))
-            Box(Modifier.fillMaxWidth(fraction).height(2.dp).background(Colors.text))
-        }
-        Row(Modifier.fillMaxWidth()) {
-            Text(formatDuration(shown), style = Type.label.copy(fontSize = 10.sp), modifier = Modifier.weight(1f))
-            Text("-" + formatDuration(duration - shown), style = Type.label.copy(fontSize = 10.sp))
-        }
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        where?.let { Text(it.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false)) }
+        if (canRetry) Text("   RETRY", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, color = colors.primary), modifier = Modifier.clickable(onClick = retry))
     }
 }
 
 @Composable
 private fun Control(icon: ImageVector, label: String, size: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
-    Box(Modifier.size(56.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, tint = Colors.text, modifier = Modifier.size(size))
-    }
-}
-
-@Composable
-private fun Toggle(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
-    Column(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center) {
-        Icon(icon, label, tint = if (on) Colors.text else Colors.faint, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.height(4.dp))
-        Box(Modifier.size(4.dp).clip(CircleShape).background(if (on) Colors.text else Color.Transparent))
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(colors.surfaceContainer)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, label, tint = colors.onSurface, modifier = Modifier.size(size))
     }
 }
 
 @Composable
 fun MiniPlayer(state: NowPlaying, onOpen: () -> Unit, onToggle: () -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Colors.faint.copy(alpha = 0.3f)))
-        Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(state.title, style = Type.row.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(state.artist.uppercase(), style = Type.label.copy(fontSize = 10.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.outlineVariant))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onOpen)
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(state.title, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(state.artist.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onToggle), contentAlignment = Alignment.Center) {
-                Icon(if (state.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (state.paused) "Play" else "Pause",
-                    tint = Colors.text, modifier = Modifier.size(28.dp))
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceContainer)
+                    .clickable(onClick = onToggle),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    if (state.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                    if (state.paused) "Play" else "Pause",
+                    tint = colors.onSurface,
+                    modifier = Modifier.size(28.dp),
+                )
             }
         }
     }
@@ -701,16 +793,21 @@ fun MiniPlayer(state: NowPlaying, onOpen: () -> Unit, onToggle: () -> Unit) {
 
 private fun LazyListScope.sourceSection(title: String, sources: List<Source>, onOpen: (Source) -> Unit) {
     if (sources.isEmpty()) return
-    item { Header(title) }
+    item { Section(title) }
     items(sources, key = { "${title}-${it.id}" }) { SourceRow(it, onOpen) }
 }
 
 @Composable
 private fun SourceRow(source: Source, onOpen: (Source) -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable { onOpen(source) }.padding(vertical = 11.dp)) {
-        Text(source.name, style = Type.row.copy(fontSize = 19.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onOpen(source) }
+            .padding(vertical = 11.dp),
+    ) {
+        Text(source.name, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (source.subtitle.isNotEmpty()) {
-            Text(source.subtitle.uppercase(), style = Type.label.copy(fontSize = 10.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(source.subtitle.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 3.dp))
         }
     }
@@ -718,51 +815,65 @@ private fun SourceRow(source: Source, onOpen: (Source) -> Unit) {
 
 @Composable
 private fun TrackRow(track: Track, number: Int?, current: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (number != null || current) {
-            Box(Modifier.width(32.dp)) {
-                if (current) Icon(Icons.Filled.PlayArrow, "Playing", tint = Colors.text, modifier = Modifier.size(14.dp))
-                else Text("$number", style = Type.label.copy(fontSize = 11.sp, color = Colors.faint))
+            Box(modifier = Modifier.width(32.dp)) {
+                if (current) Icon(Icons.Filled.PlayArrow, "Playing", tint = colors.primary, modifier = Modifier.size(14.dp))
+                else Text("$number", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, color = colors.onSurfaceVariant))
             }
         }
-        Column(Modifier.weight(1f)) {
-            Text(track.name, style = Type.row.copy(fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (track.played && !current) Colors.muted else Colors.text),
-                maxLines = if (track.isEpisode) 2 else 1, overflow = TextOverflow.Ellipsis)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                track.name,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (track.played && !current) colors.onSurfaceVariant.copy(alpha = 0.5f) else colors.onSurface,
+                ),
+                maxLines = if (track.isEpisode) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (track.isEpisode) {
-                Text((track.detail ?: track.album).uppercase(), style = Type.label.copy(fontSize = 10.sp), maxLines = 1,
+                Text((track.detail ?: track.album).uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
             } else {
-                Text(track.artists, style = Type.value.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.artists, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (track.durationMs > 0 && !track.isEpisode) Text(formatDuration(track.durationMs), style = Type.label.copy(fontSize = 10.sp, color = Colors.faint),
+        if (track.durationMs > 0 && !track.isEpisode) Text(formatDuration(track.durationMs), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, color = colors.onSurfaceVariant),
             modifier = Modifier.padding(start = 12.dp))
     }
 }
 
 @Composable
-private fun Header(text: String) =
-    Text(text.uppercase(), style = Type.label, modifier = Modifier.padding(top = 24.dp, bottom = 6.dp))
+private fun Section(text: String) =
+    Text(text.uppercase(), style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), modifier = Modifier.padding(top = 24.dp, bottom = 6.dp))
 
 @Composable
 private fun Note(text: String) =
-    Text(text, style = Type.body.copy(fontSize = 15.sp, lineHeight = 22.sp, color = Colors.muted), modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
+    Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)), modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
 
 @Composable
 private fun Fact(label: String, value: String) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text(label.uppercase(), style = Type.label.copy(fontSize = 10.sp))
-        Text(value, style = androidx.compose.ui.text.TextStyle(fontFamily = Mono, fontSize = 13.sp, color = Colors.text), modifier = Modifier.padding(top = 3.dp))
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
+        Text(value, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), modifier = Modifier.padding(top = 3.dp))
     }
 }
 
 @Composable
 private fun Code(text: String) {
+    val colors = MaterialTheme.colorScheme
     Text(
         text,
-        style = androidx.compose.ui.text.TextStyle(fontFamily = Mono, fontSize = 12.sp, lineHeight = 18.sp, color = Colors.text),
-        modifier = Modifier.padding(vertical = 16.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1B1C1C)).padding(14.dp),
+        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 18.sp),
+        modifier = Modifier.padding(vertical = 16.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(colors.surfaceVariant).padding(14.dp),
     )
 }
 

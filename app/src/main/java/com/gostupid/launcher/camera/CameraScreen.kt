@@ -76,9 +76,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.gostupid.launcher.Colors
-import com.gostupid.launcher.LocalImmersive
-import com.gostupid.launcher.Mono
+import com.gostupid.launcher.LightOSComponents.Chip
+import com.gostupid.launcher.LightOSComponents.Toggle
+import com.gostupid.launcher.LightOSComponents.ToggleStyle
+import com.gostupid.launcher.ScreenShells.MobileBlankShell
 import com.gostupid.launcher.ui.Notice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -88,13 +89,6 @@ import kotlinx.coroutines.withContext
 enum class Lens(val label: String, val zoom: Float) { Wide("24MM", 1f), Normal("50MM", 50f / 24f), Tele("85MM", 85f / 24f) }
 enum class FlashMode(val label: String, val capture: Int) { Off("OFF", ImageCapture.FLASH_MODE_OFF), Auto("AUTO", ImageCapture.FLASH_MODE_AUTO), On("ON", ImageCapture.FLASH_MODE_ON) }
 enum class ShotMode { Still, Burst, Timer }
-
-private val lowest = Color(0xFF0D0E0F)
-private val low = Color(0xFF1B1C1C)
-private val high = Color(0xFF292A2A)
-private val bright = Color(0xFF383939)
-private val tertiary = Color(0xFFC8C6C5)
-private val tertiaryDim = Color(0xFF929090)
 
 data class CameraUi(
     val lens: Lens,
@@ -115,10 +109,7 @@ data class CameraUi(
 fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val setImmersive = LocalImmersive.current
     val scope = rememberCoroutineScope()
-    DisposableEffect(Unit) { setImmersive(true); onDispose { setImmersive(false) } }
-
     var lens by remember { mutableStateOf(Lens.Wide) }
     var flash by remember { mutableStateOf(FlashMode.Off) }
     var mode by remember { mutableStateOf(ShotMode.Still) }
@@ -227,24 +218,29 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
         return
     }
 
-    CameraChrome(
-        ui = CameraUi(lens, flash, mode, mono, exposure, range, roll.size, thumb, busy, countdown, secure),
-        shutterFlash = shutterFlash.value,
-        viewfinder = {
-            AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+    MobileBlankShell(
+        immersive = true,
+        content = {
+            CameraChrome(
+                ui = CameraUi(lens, flash, mode, mono, exposure, range, roll.size, thumb, busy, countdown, secure),
+                shutterFlash = shutterFlash.value,
+                viewfinder = {
+                    AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+                },
+                onFocus = { x, y ->
+                    val point = previewView.meteringPointFactory.createPoint(x, y)
+                    camera?.cameraControl?.startFocusAndMetering(FocusMeteringAction.Builder(point).build())
+                },
+                onLens = { lens = it },
+                onFlash = { flash = FlashMode.entries[(flash.ordinal + 1) % FlashMode.entries.size] },
+                onMode = { mode = it },
+                onMono = { mono = !mono },
+                onExposure = { exposure = it.coerceIn(range) },
+                onShutter = ::onShutter,
+                onRoll = { if (!secure && roll.isNotEmpty()) viewingRoll = true },
+                onExit = onExit,
+            )
         },
-        onFocus = { x, y ->
-            val point = previewView.meteringPointFactory.createPoint(x, y)
-            camera?.cameraControl?.startFocusAndMetering(FocusMeteringAction.Builder(point).build())
-        },
-        onLens = { lens = it },
-        onFlash = { flash = FlashMode.entries[(flash.ordinal + 1) % FlashMode.entries.size] },
-        onMode = { mode = it },
-        onMono = { mono = !mono },
-        onExposure = { exposure = it.coerceIn(range) },
-        onShutter = ::onShutter,
-        onRoll = { if (!secure && roll.isNotEmpty()) viewingRoll = true },
-        onExit = onExit,
     )
 }
 
@@ -263,15 +259,23 @@ fun CameraChrome(
     onRoll: () -> Unit,
     onExit: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(Colors.background).safeDrawingPadding()) {
+    val colors = MaterialTheme.colorScheme
+    val lowest = Color(0xFF0D0E0F)
+    val low = Color(0xFF1B1C1C)
+    val high = Color(0xFF292A2A)
+    val bright = Color(0xFF383939)
+    val tertiary = Color(0xFFC8C6C5)
+    val tertiaryDim = Color(0xFF929090)
+
+    Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding()) {
         // Telemetry strip
         Row(Modifier.fillMaxWidth().background(lowest).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", style = mono(14.sp, Colors.text), modifier = Modifier.clickable(onClick = onExit).padding(end = 10.dp))
-            Box(Modifier.size(6.dp).clip(CircleShape).background(if (ui.busy) Colors.text else bright))
+            Text("←", style = mono(14.sp, colors.onSurface), modifier = Modifier.clickable(onClick = onExit).padding(end = 10.dp))
+            Box(Modifier.size(6.dp).clip(CircleShape).background(if (ui.busy) colors.onSurface else bright))
             Spacer(Modifier.width(8.dp))
             Text(if (ui.busy) "[CAM] BUSY" else "[CAM] RDY", style = mono(9.sp, tertiary))
             Text("  |  ", style = mono(9.sp, tertiaryDim))
-            Text("EXP ${"%+.1f".format(ui.exposure / 2f)}EV", style = mono(9.sp, Colors.text, FontWeight.SemiBold))
+            Text("EXP ${"%+.1f".format(ui.exposure / 2f)}EV", style = mono(9.sp, colors.onSurface, FontWeight.SemiBold))
             Spacer(Modifier.weight(1f))
             Text("4:3", style = mono(9.sp, tertiary))
             Spacer(Modifier.width(8.dp))
@@ -290,9 +294,9 @@ fun CameraChrome(
             FocusTapLayer(onFocus)
             Reticle(ui)
             ExposureLadder(ui.exposure, ui.exposureRange, onExposure, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
-            Box(Modifier.fillMaxSize().alpha(shutterFlash).background(Colors.text))
+            Box(Modifier.fillMaxSize().alpha(shutterFlash).background(colors.onSurface))
             ui.countdown?.let {
-                Text("$it", style = mono(96.sp, Colors.text, FontWeight.Bold), modifier = Modifier.align(Alignment.Center))
+                Text("$it", style = mono(96.sp, colors.onSurface, FontWeight.Bold), modifier = Modifier.align(Alignment.Center))
             }
         }
 
@@ -301,9 +305,11 @@ fun CameraChrome(
             Row(Modifier.clip(RoundedCornerShape(50)).background(lowest).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Lens.entries.forEach { l ->
                     val on = l == ui.lens
-                    Text(l.label, style = mono(11.sp, if (on) Colors.text else tertiary, if (on) FontWeight.SemiBold else FontWeight.Medium),
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) bright else Color.Transparent)
-                            .clickable { onLens(l) }.padding(horizontal = 16.dp, vertical = 5.dp))
+                    Chip(
+                        label = l.label,
+                        selected = on,
+                        onClick = { onLens(l) },
+                    )
                 }
             }
         }
@@ -316,7 +322,7 @@ fun CameraChrome(
                         Image(it.asImageBitmap(), "Last photo", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     }
                     if (!ui.secure && ui.rollCount > 0) {
-                        Text("${ui.rollCount}", style = mono(8.sp, Colors.text), modifier = Modifier.padding(2.dp).clip(RoundedCornerShape(3.dp))
+                        Text("${ui.rollCount}", style = mono(8.sp, colors.onSurface), modifier = Modifier.padding(2.dp).clip(RoundedCornerShape(3.dp))
                             .background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 3.dp))
                     }
                 }
@@ -327,7 +333,7 @@ fun CameraChrome(
                 Box(Modifier.size(92.dp).clip(CircleShape).background(lowest).padding(6.dp)) {
                     Box(Modifier.fillMaxSize().clip(CircleShape).background(bright).padding(4.dp)) {
                         Box(Modifier.fillMaxSize().clip(CircleShape).background(high).padding(6.dp)) {
-                            Box(Modifier.fillMaxSize().clip(CircleShape).background(if (ui.busy) tertiary else Colors.text).clickable(onClick = onShutter),
+                            Box(Modifier.fillMaxSize().clip(CircleShape).background(if (ui.busy) tertiary else colors.onSurface).clickable(onClick = onShutter),
                                 contentAlignment = Alignment.Center) {
                                 Box(Modifier.size(24.dp).clip(CircleShape).border(1.dp, Color.Black.copy(alpha = 0.2f), CircleShape), contentAlignment = Alignment.Center) {
                                     Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF121414)))
@@ -343,10 +349,11 @@ fun CameraChrome(
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(lowest).padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     ShotMode.entries.forEach { m ->
                         val on = m == ui.mode
-                        Text(m.name.uppercase(), style = mono(9.sp, if (on) Colors.text else tertiary, if (on) FontWeight.SemiBold else FontWeight.Normal),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(if (on) bright else Color.Transparent)
-                                .clickable { onMode(m) }.padding(vertical = 5.dp))
+                        Chip(
+                            label = m.name.uppercase(),
+                            selected = on,
+                            onClick = { onMode(m) },
+                        )
                     }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -358,8 +365,12 @@ fun CameraChrome(
         Row(Modifier.fillMaxWidth().background(lowest).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("AF-CONTINUOUS", style = mono(9.sp, tertiary))
             Spacer(Modifier.weight(1f))
-            Text(if (ui.mono) "● MONO" else "○ COLOR", style = mono(9.sp, Colors.text, FontWeight.SemiBold),
-                modifier = Modifier.clip(RoundedCornerShape(3.dp)).clickable(onClick = onMono).padding(horizontal = 6.dp, vertical = 3.dp))
+            Toggle(
+                checked = !ui.mono,
+                onCheckedChange = { onMono() },
+                style = ToggleStyle.Switch,
+                label = if (ui.mono) "MONO" else "COLOR",
+            )
         }
     }
 }
@@ -374,39 +385,39 @@ private fun Reticle(ui: CameraUi) {
     Canvas(Modifier.fillMaxSize().padding(16.dp)) {
         val len = 18.dp.toPx()
         val w = 1.5.dp.toPx()
-        val c = tertiary.copy(alpha = 0.8f)
+        val c = Color(0xFFC8C6C5).copy(alpha = 0.8f)
         listOf(Offset(0f, 0f) to Offset(1f, 1f), Offset(size.width, 0f) to Offset(-1f, 1f),
             Offset(0f, size.height) to Offset(1f, -1f), Offset(size.width, size.height) to Offset(-1f, -1f)).forEach { (o, d) ->
             drawLine(c, o, o + Offset(len * d.x, 0f), w)
             drawLine(c, o, o + Offset(0f, len * d.y), w)
         }
         val center = Offset(size.width / 2, size.height / 2)
-        drawCircle(tertiary.copy(alpha = 0.35f), 52.dp.toPx(), center, style = Stroke(1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4f, 12f))))
+        drawCircle(Color(0xFFC8C6C5).copy(alpha = 0.35f), 52.dp.toPx(), center, style = Stroke(1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4f, 12f))))
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(38.dp).rotate(45f).border(1.dp, tertiary), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(6.dp).background(Colors.text))
+        Box(Modifier.size(38.dp).rotate(45f).border(1.dp, Color(0xFFC8C6C5)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.onSurface))
         }
         Text(
             "[ + ] ${ui.lens.label} · ${"%.1f".format(ui.lens.zoom)}×",
-            style = mono(9.sp, Colors.text),
-            modifier = Modifier.padding(top = 120.dp).clip(RoundedCornerShape(3.dp)).background(lowest.copy(alpha = 0.8f)).padding(horizontal = 8.dp, vertical = 2.dp),
+            style = mono(9.sp, MaterialTheme.colorScheme.onSurface),
+            modifier = Modifier.padding(top = 120.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF0D0E0F).copy(alpha = 0.8f)).padding(horizontal = 8.dp, vertical = 2.dp),
         )
-        Text(if (ui.mono) "MONO D-96" else "COLOR", style = mono(9.sp, tertiary.copy(alpha = 0.7f)),
+        Text(if (ui.mono) "MONO D-96" else "COLOR", style = mono(9.sp, Color(0xFFC8C6C5).copy(alpha = 0.7f)),
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp))
-        Text("GOSTUPID // OPTIC.ENGINE", style = mono(8.sp, tertiaryDim.copy(alpha = 0.6f)),
+        Text("GOSTUPID // OPTIC.ENGINE", style = mono(8.sp, Color(0xFF929090).copy(alpha = 0.6f)),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp))
     }
 }
 
 @Composable
 private fun ExposureLadder(value: Int, range: IntRange, onChange: (Int) -> Unit, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(4.dp)).background(lowest.copy(alpha = 0.7f)).padding(horizontal = 4.dp, vertical = 6.dp),
+    Column(modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF0D0E0F).copy(alpha = 0.7f)).padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         listOf(2, 1, 0, -1, -2).forEach { ev ->
             val index = ev * 2
             val on = value == index
-            Text(if (ev > 0) "+$ev" else "$ev", style = mono(if (on) 10.sp else 8.sp, if (on) Colors.text else tertiary, if (on) FontWeight.Bold else FontWeight.Normal),
+            Text(if (ev > 0) "+$ev" else "$ev", style = mono(if (on) 10.sp else 8.sp, if (on) MaterialTheme.colorScheme.onSurface else Color(0xFFC8C6C5), if (on) FontWeight.Bold else FontWeight.Normal),
                 modifier = Modifier.clickable(enabled = index in range || range == 0..0) { onChange(index) }.padding(horizontal = 4.dp, vertical = 2.dp))
         }
     }
@@ -419,9 +430,9 @@ fun PhotoRoll(photos: List<Uri>, onDelete: (Uri) -> Unit, onClose: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", style = mono(16.sp, Colors.text), modifier = Modifier.clickable(onClick = onClose).padding(end = 16.dp))
-            Text("ROLL · ${pager.currentPage + 1}/${photos.size}", style = mono(10.sp, tertiary), modifier = Modifier.weight(1f))
-            Text(if (confirm) "TAP AGAIN TO DELETE" else "DELETE", style = mono(10.sp, Colors.text),
+            Text("←", style = mono(16.sp, MaterialTheme.colorScheme.onSurface), modifier = Modifier.clickable(onClick = onClose).padding(end = 16.dp))
+            Text("ROLL · ${pager.currentPage + 1}/${photos.size}", style = mono(10.sp, Color(0xFFC8C6C5)), modifier = Modifier.weight(1f))
+            Text(if (confirm) "TAP AGAIN TO DELETE" else "DELETE", style = mono(10.sp, MaterialTheme.colorScheme.onSurface),
                 modifier = Modifier.clickable {
                     if (confirm) { photos.getOrNull(pager.currentPage)?.let(onDelete); confirm = false } else confirm = true
                 }.padding(8.dp))
@@ -437,4 +448,4 @@ fun PhotoRoll(photos: List<Uri>, onDelete: (Uri) -> Unit, onClose: () -> Unit) {
 }
 
 private fun mono(size: androidx.compose.ui.unit.TextUnit, color: Color, weight: FontWeight = FontWeight.Medium) =
-    androidx.compose.ui.text.TextStyle(fontFamily = Mono, fontSize = size, color = color, fontWeight = weight, letterSpacing = androidx.compose.ui.unit.TextUnit(0.08f, androidx.compose.ui.unit.TextUnitType.Em))
+    androidx.compose.ui.text.TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = size, color = color, fontWeight = weight, letterSpacing = androidx.compose.ui.unit.TextUnit(0.08f, androidx.compose.ui.unit.TextUnitType.Em))

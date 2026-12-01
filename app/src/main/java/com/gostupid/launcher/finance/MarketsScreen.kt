@@ -36,9 +36,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.Colors
-import com.gostupid.launcher.Type
-import com.gostupid.launcher.settings.Section
+import com.gostupid.launcher.LightOSComponents.PillButton
+import com.gostupid.launcher.LightOSComponents.Toggle
+import com.gostupid.launcher.LightOSComponents.ToggleStyle
+import com.gostupid.launcher.ScreenShells.MobileBlankShell
+import com.gostupid.launcher.ScreenShells.Section
 import com.gostupid.launcher.settings.TextAction
 import kotlinx.coroutines.launch
 
@@ -64,15 +66,19 @@ fun MarketsScreen() {
     }
 
     androidx.compose.runtime.key(version) {
-        MarketsEditor(
-            watchlist = store.watchlist,
-            holdings = store.holdings,
-            quotes = store.quotes,
-            message = message,
-            onAddWatch = { s -> checked(s) { q -> store.watchlist = (store.watchlist + q.symbol).distinct() } },
-            onRemoveWatch = { s -> store.watchlist = store.watchlist - s; version++ },
-            onAddHolding = { s, shares -> checked(s) { q -> store.holdings = store.holdings.filter { it.symbol != q.symbol } + Holding(q.symbol, shares) } },
-            onRemoveHolding = { s -> store.holdings = store.holdings.filter { it.symbol != s }; version++ },
+        MobileBlankShell(
+            content = {
+                MarketsEditor(
+                    watchlist = store.watchlist,
+                    holdings = store.holdings,
+                    quotes = store.quotes,
+                    message = message,
+                    onAddWatch = { s -> checked(s) { q -> store.watchlist = (store.watchlist + q.symbol).distinct() } },
+                    onRemoveWatch = { s -> store.watchlist = store.watchlist - s; version++ },
+                    onAddHolding = { s, shares -> checked(s) { q -> store.holdings = store.holdings.filter { it.symbol != q.symbol } + Holding(q.symbol, shares) } },
+                    onRemoveHolding = { s -> store.holdings = store.holdings.filter { it.symbol != s }; version++ },
+                )
+            },
         )
     }
 }
@@ -93,12 +99,12 @@ fun MarketsEditor(
     var holdShares by remember { mutableStateOf("") }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(bottom = 24.dp)) {
-        message?.let { Text(it, style = Type.value.copy(fontSize = 12.sp), modifier = Modifier.padding(top = 4.dp)) }
+        message?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), modifier = Modifier.padding(top = 4.dp)) }
 
         portfolio(holdings, quotes)?.let { p ->
             Section("Portfolio")
-            Text(formatMoney(p.value), style = Type.title)
-            Text("${if (p.dayChange >= 0) "+" else ""}${formatMoney(p.dayChange)} (${formatPercent(p.dayChangePercent)}) today".uppercase(), style = Type.label)
+            Text(formatMoney(p.value), style = MaterialTheme.typography.headlineLarge.copy(fontSize = 24.sp))
+            Text("${if (p.dayChange >= 0) "+" else ""}${formatMoney(p.dayChange)} (${formatPercent(p.dayChangePercent)}) today".uppercase(), style = MaterialTheme.typography.labelSmall)
         }
 
         Section("Watchlist")
@@ -121,7 +127,7 @@ fun MarketsEditor(
             })
         }
         Spacer(Modifier.height(16.dp))
-        Text("Prices from Yahoo Finance, delayed up to 20 minutes. US holdings are valued in AUD.", style = Type.value.copy(fontSize = 11.sp))
+        Text("Prices from Yahoo Finance, delayed up to 20 minutes. US holdings are valued in AUD.", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp))
     }
 }
 
@@ -129,31 +135,31 @@ fun MarketsEditor(
 private fun SymbolRow(symbol: String, quote: Quote?, shares: Double?, onRemove: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(label(symbol), style = Type.row)
+            Text(label(symbol), style = MaterialTheme.typography.bodyMedium)
             Text(
                 listOfNotNull(
                     shares?.let { "${if (it % 1.0 == 0.0) it.toLong() else it} shares" },
                     quote?.let { "${formatPrice(it.price)} ${it.currency}" },
                 ).joinToString(" · ").uppercase(),
-                style = Type.label.copy(fontSize = 10.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
             )
         }
-        quote?.let { Text(formatPercent(it.changePercent), style = Type.value.copy(color = Colors.text)) }
+        quote?.let { Text(formatPercent(it.changePercent), style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface)) }
         Spacer(Modifier.width(14.dp))
-        Text("✕", style = Type.value, modifier = Modifier.clickable(onClick = onRemove).padding(6.dp))
+        Text("✕", style = MaterialTheme.typography.bodySmall, modifier = Modifier.clickable(onClick = onRemove).padding(6.dp))
     }
 }
 
 @Composable
 private fun Field(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier, type: KeyboardType = KeyboardType.Ascii) {
-    Box(modifier.clip(RoundedCornerShape(6.dp)).background(Colors.faint.copy(alpha = 0.2f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        if (value.isEmpty()) Text(hint, style = Type.value.copy(fontSize = 12.sp, color = Colors.faint), maxLines = 1)
+    Box(modifier.clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        if (value.isEmpty()) Text(hint, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, color = MaterialTheme.colorScheme.outlineVariant), maxLines = 1)
         BasicTextField(
             value = value,
             onValueChange = onChange,
             singleLine = true,
-            textStyle = Type.value.copy(color = Colors.text),
-            cursorBrush = SolidColor(Colors.text),
+            textStyle = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
             keyboardOptions = KeyboardOptions(keyboardType = type, capitalization = KeyboardCapitalization.Characters),
             modifier = Modifier.fillMaxWidth(),
         )

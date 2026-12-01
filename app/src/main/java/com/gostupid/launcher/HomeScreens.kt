@@ -1,62 +1,112 @@
 package com.gostupid.launcher
 
-import com.gostupid.launcher.ui.Notice
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.gostupid.launcher.ui.Notice
 
 @Composable
-fun HomeScreen(status: Status, open: (Screen) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(top = 36.dp)) {
-        Text(status.time, style = Type.clock)
-        Spacer(Modifier.height(12.dp))
-        Text(status.date, style = Type.date)
-        Spacer(Modifier.weight(1f))
-        ToolList(AllTools.home, Type.tool, open)
-        Spacer(Modifier.weight(1f))
-    }
-}
-
-@Composable
-fun ToolsScreen(open: (Screen) -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 32.dp)) {
-        ToolList(AllTools.all, Type.tool.copy(color = Color(0xFFD4D4D4)), open)
-    }
-}
-
-@Composable
-private fun ToolList(tools: List<Tool>, style: androidx.compose.ui.text.TextStyle, open: (Screen) -> Unit) {
-    val context = LocalContext.current
-    Column(verticalArrangement = Arrangement.spacedBy(Space.toolGap)) {
-        tools.forEach { tool ->
-            Text(
-                tool.label,
-                style = style,
+fun HomeScreen(
+    status: Status,
+    currentTab: Screen,
+    onTabSelect: (Screen) -> Unit,
+    open: (Screen) -> Unit,
+) {
+    MobileTabShell(
+        currentTab = currentTab,
+        onTabSelect = onTabSelect,
+        status = status,
+        content = {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        when (tool) {
-                            is Tool.Internal -> open(tool.screen)
-                            is Tool.External -> if (!context.launch(tool)) {
+                    .fillMaxSize()
+                    .padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                // Clock
+                Text(
+                    text = status.time,
+                    style = MaterialTheme.typography.displayLarge,
+                    textAlign = androidx.compose.ui.text.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                // Date
+                Text(
+                    text = status.date,
+                    style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                    textAlign = androidx.compose.ui.text.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                // Tools grid
+                ToolGrid(AllTools.home, open)
+
+                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            }
+        },
+    )
+}
+
+@Composable
+fun ToolsScreen(
+    currentTab: Screen,
+    onTabSelect: (Screen) -> Unit,
+    status: Status,
+    open: (Screen) -> Unit,
+) {
+    MobileTabShell(
+        currentTab = currentTab,
+        onTabSelect = onTabSelect,
+        status = status,
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 32.dp),
+            ) {
+                ToolGrid(AllTools.all, open)
+            }
+        },
+    )
+}
+
+@Composable
+private fun ToolGrid(tools: List<Tool>, open: (Screen) -> Unit) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        tools.forEach { tool ->
+            ToolCard(
+                label = tool.label,
+                icon = tool.icon,
+                onClick = {
+                    when (tool) {
+                        is Tool.Internal -> open(tool.screen)
+                        is Tool.External -> {
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            if (!context.launch(tool)) {
                                 Notice.show("${tool.label} isn't available")
                             }
                         }
                     }
-                    .padding(vertical = 4.dp)
+                },
             )
         }
     }
 }
+
+// Keep Tool data class for reference
+// See Tools.kt for actual definition

@@ -15,6 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.BatteryFull
+import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -36,39 +42,67 @@ import com.gostupid.launcher.system.Wifi
 import com.gostupid.launcher.system.mobileInfo
 
 @Composable
-fun SettingsScreen(open: (Screen) -> Unit) {
+fun SettingsScreen(
+    currentTab: Screen,
+    onTabSelect: (Screen) -> Unit,
+    status: Status,
+    open: (Screen) -> Unit,
+) {
     val context = LocalContext.current
     val (tick, refresh) = rememberRefresh()
     val wifi = remember { Wifi(context) }
     val bluetooth = remember { Bluetooth(context) }
     DisposableEffect(Unit) { onDispose { bluetooth.close() } }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 16.dp)) {
-        key(tick) {
-            SettingRow("Wi-Fi", when {
-                !wifi.enabled -> "Off"
-                else -> wifi.connectedSsid ?: "On"
-            }) { open(Screen.Wifi) }
-            SettingRow("Bluetooth", when {
-                !bluetooth.enabled -> "Off"
-                bluetooth.connectedCount() > 0 -> "${bluetooth.connectedCount()} connected"
-                else -> "On"
-            }) { open(Screen.Bluetooth) }
-            val mobile = mobileInfo(context)
-            SettingRow("Mobile network", if (mobile.simReady) "${mobile.carrier} · ${mobile.network}" else "No SIM") { open(Screen.Mobile) }
-            SettingRow("Display & Brightness", if (Brightness.auto(context)) "Auto" else "${Brightness.percent(context)}%") {
-                open(Screen.Display)
+    MobileTabShell(
+        currentTab = currentTab,
+        onTabSelect = onTabSelect,
+        status = status,
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 8.dp, bottom = 16.dp),
+            ) {
+                key(tick) {
+                    SettingsSection("Connectivity") {
+                        SettingRow("Wi-Fi", when {
+                            !wifi.enabled -> "Off"
+                            else -> wifi.connectedSsid ?: "On"
+                        }) { open(Screen.Wifi) }
+
+                        SettingRow("Bluetooth", when {
+                            !bluetooth.enabled -> "Off"
+                            bluetooth.connectedCount() > 0 -> "${bluetooth.connectedCount()} connected"
+                            else -> "On"
+                        }) { open(Screen.Bluetooth) }
+
+                        val mobile = mobileInfo(context)
+                        SettingRow("Mobile Network", if (mobile.simReady) "${mobile.carrier} · ${mobile.network}" else "No SIM") { open(Screen.Mobile) }
+                    }
+
+                    SettingsSection("Display & Sound") {
+                        SettingRow("Display & Brightness", if (Brightness.auto(context)) "Auto" else "${Brightness.percent(context)}%") {
+                            open(Screen.Display)
+                        }
+
+                        SettingRow("Sound & Haptics", Sound.mode(context).label, detail = "Tap to change") {
+                            Sound.cycle(context)
+                            refresh()
+                        }
+                    }
+
+                    SettingsSection("Data & Storage") {
+                        val markets = remember(tick) { MarketsStore(context) }
+                        SettingRow("Markets", "${markets.watchlist.size} watching · ${markets.holdings.size} held") { open(Screen.Markets) }
+                        SettingRow("Storage", storageSummary())
+                        SettingRow("Device Info", deviceSummary(context))
+                    }
+                }
             }
-            SettingRow("Sound & Haptics", Sound.mode(context).label, detail = "Tap to change") {
-                Sound.cycle(context)
-                refresh()
-            }
-            val markets = remember(tick) { MarketsStore(context) }
-            SettingRow("Markets", "${markets.watchlist.size} watching · ${markets.holdings.size} held") { open(Screen.Markets) }
-            SettingRow("Storage", storageSummary())
-            SettingRow("Device Info", deviceSummary(context))
-        }
-    }
+        },
+    )
 }
 
 private fun storageSummary(): String {
@@ -83,37 +117,77 @@ private fun deviceSummary(context: Context): String {
 }
 
 @Composable
-fun DisplayScreen() {
+fun DisplayScreen(
+    onBack: () -> Unit,
+    status: Status,
+) {
     val context = LocalContext.current
     val (tick, refresh) = rememberRefresh()
 
     if (!Brightness.canWrite(context)) {
-        Column(Modifier.fillMaxSize().padding(top = 32.dp)) {
-            Text("Brightness control needs a one-time permission. Run this from your PC:", style = Type.body)
-            Spacer(Modifier.height(20.dp))
-            Text("adb shell appops set com.gostupid.launcher WRITE_SETTINGS allow", style = Type.value.copy(color = Colors.text))
-        }
+        MobileStackShell(
+            title = "Display & Brightness",
+            batteryLevel = status.battery,
+            isCharging = status.charging,
+            onBack = onBack,
+            content = {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(top = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text("Brightness control needs a one-time permission.", style = MaterialTheme.typography.bodyLarge)
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+                    Text(
+                        "adb shell appops set com.gostupid.launcher WRITE_SETTINGS allow",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface),
+                    )
+                }
+            },
+        )
         return
     }
 
     key(tick) {
         val auto = Brightness.auto(context)
         val percent = Brightness.percent(context)
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.weight(1f))
-            Text(if (auto) "AUTO" else "$percent%", style = Type.big)
-            Spacer(Modifier.height(40.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                StepButton("−") { Brightness.setPercent(context, percent - 10); refresh() }
-                StepButton("+") { Brightness.setPercent(context, percent + 10); refresh() }
-            }
-            Spacer(Modifier.weight(1f))
-            SettingRow("Automatic brightness", if (auto) "On" else "Off") {
-                Brightness.setAuto(context, !auto)
-                refresh()
-            }
-            Spacer(Modifier.height(24.dp))
-        }
+
+        MobileStackShell(
+            title = "Display & Brightness",
+            batteryLevel = status.battery,
+            isCharging = status.charging,
+            onBack = onBack,
+            content = {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(32.dp),
+                ) {
+                    androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+
+                    Text(
+                        if (auto) "AUTO" else "$percent%",
+                        style = MaterialTheme.typography.displayMedium.copy(fontSize = 56.sp),
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        StepButton("−") { Brightness.setPercent(context, percent - 10); refresh() }
+                        StepButton("+") { Brightness.setPercent(context, percent + 10); refresh() }
+                    }
+
+                    androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+
+                    SettingRow("Automatic Brightness", if (auto) "On" else "Off") {
+                        Brightness.setAuto(context, !auto)
+                        refresh()
+                    }
+
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
+                }
+            },
+        )
     }
 }
 
@@ -121,8 +195,23 @@ fun DisplayScreen() {
 private fun StepButton(label: String, onClick: () -> Unit) {
     Text(
         label,
-        style = Type.big.copy(fontSize = 40.sp, color = Colors.secondary),
+        style = MaterialTheme.typography.displayMedium.copy(fontSize = 40.sp, color = MaterialTheme.colorScheme.onSurfaceVariant),
         textAlign = TextAlign.Center,
         modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 32.dp, vertical = 8.dp),
     )
+}
+
+@Composable
+fun SettingsSection(title: String, content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        content()
+    }
 }

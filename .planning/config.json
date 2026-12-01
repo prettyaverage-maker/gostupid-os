@@ -1,0 +1,65 @@
+{
+  "project": "lightos",
+  "planningRoot": ".planning",
+  "workflow": {
+    "discussionMode": "adaptive",
+    "planningMode": "goal-backward",
+    "executionMode": "wave-parallel",
+    "verificationMode": "goal-backward",
+    "autoCommit": true,
+    "commitConvention": "conventional"
+  },
+  "agents": {
+    "mapperCount": 4,
+    "researcherCount": 4,
+    "plannerModel": "sonnet",
+    "executorModel": "sonnet",
+    "reviewerModel": "opus",
+    "verifierModel": "sonnet"
+  },
+  "quality": {
+    "requireSpec": true,
+    "requirePlan": true,
+    "requireVerification": true,
+    "requireUAT": true,
+    "nyquistValidation": true,
+    "uiAudit": true,
+    "securityAudit": true
+  },
+  "integrations": {
+    "github": {
+      "enabled": false
+    },
+    "mcp": {
+      "playwright": false,
+      "chromeDevTools": false,
+      "context7": true
+    }
+  },
+  "modelProfile": {
+    "default": "sonnet",
+    "planning": "sonnet",
+    "execution": "sonnet",
+    "review": "opus",
+    "research": "sonnet"
+  },
+  "paths": {
+    "codebaseMap": ".planning/codebase",
+    "research": ".planning/research",
+    "phases": ".planning/phases",
+    "milestones": ".planning/milestones",
+    "state": ".planning/STATE.md"
+  },
+  "git": {
+    "branchPrefix": "phase/",
+    "protectMain": true,
+    "signCommits": false
+  },
+  "intel": {
+    "enabled": true,
+    "watchPaths": [
+      "app/src/main/java",
+      "app/src/main/res"
+    ]
+  }
+}

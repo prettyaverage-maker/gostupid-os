@@ -58,12 +58,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.Colors
-import com.gostupid.launcher.Type
-import com.gostupid.launcher.settings.Switch
-import com.gostupid.launcher.ui.InnerBack
+import com.gostupid.launcher.LightOSComponents.PillButton
+import com.gostupid.launcher.LightOSComponents.ProgressRing
+import com.gostupid.launcher.LightOSComponents.Toggle
+import com.gostupid.launcher.LightOSComponents.ToggleStyle
+import com.gostupid.launcher.ScreenShells.MobileBlankShell
+import com.gostupid.launcher.ScreenShells.MobileStackShell
+import com.gostupid.launcher.ScreenShells.ScreenTitle
+import com.gostupid.launcher.ScreenShells.InnerBack
+import com.gostupid.launcher.ScreenShells.Section
+import com.gostupid.launcher.ScreenShells.Switch
 import com.gostupid.launcher.ui.PillButton
-import com.gostupid.launcher.ui.ScreenTitle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 
@@ -78,23 +83,31 @@ fun ClockScreen() {
     var editing by remember { mutableStateOf<Alarm?>(null) }
     LaunchedEffect(Unit) { TimerState.load(context); Stopwatch.load(context) }
 
-    Column(Modifier.fillMaxSize()) {
-        if (editing == null) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                ClockTab.entries.forEach { t ->
-                    Text(t.label.uppercase(), style = Type.label.copy(fontSize = 11.sp, color = if (t == tab) Colors.text else Colors.faint),
-                        modifier = Modifier.clickable { tab = t }.padding(vertical = 8.dp))
+    MobileBlankShell(
+        content = {
+            Column(Modifier.fillMaxSize()) {
+                if (editing == null) {
+                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        ClockTab.entries.forEach { t ->
+                            Toggle(
+                                label = t.label,
+                                checked = t == tab,
+                                onCheckedChange = { tab = t },
+                                style = ToggleStyle.Chip,
+                            )
+                        }
+                    }
+                }
+                Box(Modifier.weight(1f)) {
+                    when (tab) {
+                        ClockTab.Alarm -> AlarmsTab(editing) { editing = it }
+                        ClockTab.Timer -> TimerTab()
+                        ClockTab.Stopwatch -> StopwatchTab()
+                    }
                 }
             }
-        }
-        Box(Modifier.weight(1f)) {
-            when (tab) {
-                ClockTab.Alarm -> AlarmsTab(editing) { editing = it }
-                ClockTab.Timer -> TimerTab()
-                ClockTab.Stopwatch -> StopwatchTab()
-            }
-        }
-    }
+        },
+    )
 }
 
 // ---------- Alarms ----------
@@ -110,12 +123,17 @@ private fun AlarmsTab(editing: Alarm?, onEdit: (Alarm?) -> Unit) {
 
     InnerBack(editing != null) { onEdit(null) }
     if (editing != null) {
-        ScreenTitle(if (alarms.any { it.id == editing.id }) "Edit alarm" else "New alarm")
-        AlarmEditor(
-            alarm = editing,
-            isNew = alarms.none { it.id == editing.id },
-            onSave = { store.save(it.copy(enabled = true)); onEdit(null) },
-            onDelete = { store.delete(editing); onEdit(null) },
+        MobileStackShell(
+            title = if (alarms.any { it.id == editing.id }) "Edit alarm" else "New alarm",
+            onBack = { onEdit(null) },
+            content = {
+                AlarmEditor(
+                    alarm = editing,
+                    isNew = alarms.none { it.id == editing.id },
+                    onSave = { store.save(it.copy(enabled = true)); onEdit(null) },
+                    onDelete = { store.delete(editing); onEdit(null) },
+                )
+            },
         )
     } else {
         AlarmList(
@@ -134,17 +152,23 @@ fun AlarmList(alarms: List<Alarm>, now: Long, onToggle: (Alarm) -> Unit, onOpen:
         val next = alarms.filter { it.enabled }.mapNotNull { a -> nextTrigger(a, now)?.let { a to it } }.minByOrNull { it.second }
         Text(
             next?.let { "NEXT ALARM ${describeUntil(it.second, now).uppercase()}" } ?: "NO ALARMS SET",
-            style = Type.label.copy(fontSize = 10.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
         )
         LazyColumn(Modifier.weight(1f).padding(top = 8.dp)) {
             items(alarms, key = { it.id }) { a ->
                 Row(Modifier.fillMaxWidth().clickable { onOpen(a) }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(a.time, style = Type.clock.copy(fontSize = 44.sp, lineHeight = 46.sp, color = if (a.enabled) Colors.text else Colors.faint))
+                        Text(a.time, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 44.sp, lineHeight = 46.sp, color = if (a.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant))
                         Text(listOfNotNull(a.label.ifBlank { null }?.uppercase(), describeDays(a.days)).joinToString(" · "),
-                            style = Type.label.copy(fontSize = 10.sp, color = if (a.enabled) Colors.secondary else Colors.faint))
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, color = if (a.enabled) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant))
                     }
-                    Box(Modifier.clickable { onToggle(a) }.padding(8.dp)) { Switch(a.enabled) }
+                    Box(Modifier.clickable { onToggle(a) }.padding(8.dp)) {
+                        Toggle(
+                            checked = a.enabled,
+                            onCheckedChange = { onToggle(a) },
+                            style = ToggleStyle.Switch,
+                        )
+                    }
                 }
             }
         }
@@ -163,7 +187,7 @@ fun AlarmEditor(alarm: Alarm, isNew: Boolean, onSave: (Alarm) -> Unit, onDelete:
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             NumberWheel(24, hour, { hour = it })
-            Text(":", style = Type.clock.copy(fontSize = 52.sp), modifier = Modifier.padding(horizontal = 6.dp))
+            Text(":", style = MaterialTheme.typography.headlineLarge.copy(fontSize = 52.sp), modifier = Modifier.padding(horizontal = 6.dp))
             NumberWheel(60, minute, { minute = it })
         }
         Spacer(Modifier.height(24.dp))
@@ -171,26 +195,26 @@ fun AlarmEditor(alarm: Alarm, isNew: Boolean, onSave: (Alarm) -> Unit, onDelete:
             weekOrder.forEach { d ->
                 val on = d in days
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(if (on) Colors.text else field).clickable { days = if (on) days - d else days + d },
+                    Modifier.size(40.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.onSurface else field).clickable { days = if (on) days - d else days + d },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("MTWTFSS"[weekOrder.indexOf(d)].toString(), style = Type.label.copy(fontSize = 12.sp, color = if (on) Color.Black else Colors.text, fontWeight = FontWeight.Bold))
+                    Text("MTWTFSS"[weekOrder.indexOf(d)].toString(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, color = if (on) Color.Black else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold))
                 }
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text(describeDays(days), style = Type.label.copy(fontSize = 10.sp))
+        Text(describeDays(days), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
         Spacer(Modifier.height(20.dp))
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(field).padding(14.dp)) {
-            if (label.isEmpty()) Text("Label (optional)", style = Type.body.copy(color = Colors.faint))
-            BasicTextField(label, { label = it }, singleLine = true, textStyle = Type.body, cursorBrush = SolidColor(Colors.text),
+            if (label.isEmpty()) Text("Label (optional)", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.outlineVariant))
+            BasicTextField(label, { label = it }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium, cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
         }
         Spacer(Modifier.weight(1f))
         PillButton("Save", null, { onSave(alarm.copy(hour = hour, minute = minute, days = days, label = label.trim())) }, filled = true,
             modifier = Modifier.fillMaxWidth())
         if (!isNew) {
-            Text("DELETE ALARM", style = Type.label.copy(fontSize = 11.sp), modifier = Modifier.clickable(onClick = onDelete).padding(16.dp))
+            Text("DELETE ALARM", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), modifier = Modifier.clickable(onClick = onDelete).padding(16.dp))
         } else Spacer(Modifier.height(16.dp))
     }
 }
@@ -235,19 +259,19 @@ fun TimerSetup(initialMs: Long, onStart: (Long) -> Unit) {
         androidx.compose.runtime.key(version) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 NumberWheel(24, h, { h = it }, width = 84.dp)
-                Text(":", style = Type.clock.copy(fontSize = 44.sp), modifier = Modifier.padding(horizontal = 2.dp))
+                Text(":", style = MaterialTheme.typography.headlineLarge.copy(fontSize = 44.sp), modifier = Modifier.padding(horizontal = 2.dp))
                 NumberWheel(60, m, { m = it }, width = 84.dp)
-                Text(":", style = Type.clock.copy(fontSize = 44.sp), modifier = Modifier.padding(horizontal = 2.dp))
+                Text(":", style = MaterialTheme.typography.headlineLarge.copy(fontSize = 44.sp), modifier = Modifier.padding(horizontal = 2.dp))
                 NumberWheel(60, s, { s = it }, width = 84.dp)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            listOf("HRS", "MIN", "SEC").forEach { Text(it, style = Type.label.copy(fontSize = 10.sp)) }
+            listOf("HRS", "MIN", "SEC").forEach { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)) }
         }
         Spacer(Modifier.height(24.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             presets.forEach { p ->
-                Text("$p MIN", style = Type.label.copy(fontSize = 11.sp, color = Colors.text),
+                Text("$p MIN", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface),
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(field).clickable { h = 0; m = p; s = 0; version++ }
                         .padding(horizontal = 14.dp, vertical = 9.dp))
             }
@@ -266,17 +290,17 @@ fun TimerRunning(remainingMs: Long, totalMs: Long, phase: TimerPhase, onPauseRes
                 val stroke = 4.dp.toPx()
                 val inset = stroke / 2
                 val arcSize = Size(size.width - stroke, size.height - stroke)
-                drawArc(Colors.faint.copy(alpha = 0.3f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+                drawArc(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
                 val fraction = if (totalMs > 0) remainingMs.toFloat() / totalMs else 0f
-                drawArc(Colors.text, -90f, 360f * fraction, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawArc(MaterialTheme.colorScheme.onSurface, -90f, 360f * fraction, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(formatCountdown(remainingMs), style = Type.big.copy(fontSize = if (remainingMs >= 3_600_000) 46.sp else 58.sp))
+                Text(formatCountdown(remainingMs), style = MaterialTheme.typography.displayLarge.copy(fontSize = if (remainingMs >= 3_600_000) 46.sp else 58.sp))
                 Text(when (phase) {
                     TimerPhase.Paused -> "PAUSED"
                     TimerPhase.Done -> "TIME'S UP"
                     else -> "OF ${formatCountdown(totalMs)}"
-                }, style = Type.label.copy(fontSize = 10.sp))
+                }, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
             }
         }
         Spacer(Modifier.weight(1f))
@@ -312,15 +336,15 @@ private fun StopwatchTab() {
 fun StopwatchView(elapsedMs: Long, running: Boolean, laps: List<Long>, onToggle: () -> Unit, onLapReset: () -> Unit) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(48.dp))
-        Text(formatStopwatch(elapsedMs), style = Type.big.copy(fontSize = 56.sp), textAlign = TextAlign.Center)
+        Text(formatStopwatch(elapsedMs), style = MaterialTheme.typography.displayLarge.copy(fontSize = 56.sp), textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             itemsIndexed(laps) { i, total ->
                 val previous = laps.getOrNull(i + 1) ?: 0L
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-                    Text("LAP ${laps.size - i}", style = Type.label, modifier = Modifier.weight(1f))
-                    Text(formatStopwatch(total - previous), style = Type.value.copy(color = Colors.text), modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                    Text(formatStopwatch(total), style = Type.value, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+                    Text("LAP ${laps.size - i}", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                    Text(formatStopwatch(total - previous), style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface), modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                    Text(formatStopwatch(total), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
                 }
             }
         }
@@ -359,8 +383,8 @@ fun NumberWheel(count: Int, value: Int, onValue: (Int) -> Unit, width: Dp = 110.
             items(count * LOOPS) { index ->
                 val v = index % count
                 Box(Modifier.height(itemHeight).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text("%02d".format(v), style = Type.clock.copy(fontSize = if (v == centre) 48.sp else 34.sp, lineHeight = 50.sp,
-                        color = if (v == centre) Colors.text else Colors.faint))
+                    Text("%02d".format(v), style = MaterialTheme.typography.headlineLarge.copy(fontSize = if (v == centre) 48.sp else 34.sp, lineHeight = 50.sp,
+                        color = if (v == centre) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant))
                 }
             }
         }
