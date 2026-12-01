@@ -64,6 +64,7 @@ fun ContactsBrowser(onCall: (String) -> Unit, onMessage: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     var open by remember { mutableStateOf<Contact?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var asking by remember { mutableStateOf<Contact?>(null) }
     LaunchedEffect(version) { contacts = withContext(Dispatchers.IO) { repo.all() } }
 
     InnerBack(open != null || adding) { open = null; adding = false }
@@ -98,7 +99,22 @@ fun ContactsBrowser(onCall: (String) -> Unit, onMessage: (String) -> Unit) {
         }
         else -> MobileBlankShell(
             content = {
-                ContactList(ContactsRepository.filter(contacts, query), query, { query = it }, { open = it }, { adding = true })
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+                        ContactList(ContactsRepository.filter(contacts, query), query, { query = it }, { c ->
+                            // Tapping a name asks what to do; contacts with no number go straight to their card.
+                            if (c.numbers.isEmpty()) open = c else asking = c
+                        }, { adding = true })
+                    }
+                    asking?.let { c ->
+                        val number = c.numbers.first().number
+                        com.gostupid.launcher.ui.ContactActionSheet(
+                            name = c.name, number = number,
+                            onCall = { onCall(number) }, onMessage = { onMessage(number) },
+                            onDismiss = { asking = null }, onView = { open = c },
+                        )
+                    }
+                }
             },
         )
     }
@@ -111,7 +127,7 @@ fun ContactList(contacts: List<Contact>, query: String, onQuery: (String) -> Uni
             SearchField(query, onQuery, "Search contacts", Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
             Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1B1C1C)).clickable(onClick = onAdd),
+                Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF111111)).clickable(onClick = onAdd),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Filled.Add, "New contact", tint = MaterialTheme.colorScheme.onSurface) }
         }
@@ -185,7 +201,7 @@ private fun Labelled(label: String, value: String, onChange: (String) -> Unit, t
     Column {
         Text(label.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
         Spacer(Modifier.height(6.dp))
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1B1C1C)).padding(14.dp)) {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF111111)).padding(14.dp)) {
             BasicTextField(
                 value = value,
                 onValueChange = onChange,

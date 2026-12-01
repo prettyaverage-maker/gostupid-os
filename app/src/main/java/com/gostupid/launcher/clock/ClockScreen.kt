@@ -75,7 +75,7 @@ import kotlinx.coroutines.flow.filter
 
 enum class ClockTab(val label: String) { Alarm("Alarm"), Timer("Timer"), Stopwatch("Stopwatch") }
 
-private val field = Color(0xFF1B1C1C)
+private val field = Color(0xFF111111)
 
 @Composable
 fun ClockScreen() {

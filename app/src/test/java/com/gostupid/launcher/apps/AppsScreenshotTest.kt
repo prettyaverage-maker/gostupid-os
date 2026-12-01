@@ -76,7 +76,8 @@ class AppsScreenshotTest {
                 RecentCall("+61298765432", null, CallKind.Missed, now - 3 * hour, 0),
                 RecentCall("+61412000111", "Mum", CallKind.Outgoing, now - 30 * hour, 610),
             ),
-        ) {}
+            onCall = {},
+        )
     }
 
     @Test

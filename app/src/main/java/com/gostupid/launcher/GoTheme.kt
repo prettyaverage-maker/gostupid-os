@@ -55,13 +55,13 @@ private val LightOsColorScheme = darkColorScheme(
     // Primary = White (text on dark)
     primary = Color.White,
     onPrimary = Color.Black,
-    primaryContainer = Color(0xFF292A2A), // surfaceContainer
+    primaryContainer = Color(0xFF1C1C1C), // surfaceContainer
     onPrimaryContainer = Color.White,
 
     // Secondary = Muted text
     secondary = Color(0xFFC8C6C5), // onSurfaceVariant
     onSecondary = Color.Black,
-    secondaryContainer = Color(0xFF1B1C1C), // surfaceVariant
+    secondaryContainer = Color(0xFF111111), // surfaceVariant
     onSecondaryContainer = Color.White,
 
     // Tertiary = Same as secondary for monochrome
@@ -69,13 +69,13 @@ private val LightOsColorScheme = darkColorScheme(
     onTertiary = Color.Black,
 
     // Background/Surface
-    background = Color(0xFF131313), // surface
+    background = Color(0xFF000000), // surface
     onBackground = Color.White,
-    surface = Color(0xFF131313),
+    surface = Color(0xFF000000),
     onSurface = Color.White,
-    surfaceVariant = Color(0xFF1B1C1C),
+    surfaceVariant = Color(0xFF111111),
     onSurfaceVariant = Color(0xFFC8C6C5),
-    surfaceContainer = Color(0xFF292A2A),
+    surfaceContainer = Color(0xFF1C1C1C),
     surfaceContainerHigh = Color(0xFF383939),
     surfaceTint = Color.Transparent,
 

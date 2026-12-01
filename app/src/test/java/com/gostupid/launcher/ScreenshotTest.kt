@@ -5,7 +5,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +56,15 @@ class ScreenshotTest {
             back()
             compose.onNodeWithText("Calculator").assertExists()
         }
+
+        // Gestures: swipe in from the left edge goes back; swipe up from the bottom goes home.
+        compose.onNodeWithText("Calculator").performClick()
+        compose.onRoot().performTouchInput { swipe(start = Offset(2f, height / 2f), end = Offset(width * 0.6f, height / 2f), durationMillis = 200) }
+        compose.onNodeWithText("Calculator").assertExists()
+        compose.onNodeWithText("Music").performClick()
+        compose.onRoot().performTouchInput { swipe(start = Offset(width / 2f, height - 4f), end = Offset(width / 2f, height * 0.5f), durationMillis = 200) }
+        compose.onNodeWithText("Phone").assertExists()
+        compose.onNodeWithText("TOOLS").assertExists()
 
         compose.onNodeWithText("SETTINGS").performClick()
         capture("04-settings")

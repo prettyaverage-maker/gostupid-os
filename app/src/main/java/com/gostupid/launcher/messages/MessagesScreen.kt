@@ -240,7 +240,7 @@ fun Thread(messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Call, "Call", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.clickable(onClick = onCall).padding(10.dp).size(22.dp))
-            Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(Color(0xFF1B1C1C)).padding(horizontal = 16.dp, vertical = 11.dp)) {
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(Color(0xFF111111)).padding(horizontal = 16.dp, vertical = 11.dp)) {
                 if (draft.isEmpty()) Text("Message", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, color = MaterialTheme.colorScheme.outlineVariant))
                 BasicTextField(
                     value = draft,

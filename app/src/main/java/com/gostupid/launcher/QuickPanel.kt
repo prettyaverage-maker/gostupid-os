@@ -37,6 +37,13 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
+import com.gostupid.launcher.music.NowPlaying
+import com.gostupid.launcher.music.SpotifyPlayer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -85,15 +92,22 @@ import androidx.compose.foundation.layout.Spacer
 
 data class Tile(val label: String, val detail: String, val icon: ImageVector, val on: Boolean, val tap: () -> Unit, val hold: () -> Unit)
 
-private val panelColor = Color(0xFF121414)
-private val tileOff = Color(0xFF292A2A)
+private val panelColor = Color(0xFF000000)
+private val tileOff = Color(0xFF1C1C1C)
 
 /**
  * The pull-down strip plus the quick menu. While dragging, the menu follows the finger;
  * on release it springs open or shut depending on how far and how fast it was pulled.
  */
 @Composable
-fun QuickPanelHost(stripHeight: Dp, stripEnabled: Boolean, status: Status, open: (Screen) -> Unit) {
+fun QuickPanelHost(
+    stripHeight: Dp,
+    stripEnabled: Boolean,
+    status: Status,
+    open: (Screen) -> Unit,
+    swipeAnywhere: Boolean = false,
+    content: @Composable () -> Unit = {},
+) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(0f) }
@@ -118,7 +132,14 @@ fun QuickPanelHost(stripHeight: Dp, stripEnabled: Boolean, status: Status, open:
 
     BackHandler(enabled = progress.value > 0f) { close() }
 
-    if (stripEnabled) {
+    // The screen itself, optionally pulling the menu down from a swipe anywhere (taps still reach what's underneath).
+    Box(
+        Modifier.fillMaxSize().then(
+            if (stripEnabled && swipeAnywhere) Modifier.draggable(drag, Orientation.Vertical, onDragStopped = { settle(it) }) else Modifier
+        )
+    ) { content() }
+
+    if (stripEnabled && !swipeAnywhere) {
         Box(
             Modifier.fillMaxWidth().height(stripHeight)
                 .draggable(drag, Orientation.Vertical, onDragStopped = { settle(it) })
@@ -178,9 +199,15 @@ fun QuickPanel(status: Status, onClose: () -> Unit, open: (Screen) -> Unit) {
                 { if (!MobileData.set(context, !MobileData.isOn(context))) needsOs(); refresh() }, { go(Screen.Mobile) }),
             Tile("Settings", "All settings", Icons.Filled.Settings, false, { go(Screen.Settings) }, { go(Screen.Settings) }),
         )
+        val music = SpotifyPlayer.now
         QuickPanelContent(
             status = status,
             tiles = tiles,
+            music = music,
+            onMusicToggle = { SpotifyPlayer.togglePlay(context) },
+            onMusicNext = { SpotifyPlayer.next(context) },
+            onMusicPrevious = { SpotifyPlayer.previous(context) },
+            onMusicOpen = { go(Screen.Music) },
             brightness = if (Brightness.canWrite(context)) Brightness.percent(context) / 100f else null,
             onBrightness = { Brightness.setPercent(context, (it * 100).toInt()) },
         )
@@ -188,7 +215,24 @@ fun QuickPanel(status: Status, onClose: () -> Unit, open: (Screen) -> Unit) {
 }
 
 @Composable
-fun QuickPanelContent(status: Status, tiles: List<Tile>, brightness: Float?, onBrightness: (Float) -> Unit) {
+private fun PanelIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+    }
+}
+
+@Composable
+fun QuickPanelContent(
+    status: Status,
+    tiles: List<Tile>,
+    brightness: Float?,
+    onBrightness: (Float) -> Unit,
+    music: NowPlaying? = null,
+    onMusicToggle: () -> Unit = {},
+    onMusicNext: () -> Unit = {},
+    onMusicPrevious: () -> Unit = {},
+    onMusicOpen: () -> Unit = {},
+) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -218,6 +262,21 @@ fun QuickPanelContent(status: Status, tiles: List<Tile>, brightness: Float?, onB
                         enabled = true,
                     )
                 }
+            }
+        }
+        music?.let { m ->
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+                    .clickable(onClick = onMusicOpen).padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(m.title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(m.artist.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                PanelIcon(Icons.Filled.SkipPrevious, "Previous", onMusicPrevious)
+                PanelIcon(if (m.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (m.paused) "Play" else "Pause", onMusicToggle)
+                PanelIcon(Icons.Filled.SkipNext, "Next", onMusicNext)
             }
         }
         brightness?.let { level ->

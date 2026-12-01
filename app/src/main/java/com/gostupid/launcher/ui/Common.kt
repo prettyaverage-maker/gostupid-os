@@ -26,7 +26,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Message
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
@@ -317,4 +319,52 @@ fun shortTime(millis: Long, now: Long = System.currentTimeMillis()): String {
         else -> "MMM d"
     }
     return java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(java.util.Date(millis))
+}
+
+/**
+ * Tap a contact or number anywhere and this asks what to do: call, message, or (optionally) open their card.
+ * Draws over the whole screen with a dim backdrop; tapping outside closes it.
+ */
+@Composable
+fun ContactActionSheet(
+    name: String,
+    number: String?,
+    onCall: () -> Unit,
+    onMessage: () -> Unit,
+    onDismiss: () -> Unit,
+    onView: (() -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.7f))
+            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onDismiss),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .background(Color.Black)
+                .border(1.dp, colors.outlineVariant, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(name, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (!number.isNullOrBlank() && number != name) Text(number, style = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurfaceVariant))
+            Spacer(Modifier.height(4.dp))
+            PillButton("Call", Icons.Filled.Call, { onDismiss(); onCall() }, filled = true, modifier = Modifier.fillMaxWidth())
+            PillButton("Message", Icons.Filled.Message, { onDismiss(); onMessage() }, filled = false, modifier = Modifier.fillMaxWidth())
+            onView?.let { PillButton("View contact", null, { onDismiss(); it() }, filled = false, modifier = Modifier.fillMaxWidth()) }
+            Text(
+                "CANCEL",
+                style = MaterialTheme.typography.labelMedium.copy(color = colors.onSurfaceVariant),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onDismiss).padding(vertical = 14.dp),
+            )
+        }
+    }
 }

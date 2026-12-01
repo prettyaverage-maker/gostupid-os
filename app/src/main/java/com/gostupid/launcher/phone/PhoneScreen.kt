@@ -107,7 +107,7 @@ fun PhoneScreen(startTab: PhoneTab = PhoneTab.Recents) {
                 // Tab content
                 Box(Modifier.weight(1f)) {
                     when (tab) {
-                        PhoneTab.Recents -> RecentsList(recents, call)
+                        PhoneTab.Recents -> RecentsList(recents, call, onMessage = { Router.go(Route.Conversation(it)) })
                         PhoneTab.Contacts -> ContactsBrowser(onCall = call, onMessage = { Router.go(Route.Conversation(it)) })
                         PhoneTab.Keypad -> Keypad(number, { number = it }, { call(number) })
                     }
@@ -142,8 +142,9 @@ fun DefaultAppHint(what: String, role: String) {
 }
 
 @Composable
-fun RecentsList(recents: List<RecentCall>, onCall: (String) -> Unit) {
+fun RecentsList(recents: List<RecentCall>, onCall: (String) -> Unit, onMessage: (String) -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
+    var asking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<RecentCall?>(null) }
 
     if (recents.isEmpty()) {
         Text("No recent calls", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 16.dp))
@@ -170,9 +171,16 @@ fun RecentsList(recents: List<RecentCall>, onCall: (String) -> Unit) {
                         Text(shortTime(r.date), style = MaterialTheme.typography.bodySmall)
                     }
                 },
-                onClick = { onCall(r.number) },
+                onClick = { if (r.number.isNotBlank()) asking = r },
             )
         }
+    }
+    asking?.let { r ->
+        com.gostupid.launcher.ui.ContactActionSheet(
+            name = r.name ?: r.number, number = r.number,
+            onCall = { onCall(r.number) }, onMessage = { onMessage(r.number) },
+            onDismiss = { asking = null },
+        )
     }
 }
 

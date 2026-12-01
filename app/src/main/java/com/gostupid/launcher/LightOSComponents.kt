@@ -40,6 +40,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -217,56 +220,32 @@ fun Scrubber(
     onSeekStart: () -> Unit = {},
     onSeekEnd: () -> Unit = {},
     modifier: Modifier = Modifier,
-    thumbSize: Dp = 20.dp,
-    trackHeight: Dp = 4.dp,
+    thumbSize: Dp = 14.dp,
+    trackHeight: Dp = 3.dp,
 ) {
     val colors = MaterialTheme.colorScheme
-    val (dragging, setDragging) = remember { mutableStateOf(false) }
-    val progressState = remember { mutableStateOf(progress.coerceIn(0f, 1f)) }
+    var dragging by remember { mutableStateOf(false) }
+    var dragValue by remember { mutableStateOf(0f) }
+    val shown = if (dragging) dragValue else progress.coerceIn(0f, 1f)
 
-    LaunchedEffect(progress) {
-        if (!dragging) progressState.value = progress.coerceIn(0f, 1f)
-    }
-
-    Box(
+    androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(40.dp)
             .then(modifier)
+            .pointerInput(Unit) { detectTapGestures { onProgressChange((it.x / size.width).coerceIn(0f, 1f)) } }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { dragging = true; dragValue = (it.x / size.width).coerceIn(0f, 1f); onSeekStart() },
+                    onDragEnd = { onProgressChange(dragValue); dragging = false; onSeekEnd() },
+                    onDragCancel = { dragging = false },
+                ) { change, _ -> dragValue = (change.position.x / size.width).coerceIn(0f, 1f) }
+            },
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(trackHeight)
-                .align(Alignment.Center)
-                .background(colors.outlineVariant)
-                .clip(RoundedCornerShape(trackHeight / 2))
-        )
-
-        Box(
-            modifier = Modifier
-                .width((progressState.value * 100).dp)
-                .height(trackHeight)
-                .align(Alignment.Center)
-                .background(colors.primary)
-                .clip(RoundedCornerShape(trackHeight / 2))
-        )
-
-        Box(
-            modifier = Modifier
-                .size(thumbSize)
-                .background(colors.primary)
-                .clip(CircleShape)
-                .offset(0.dp, 0.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(thumbSize * 0.5f)
-                    .align(Alignment.Center)
-                    .background(colors.onPrimary)
-                    .clip(CircleShape)
-            )
-        }
+        Box(Modifier.fillMaxWidth().height(trackHeight).clip(RoundedCornerShape(trackHeight / 2)).background(colors.outlineVariant))
+        Box(Modifier.fillMaxWidth(shown).height(trackHeight).clip(RoundedCornerShape(trackHeight / 2)).background(colors.onSurface))
+        Box(Modifier.offset(x = (maxWidth - thumbSize) * shown).size(thumbSize).clip(CircleShape).background(colors.onSurface))
     }
 }
 

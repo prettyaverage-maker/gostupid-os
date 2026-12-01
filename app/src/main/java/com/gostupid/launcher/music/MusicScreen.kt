@@ -358,7 +358,7 @@ private fun LibraryTab(podcasts: Boolean, onOpen: (Source) -> Unit) {
     val note = if (library != null && error != null) "Offline · saved list" else null
 
     MobileStackShell(
-        title = if (podcasts) "Podcasts" else "Playlists",
+        title = "Music",
         onBack = { },
         content = {
             // Both lists scroll themselves and show the offline note.
@@ -539,7 +539,7 @@ fun SearchTab(onOpen: (Source) -> Unit) {
         }
     }
     MobileStackShell(
-        title = "Search",
+        title = "Music",
         onBack = { },
         content = {
             Column(modifier = Modifier.fillMaxSize().imePadding()) {
@@ -597,6 +597,7 @@ private fun PlayingTab() {
     MobileBlankShell(
         immersive = true,
         content = {
+            Box(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
             NowPlayingView(
                 state = state,
                 art = SpotifyPlayer.art,
@@ -614,6 +615,7 @@ private fun PlayingTab() {
                     jump = { SpotifyPlayer.jump(context, it) },
                 ),
             )
+            }
         },
     )
 }
@@ -672,21 +674,22 @@ fun NowPlayingView(state: NowPlaying?, art: ImageBitmap?, now: Long, where: Stri
             )
             Text(state.artist, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, color = colors.onSurfaceVariant.copy(alpha = 0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Scrubber(
-            progress = if (state.durationMs > 0) (state.position(now).toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f,
-            onProgressChange = { actions.seek((it * state.durationMs).toLong()) },
-        )
+        Column(Modifier.fillMaxWidth()) {
+            Scrubber(
+                progress = if (state.durationMs > 0) (state.position(now).toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f,
+                onProgressChange = { actions.seek((it * state.durationMs).toLong()) },
+            )
+            Row(Modifier.fillMaxWidth()) {
+                Text(formatDuration(state.position(now)), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), modifier = Modifier.weight(1f))
+                Text("-" + formatDuration(state.durationMs - state.position(now)), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Toggle(
-                checked = state.shuffle,
-                onCheckedChange = { actions.shuffle() },
-                style = ToggleStyle.Chip,
-                label = "Shuffle",
-            )
+            ModeButton(Icons.Filled.Shuffle, "Shuffle", state.shuffle, actions.shuffle)
             if (state.isEpisode) {
                 Control(Icons.Filled.Replay10, "Back 10 seconds", 32.dp) { actions.jump(-10_000) }
             } else {
@@ -712,15 +715,25 @@ fun NowPlayingView(state: NowPlaying?, art: ImageBitmap?, now: Long, where: Stri
             } else {
                 Control(Icons.Filled.SkipNext, "Next", 36.dp, actions.next)
             }
-            Toggle(
-                checked = state.repeat != Repeat.Off,
-                onCheckedChange = { actions.repeat() },
-                style = ToggleStyle.Chip,
-                label = if (state.repeat == Repeat.One) "Repeat One" else "Repeat",
-            )
+            ModeButton(if (state.repeat == Repeat.One) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Repeat", state.repeat != Repeat.Off, actions.repeat)
         }
         androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(0.6f))
         Where(where, canRetry, actions.retry)
+    }
+}
+
+/** Shuffle and repeat: a small icon with a dot underneath while on. */
+@Composable
+private fun ModeButton(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, label, tint = if (on) colors.onSurface else colors.onSurface.copy(alpha = 0.4f), modifier = Modifier.size(22.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
+        Box(Modifier.size(4.dp).clip(CircleShape).background(if (on) colors.onSurface else Color.Transparent))
     }
 }
 

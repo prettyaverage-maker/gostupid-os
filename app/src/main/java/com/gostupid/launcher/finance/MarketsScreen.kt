@@ -69,6 +69,7 @@ fun MarketsScreen() {
     androidx.compose.runtime.key(version) {
         MobileBlankShell(
             content = {
+                Box(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
                 MarketsEditor(
                     watchlist = store.watchlist,
                     holdings = store.holdings,
@@ -79,6 +80,7 @@ fun MarketsScreen() {
                     onAddHolding = { s, shares -> checked(s) { q -> store.holdings = store.holdings.filter { it.symbol != q.symbol } + Holding(q.symbol, shares) } },
                     onRemoveHolding = { s -> store.holdings = store.holdings.filter { it.symbol != s }; version++ },
                 )
+                }
             },
         )
     }

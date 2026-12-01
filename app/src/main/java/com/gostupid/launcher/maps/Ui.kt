@@ -47,8 +47,8 @@ import com.gostupid.launcher.Status
 
 /** Palette from the mockups, without their orange accent: the map stays black and white. */
 object Ink {
-    val surface = Color(0xFF121414)
-    val raised = Color(0xFF292A2A)
+    val surface = Color(0xFF000000)
+    val raised = Color(0xFF1C1C1C)
     val text = Color(0xFFE3E2E2)
     val secondary = Color(0xFFC8C6C5)
     val muted = Color(0xFF8A8A8A)

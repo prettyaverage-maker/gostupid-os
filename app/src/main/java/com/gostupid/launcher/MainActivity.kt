@@ -58,6 +58,8 @@ import com.gostupid.launcher.ui.NoticeHost
 import com.gostupid.launcher.ui.Route
 import com.gostupid.launcher.ui.Router
 import com.gostupid.launcher.ui.ScreenChrome
+import com.gostupid.launcher.ui.AppSwitcher
+import com.gostupid.launcher.ui.edgeGestures
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,9 +118,14 @@ private fun App(onUnlock: () -> Unit) {
     val context = LocalContext.current
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     var tab by rememberSaveable { mutableStateOf(Screen.Home) }
+    // Open apps for the apps card, most recent first.
+    val recents = remember { androidx.compose.runtime.mutableStateListOf<Screen>() }
+    var showApps by remember { mutableStateOf(false) }
     val open: (Screen) -> Unit = {
         if (it.isTab) tab = it
+        else { recents.remove(it); recents.add(0, it); while (recents.size > 6) recents.removeAt(recents.lastIndex) }
         screen = it
+        showApps = false
     }
     val status = rememberStatus()
     var immersive by remember { mutableStateOf(false) }
@@ -133,85 +140,108 @@ private fun App(onUnlock: () -> Unit) {
         }
     }
 
-    BackHandler {
+    val goBack: () -> Unit = {
         when {
             LockState.locked -> Unit
-            !screen.isTab -> screen = tab
+            showApps -> showApps = false
+            !screen.isTab -> chrome.back?.invoke() ?: run { screen = tab }
             screen != Screen.Home -> open(Screen.Home)
         }
     }
+    BackHandler { goBack() }
 
     CompositionLocalProvider(LocalImmersive provides { immersive = it }, LocalChrome provides chrome) {
-        Box(Modifier.fillMaxSize()) {
-            when (screen) {
-                // Tab screens use MobileTabShell
-                Screen.Home -> HomeScreen(
-                    status = status,
-                    currentTab = screen,
-                    onTabSelect = open,
-                    open = open,
+        Box(
+            Modifier
+                .fillMaxSize()
+                .edgeGestures(
+                    enabled = !LockState.locked,
+                    onBack = goBack,
+                    onHome = { showApps = false; open(Screen.Home) },
+                    onApps = { showApps = true },
                 )
-                Screen.Tools -> ToolsScreen(
-                    currentTab = screen,
-                    onTabSelect = open,
-                    status = status,
-                    open = open,
-                )
-                Screen.Notes -> NotesScreen(
-                    currentTab = screen,
-                    onTabSelect = open,
-                    status = status,
-                )
-                Screen.Settings -> SettingsScreen(
-                    currentTab = screen,
-                    onTabSelect = open,
-                    status = status,
-                    open = open,
-                )
-
-                // Stack screens use MobileStackShell
-                Screen.Display -> DisplayScreen(
-                    onBack = { screen = tab },
-                    status = status,
-                )
-                Screen.Wifi -> WifiScreen(onBack = { screen = tab })
-                Screen.Bluetooth -> BluetoothScreen(onBack = { screen = tab })
-                Screen.Mobile -> MobileScreen(onBack = { screen = tab })
-
-                // Full-screen, with their own exits
-                Screen.Maps -> MapsScreen(
-                    onExit = { screen = tab },
-                )
-                Screen.Camera -> CameraScreen(secure = false, onExit = { screen = tab })
-
-                // App screens share one back-and-title bar
-                else -> AppScreen(
-                    title = chrome.title ?: screen.title,
-                    battery = status.battery.filter { it.isDigit() }.toIntOrNull() ?: 0,
-                    onBack = { chrome.back?.invoke() ?: run { screen = tab } },
-                ) {
-                    when (screen) {
-                        Screen.Calculator -> CalculatorScreen()
-                        Screen.Markets -> MarketsScreen()
-                        Screen.Phone -> PhoneScreen()
-                        Screen.Contacts -> ContactsBrowser(
-                            onCall = { placeCall(context, it) },
-                            onMessage = { Router.go(Route.Conversation(it)) },
-                        )
-                        Screen.Messages -> MessagesScreen()
-                        Screen.Clock -> ClockScreen()
-                        Screen.Music -> MusicScreen()
-                        else -> Unit
-                    }
-                }
-            }
-
+        ) {
             QuickPanelHost(
                 stripHeight = if (screen == Screen.Home) 200.dp else 56.dp,
                 stripEnabled = !immersive && screen.isTab && !LockState.locked,
                 status = status,
                 open = open,
+                swipeAnywhere = screen == Screen.Home,
+                content = {
+                when (screen) {
+                    // Tab screens use MobileTabShell
+                    Screen.Home -> HomeScreen(
+                        status = status,
+                        currentTab = screen,
+                        onTabSelect = open,
+                        open = open,
+                    )
+                    Screen.Tools -> ToolsScreen(
+                        currentTab = screen,
+                        onTabSelect = open,
+                        status = status,
+                        open = open,
+                    )
+                    Screen.Notes -> NotesScreen(
+                        currentTab = screen,
+                        onTabSelect = open,
+                        status = status,
+                    )
+                    Screen.Settings -> SettingsScreen(
+                        currentTab = screen,
+                        onTabSelect = open,
+                        status = status,
+                        open = open,
+                    )
+
+                    // Stack screens use MobileStackShell
+                    Screen.Display -> DisplayScreen(
+                        onBack = { screen = tab },
+                        status = status,
+                    )
+                    Screen.Wifi -> WifiScreen(onBack = { screen = tab })
+                    Screen.Bluetooth -> BluetoothScreen(onBack = { screen = tab })
+                    Screen.Mobile -> MobileScreen(onBack = { screen = tab })
+
+                    // Full-screen, with their own exits
+                    Screen.Maps -> MapsScreen(
+                        onExit = { screen = tab },
+                    )
+                    Screen.Camera -> CameraScreen(secure = false, onExit = { screen = tab })
+
+                    // App screens share one back-and-title bar
+                    else -> AppScreen(
+                        title = chrome.title ?: screen.title,
+                        battery = status.battery.filter { it.isDigit() }.toIntOrNull() ?: 0,
+                        onBack = { chrome.back?.invoke() ?: run { screen = tab } },
+                    ) {
+                        when (screen) {
+                            Screen.Calculator -> CalculatorScreen()
+                            Screen.Markets -> MarketsScreen()
+                            Screen.Phone -> PhoneScreen()
+                            Screen.Contacts -> ContactsBrowser(
+                                onCall = { placeCall(context, it) },
+                                onMessage = { Router.go(Route.Conversation(it)) },
+                            )
+                            Screen.Messages -> MessagesScreen()
+                            Screen.Clock -> ClockScreen()
+                            Screen.Music -> MusicScreen()
+                            else -> Unit
+                        }
+                    }
+                }
+                },
             )
+
+
+            if (showApps && !LockState.locked) {
+                AppSwitcher(
+                    apps = recents.map { it.title },
+                    onOpen = { open(recents[it]) },
+                    onClose = { recents.removeAt(it) },
+                    onDismiss = { showApps = false },
+                )
+            }
 
             if (LockState.locked) {
                 if (LockState.camera) CameraScreen(secure = true, onExit = { LockState.camera = false })

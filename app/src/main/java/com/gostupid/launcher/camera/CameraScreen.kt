@@ -262,8 +262,8 @@ fun CameraChrome(
 ) {
     val colors = MaterialTheme.colorScheme
     val lowest = Color(0xFF0D0E0F)
-    val low = Color(0xFF1B1C1C)
-    val high = Color(0xFF292A2A)
+    val low = Color(0xFF000000)
+    val high = Color(0xFF1C1C1C)
     val bright = Color(0xFF383939)
     val tertiary = Color(0xFFC8C6C5)
     val tertiaryDim = Color(0xFF929090)
@@ -337,7 +337,7 @@ fun CameraChrome(
                             Box(Modifier.fillMaxSize().clip(CircleShape).background(if (ui.busy) tertiary else colors.onSurface).clickable(onClick = onShutter),
                                 contentAlignment = Alignment.Center) {
                                 Box(Modifier.size(24.dp).clip(CircleShape).border(1.dp, Color.Black.copy(alpha = 0.2f), CircleShape), contentAlignment = Alignment.Center) {
-                                    Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF121414)))
+                                    Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF000000)))
                                 }
                             }
                         }
