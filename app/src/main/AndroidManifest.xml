@@ -138,7 +138,7 @@
             android:theme="@style/Theme.GoStupid" />
 
         <service
-            android:name=".phone.GoInCallService"
+            android:name="com.android.incallui.InCallServiceImpl"
             android:exported="true"
             android:permission="android.permission.BIND_INCALL_SERVICE">
             <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true" />

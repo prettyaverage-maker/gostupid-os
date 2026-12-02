@@ -62,7 +62,7 @@ object CallManager {
 
 fun Call.number(): String = details.handle?.schemeSpecificPart.orEmpty()
 
-class GoInCallService : InCallService() {
+open class GoInCallService : InCallService() {
     private val callback = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) {
             CallManager.version++
