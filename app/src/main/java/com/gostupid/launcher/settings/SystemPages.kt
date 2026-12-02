@@ -28,14 +28,14 @@ object SystemPages {
         SystemPage("Notifications", "Which apps can notify you", "android.settings.ALL_APPS_NOTIFICATION_SETTINGS"),
     )
     val device = listOf(
-        SystemPage("Battery", "Usage and battery saver", "android.settings.BATTERY_SAVER_SETTINGS"),
+        SystemPage("Battery", "Usage and battery saver", "android.intent.action.POWER_USAGE_SUMMARY"),
         SystemPage("Storage", "Space and files", "android.settings.INTERNAL_STORAGE_SETTINGS"),
         SystemPage("Apps", "Installed apps and permissions", "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS"),
         SystemPage("Location", "Which apps can see where you are", "android.settings.LOCATION_SOURCE_SETTINGS"),
     )
     val security = listOf(
         SystemPage("Screen lock & PIN", "How the phone unlocks", "android.settings.SECURITY_SETTINGS"),
-        SystemPage("Fingerprint", "Add or remove fingerprints", "android.settings.BIOMETRIC_ENROLL"),
+        SystemPage("Fingerprint", "Add or remove fingerprints", "android.settings.FINGERPRINT_SETTINGS"),
         SystemPage("Privacy", "Permissions and what's shared", "android.settings.PRIVACY_SETTINGS"),
     )
     val system = listOf(
