@@ -198,6 +198,10 @@ It stays a built-in system app with its system rights, because it's signed with 
 
 The no-wipe update only works if the new build uses the same keys and the same or a newer LineageOS version. Without the keys file, the phone needs a full wipe.
 
+## Setting a PIN (factory reset protection)
+
+The Nothing firmware leaves a factory-reset-protection (FRP) record on the phone. On a self-signed build that record blocks you from setting a screen-lock PIN, with "Cannot change credential while factory reset protection is active", and without a PIN you can't enrol a fingerprint either. The build turns FRP enforcement off by emptying `ro.frp.pst`, which is normal for a personal ROM, so after flashing a build from this kit you can set a PIN and fingerprint normally. This only affects your own phone; there is no Google account tied to it.
+
 ## If the build fails
 
 Copy the last 50 lines from the server window and send them over. Common fixes:

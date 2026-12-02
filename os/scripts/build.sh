@@ -97,6 +97,16 @@ mkdir -p vendor/extra
 rsync -a --delete --exclude GoStupid.apk "$OS_DIR/vendor_extra/" vendor/extra/
 cp "$APK" vendor/extra/GoStupid.apk
 
+# Don't enforce Factory Reset Protection. On the stock phone FRP guards against a thief resetting
+# it and reusing it with the old Google account; on your own self-signed phone it only blocks you
+# from setting a PIN (leftover FRP data from the Nothing firmware). Emptying ro.frp.pst switches
+# the enforcement off, which is standard for a personal ROM.
+FRP_PROP="device/nothing/Spacewar/properties/vendor.prop"
+if [ -f "$FRP_PROP" ]; then
+    sed -i 's#^ro.frp.pst=.*#ro.frp.pst=#' "$FRP_PROP"
+    echo "FRP enforcement disabled (ro.frp.pst emptied)."
+fi
+
 step "5/5 Building GoStupidOS (a few hours the first time)"
 export TARGET_BOOTANIMATION=vendor/extra/bootanimation/bootanimation.zip
 set +eu
