@@ -43,7 +43,13 @@ import kotlin.math.abs
  *  - swipe up from the bottom edge and hold: [onApps]
  * Only gestures that start in an edge strip are claimed; everything else reaches the screen untouched.
  */
-fun Modifier.edgeGestures(enabled: Boolean, onBack: () -> Unit, onHome: () -> Unit, onApps: () -> Unit): Modifier =
+fun Modifier.edgeGestures(
+    enabled: Boolean,
+    onBack: () -> Unit,
+    onHome: () -> Unit,
+    onApps: () -> Unit,
+    haptic: (Boolean) -> Unit = {},
+): Modifier =
     if (!enabled) this else pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -61,6 +67,8 @@ fun Modifier.edgeGestures(enabled: Boolean, onBack: () -> Unit, onHome: () -> Un
             var lastX = down.position.x
             var lastY = down.position.y
             var released = down.uptimeMillis
+            val trigger = 80.dp.toPx()
+            var buzzed = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -73,13 +81,15 @@ fun Modifier.edgeGestures(enabled: Boolean, onBack: () -> Unit, onHome: () -> Un
                     lastY = change.position.y
                 }
                 if (change.pressed && (abs(dx) > 16.dp.toPx() || abs(dy) > 16.dp.toPx())) change.consume()
+                // A light tick the moment the swipe passes the point where it will act, so you feel it land.
+                val past = (fromBottom && -dy > trigger && abs(dy) > abs(dx)) || (side != 0 && dx * side > trigger && abs(dx) > abs(dy))
+                if (past && !buzzed) { buzzed = true; haptic(false) }
                 if (!change.pressed) break
             }
-            val trigger = 80.dp.toPx()
             when {
                 fromBottom && -dy > trigger && abs(dy) > abs(dx) ->
-                    // Held still at the top of the swipe for a moment: the apps card. Otherwise straight home.
-                    if (released - lastMoved > 280) onApps() else onHome()
+                    // Held still at the top of the swipe for a moment: the apps card (with a firmer buzz). Otherwise straight home.
+                    if (released - lastMoved > 280) { haptic(true); onApps() } else onHome()
                 side != 0 && dx * side > trigger && abs(dx) > abs(dy) -> onBack()
             }
         }

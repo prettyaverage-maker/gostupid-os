@@ -151,6 +151,14 @@ private fun App(onUnlock: () -> Unit) {
     }
     BackHandler { goBack() }
 
+    val view = androidx.compose.ui.platform.LocalView.current
+    // A soft tick when a gesture lands, a firmer one for the apps card.
+    val gestureHaptic: (Boolean) -> Unit = { firm ->
+        view.performHapticFeedback(
+            if (firm) android.view.HapticFeedbackConstants.LONG_PRESS else android.view.HapticFeedbackConstants.CLOCK_TICK
+        )
+    }
+
     CompositionLocalProvider(LocalImmersive provides { immersive = it }, LocalChrome provides chrome) {
         Box(
             Modifier
@@ -160,6 +168,7 @@ private fun App(onUnlock: () -> Unit) {
                     onBack = goBack,
                     onHome = { showApps = false; open(Screen.Home) },
                     onApps = { showApps = true },
+                    haptic = gestureHaptic,
                 )
         ) {
             QuickPanelHost(
