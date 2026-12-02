@@ -47,6 +47,12 @@ import androidx.compose.material.icons.filled.FlashAuto
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Sync
@@ -108,6 +114,9 @@ data class CameraUi(
     val countdown: Int?,
     val secure: Boolean,
     val battery: String = "",
+    val zoom: Float = 1f,
+    /** Zoom presets the phone can do, e.g. 0.6 (ultra-wide), 1, 2, 5. */
+    val zoomStops: List<Float> = listOf(1f, 2f),
 )
 
 /** Full-screen camera. In [secure] mode (opened from the lock screen) the roll stays hidden. */
@@ -116,7 +125,10 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
-    var lens by remember { mutableStateOf(Lens.Wide) }
+    val lens = Lens.Wide
+    var zoom by remember { mutableStateOf(1f) }
+    var zoomMin by remember { mutableStateOf(1f) }
+    var zoomMax by remember { mutableStateOf(1f) }
     var flash by remember { mutableStateOf(FlashMode.Off) }
     var mode by remember { mutableStateOf(ShotMode.Still) }
     var mono by remember { mutableStateOf(true) }
@@ -158,6 +170,7 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
                 provider.unbindAll()
                 camera = provider.bindToLifecycle(lifecycleOwner, if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA, preview, capture).also {
                     range = it.cameraInfo.exposureState.exposureCompensationRange.let { r -> r.lower..r.upper }
+                    it.cameraInfo.zoomState.value?.let { z -> zoomMin = z.minZoomRatio; zoomMax = z.maxZoomRatio }
                 }
             }.onFailure { Notice.show("Couldn't open the camera") }
         }, ContextCompat.getMainExecutor(context))
@@ -166,11 +179,13 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
     LaunchedEffect(mono) {
         previewView.setRenderEffect(if (mono) RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })) else null)
     }
-    LaunchedEffect(camera, lens) {
-        camera?.let { c ->
-            val max = c.cameraInfo.zoomState.value?.maxZoomRatio ?: 1f
-            c.cameraControl.setZoomRatio(lens.zoom.coerceAtMost(max))
-        }
+    LaunchedEffect(camera, zoom) { camera?.cameraControl?.setZoomRatio(zoom.coerceIn(zoomMin, zoomMax)) }
+    // Presets like a modern phone: ultra-wide (when the phone exposes it), 1x, 2x, 5x.
+    val zoomStops = buildList {
+        if (zoomMin < 0.95f) add(zoomMin)
+        add(1f)
+        if (zoomMax >= 2f) add(2f)
+        if (zoomMax >= 5f) add(5f)
     }
     LaunchedEffect(camera, exposure) { camera?.cameraControl?.setExposureCompensationIndex(exposure) }
     LaunchedEffect(flash) { capture.flashMode = flash.capture }
@@ -230,7 +245,7 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
         immersive = true,
         content = {
             CameraChrome(
-                ui = CameraUi(lens, flash, mode, mono, exposure, range, roll.size, thumb, busy, countdown, secure, battery),
+                ui = CameraUi(lens, flash, mode, mono, exposure, range, roll.size, thumb, busy, countdown, secure, battery, zoom, zoomStops),
                 shutterFlash = shutterFlash.value,
                 viewfinder = {
                     AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
@@ -244,7 +259,9 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
                 onShutter = ::onShutter,
                 onRoll = { if (!secure && roll.isNotEmpty()) viewingRoll = true },
                 onExit = onExit,
-                onFlip = { front = !front; lens = Lens.Wide },
+                onFlip = { front = !front; zoom = 1f },
+                onZoom = { zoom = it.coerceIn(zoomMin, zoomMax) },
+                onPinch = { scale -> zoom = (zoom * scale).coerceIn(zoomMin, zoomMax) },
             )
         },
     )
@@ -262,6 +279,8 @@ fun CameraChrome(
     onRoll: () -> Unit,
     onExit: () -> Unit,
     onFlip: () -> Unit = {},
+    onZoom: (Float) -> Unit = {},
+    onPinch: (Float) -> Unit = {},
 ) {
     val white = Color.White
     val glass = Color.Black.copy(alpha = 0.4f)
@@ -270,7 +289,7 @@ fun CameraChrome(
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         // Edge-to-edge viewfinder, tap to focus
         viewfinder()
-        FocusTapLayer(onFocus)
+        FocusTapLayer(onFocus, onPinch)
 
         // Framing corners and a faint focus ring
         Canvas(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 112.dp, bottom = 168.dp)) {
@@ -292,20 +311,17 @@ fun CameraChrome(
             Text("$it", style = mono(96.sp, white, FontWeight.Bold), modifier = Modifier.align(Alignment.Center))
         }
 
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            // Top: close, flash and mode, battery
+        Column(Modifier.fillMaxSize()) {
+            // Top: flash and mode in the middle, battery on the right. Swipe from the edge to leave.
             Row(
                 Modifier
                     .fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.8f), Color.Black.copy(alpha = 0.4f), Color.Transparent)))
-                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
+                    .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(glass).border(1.dp, hairline, CircleShape).clickable(onClick = onExit),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.Close, "Close camera", tint = white, modifier = Modifier.size(20.dp)) }
+                Spacer(Modifier.width(48.dp))
 
                 Row(
                     Modifier.clip(CircleShape).background(glass).border(1.dp, hairline, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
@@ -335,12 +351,16 @@ fun CameraChrome(
 
             Spacer(Modifier.weight(1f))
 
+            // Zoom presets, like a modern phone: 0.5x (ultra-wide), 1x, 2x, 5x. Pinch for anything between.
+            ZoomStops(ui.zoom, ui.zoomStops, onZoom, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp))
+
             // Bottom: roll, shutter, flip
             Row(
                 Modifier
                     .fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.9f))))
-                    .padding(start = 32.dp, end = 32.dp, top = 56.dp, bottom = 32.dp),
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 28.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -371,8 +391,55 @@ fun CameraChrome(
 }
 
 @Composable
-private fun FocusTapLayer(onFocus: (Float, Float) -> Unit) {
-    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onFocus(it.x, it.y) } })
+private fun FocusTapLayer(onFocus: (Float, Float) -> Unit, onPinch: (Float) -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures { onFocus(it.x, it.y) } }
+            .pointerInput(Unit) { detectTransformGestures { _, _, zoom, _ -> if (zoom != 1f) onPinch(zoom) } }
+    )
+}
+
+/** The zoom pill: the current preset is a white circle showing e.g. "1×"; tap another to jump to it. */
+@Composable
+private fun ZoomStops(zoom: Float, stops: List<Float>, onZoom: (Float) -> Unit, modifier: Modifier = Modifier) {
+    if (stops.size < 2) return
+    val white = Color.White
+    // The preset you're on, or nearest to while pinching.
+    val current = stops.minByOrNull { kotlin.math.abs(it - zoom) } ?: 1f
+    Row(
+        modifier
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.45f))
+            .border(1.dp, white.copy(alpha = 0.12f), CircleShape)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        stops.forEach { stop ->
+            val on = stop == current
+            Box(
+                Modifier
+                    .size(if (on) 40.dp else 34.dp)
+                    .clip(CircleShape)
+                    .background(if (on) white else Color.Transparent)
+                    .clickable { onZoom(stop) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (on) zoomLabel(zoom) + "×" else zoomLabel(stop),
+                    style = mono(if (on) 11.sp else 10.sp, if (on) Color.Black else white.copy(alpha = 0.85f), FontWeight.SemiBold),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** 0.6, 1, 1.4, 2, 5 — one decimal only when it isn't a whole number. */
+internal fun zoomLabel(z: Float): String {
+    val r = kotlin.math.round(z * 10f) / 10f
+    return if (r % 1f == 0f) r.toInt().toString() else "%.1f".format(r)
 }
 
 @Composable

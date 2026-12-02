@@ -129,10 +129,19 @@ class AppsScreenshotTest {
     }
 
     @Test
+    fun zoomLabels() {
+        org.junit.Assert.assertEquals("0.6", com.gostupid.launcher.camera.zoomLabel(0.6f))
+        org.junit.Assert.assertEquals("1", com.gostupid.launcher.camera.zoomLabel(1f))
+        org.junit.Assert.assertEquals("1.4", com.gostupid.launcher.camera.zoomLabel(1.43f))
+        org.junit.Assert.assertEquals("5", com.gostupid.launcher.camera.zoomLabel(5f))
+    }
+
+    @Test
     fun camera() = render("38-camera", padded = false) {
         CameraChrome(
             ui = CameraUi(Lens.Normal, FlashMode.Off, ShotMode.Still, mono = true, exposure = 0, exposureRange = -4..4,
-                rollCount = 12, rollThumb = null, busy = false, countdown = null, secure = false, battery = "84%"),
+                rollCount = 12, rollThumb = null, busy = false, countdown = null, secure = false, battery = "84%",
+                zoom = 1f, zoomStops = listOf(0.6f, 1f, 2f, 5f)),
             shutterFlash = 0f,
             viewfinder = {
                 val bitmap = javaClass.classLoader!!.getResourceAsStream("maps/bg-explore.png").use(BitmapFactory::decodeStream)
