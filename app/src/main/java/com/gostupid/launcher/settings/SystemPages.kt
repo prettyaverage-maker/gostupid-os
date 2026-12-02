@@ -1,6 +1,9 @@
 package com.gostupid.launcher.settings
 
+import android.app.Activity
+import android.app.ActivityManager
 import android.content.ActivityNotFoundException
+import android.content.ContextWrapper
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -46,6 +49,12 @@ object SystemPages {
 
     fun open(context: Context, page: SystemPage) {
         val intent = if (page.component != null) Intent().setComponent(page.component) else Intent(page.action)
+        // Android's own flows (screen lock, fingerprint setup) hop between several system screens that the
+        // kiosk pin blocks, so lift the pin while they're open. GoStupid pins again as soon as you're back.
+        context.findActivity()?.let { activity ->
+            val am = activity.getSystemService(ActivityManager::class.java)
+            if (am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE) runCatching { activity.stopLockTask() }
+        }
         try {
             context.startActivity(intent)
         } catch (e: ActivityNotFoundException) {
@@ -54,4 +63,10 @@ object SystemPages {
             Notice.show("${page.label} is blocked by the lockdown")
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
