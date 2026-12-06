@@ -496,77 +496,6 @@ fun ProgressRing(
 }
 
 // ============================================================================
-// BOTTOM NAV — 4 tabs (Home, Tools, Notes, Settings)
-// ============================================================================
-
-data class BottomNavItem(
-    val label: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
-    val screen: com.gostupid.launcher.Screen,
-)
-
-@Composable
-fun BottomNav(
-    items: List<BottomNavItem>,
-    selectedIndex: Int,
-    onItemClick: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    val ctx = LocalContext.current
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(72.dp)
-            .padding(bottom = 16.dp),
-        color = colors.surface,
-        tonalElevation = 0.dp,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            items.forEachIndexed { index, item ->
-                val selected = index == selectedIndex
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(72.dp)
-                        .clickable(onClick = {
-                            haptic(HapticFeedbackConstants.VIRTUAL_KEY, ctx)
-                            onItemClick(index)
-                        })
-                        .padding(horizontal = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(
-                            imageVector = item.icon,
-                            contentDescription = item.label,
-                            tint = if (selected) colors.primary else colors.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = item.label.uppercase(),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                color = if (selected) colors.primary else colors.onSurfaceVariant,
-                            ),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ============================================================================
 // PREVIEWS
 // ============================================================================
 
@@ -640,22 +569,5 @@ fun ProgressRingPreview() {
             ProgressRing(progress = 0.7f, size = 64.dp, progressColor = MaterialTheme.colorScheme.error)
             ProgressRing(progress = 1f, size = 64.dp)
         }
-    }
-}
-
-@Preview(name = "BottomNav", showBackground = true, backgroundColor = 0xFF131313)
-@Composable
-fun BottomNavPreview() {
-    GoTheme {
-        BottomNav(
-            items = listOf(
-                BottomNavItem("Home", Icons.Filled.Home, Screen.Home),
-                BottomNavItem("Tools", Icons.Filled.Build, Screen.Tools),
-                BottomNavItem("Notes", Icons.Filled.Note, Screen.Notes),
-                BottomNavItem("Settings", Icons.Filled.Settings, Screen.Settings),
-            ),
-            selectedIndex = 0,
-            onItemClick = { },
-        )
     }
 }

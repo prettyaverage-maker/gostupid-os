@@ -40,13 +40,16 @@ import com.gostupid.launcher.camera.CameraScreen
 import com.gostupid.launcher.clock.ClockScreen
 import com.gostupid.launcher.contacts.ContactsBrowser
 import com.gostupid.launcher.finance.MarketsScreen
-import com.gostupid.launcher.lock.LockScreen
+import com.gostupid.launcher.lock.RingsLock
 import com.gostupid.launcher.lock.LockState
 import com.gostupid.launcher.maps.MapsScreen
 import com.gostupid.launcher.messages.EXTRA_ADDRESS
 import com.gostupid.launcher.messages.MessagesScreen
 import com.gostupid.launcher.music.MusicScreen
-import com.gostupid.launcher.settings.LockWidgetsScreen
+import com.gostupid.launcher.together.Flow
+import com.gostupid.launcher.together.HaloOverlay
+import com.gostupid.launcher.together.TogetherHome
+import com.gostupid.launcher.together.TogetherLayout
 import com.gostupid.launcher.phone.PhoneScreen
 import com.gostupid.launcher.phone.placeCall
 import com.gostupid.launcher.settings.BluetoothScreen
@@ -123,22 +126,29 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun App(onUnlock: () -> Unit) {
     val context = LocalContext.current
-    var screen by rememberSaveable { mutableStateOf(Screen.Home) }
-    var tab by rememberSaveable { mutableStateOf(Screen.Home) }
-    // Open apps for the apps card, most recent first.
+    // Where you are: home at the bottom, each screen you open on top of the last one.
+    var stack by rememberSaveable { mutableStateOf(arrayListOf(Screen.Home.name)) }
+    val screen = runCatching { Screen.valueOf(stack.last()) }.getOrDefault(Screen.Home)
+    // Which way the last move went, so the screens slide the right way.
+    var forward by remember { mutableStateOf(true) }
+    // Open screens for the apps card, most recent first.
     val recents = remember { androidx.compose.runtime.mutableStateListOf<Screen>() }
     var showApps by remember { mutableStateOf(false) }
-    val open: (Screen) -> Unit = {
-        if (it.isTab) tab = it
-        else { recents.remove(it); recents.add(0, it); while (recents.size > 6) recents.removeAt(recents.lastIndex) }
-        screen = it
+    val open: (Screen) -> Unit = { target ->
+        if (target == Screen.Home) {
+            forward = false
+            stack = arrayListOf(Screen.Home.name)
+        } else if (target != screen) {
+            forward = true
+            stack = ArrayList(stack.filter { it != target.name } + target.name)
+            recents.remove(target); recents.add(0, target); while (recents.size > 6) recents.removeAt(recents.lastIndex)
+        }
         showApps = false
     }
+    val pop: () -> Unit = {
+        if (stack.size > 1) { forward = false; stack = ArrayList(stack.dropLast(1)) }
+    }
     val status = rememberStatus()
-    LaunchedEffect(Unit) { com.gostupid.launcher.together.TogetherLayout.load(context) }
-    val togetherHome = com.gostupid.launcher.together.TogetherLayout.on
-    LockState.animateExit = togetherHome
-    // The lock waits for you: Android is only asked for a fingerprint or PIN when you touch the ring.
     // Locking puts the keyboard away, whatever was being typed.
     val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
@@ -161,9 +171,9 @@ private fun App(onUnlock: () -> Unit) {
         when {
             LockState.locked -> Unit
             showApps -> showApps = false
-            !screen.isTab -> chrome.back?.invoke() ?: run { screen = tab }
-            screen == Screen.Home && com.gostupid.launcher.together.TogetherLayout.collapse?.invoke() == true -> Unit
-            screen != Screen.Home -> open(Screen.Home)
+            screen != Screen.Home -> chrome.back?.invoke() ?: pop()
+            TogetherLayout.closePanel?.invoke() == true -> Unit
+            else -> TogetherLayout.collapse?.invoke()
         }
     }
     BackHandler { goBack() }
@@ -180,87 +190,57 @@ private fun App(onUnlock: () -> Unit) {
         Box(
             Modifier
                 .fillMaxSize()
+                .background(androidx.compose.ui.graphics.Color.Black)
                 .edgeGestures(
                     enabled = !LockState.locked,
                     onBack = goBack,
-                    onHome = { showApps = false; com.gostupid.launcher.together.TogetherLayout.collapse?.invoke(); open(Screen.Home) },
+                    onHome = { showApps = false; TogetherLayout.closePanel?.invoke(); TogetherLayout.collapse?.invoke(); open(Screen.Home) },
                     onApps = { showApps = true },
                     haptic = gestureHaptic,
                 )
         ) {
             QuickPanelHost(
-                stripHeight = if (screen == Screen.Home && !togetherHome) 200.dp else if (togetherHome && screen == Screen.Home) 28.dp else 56.dp,
-                stripEnabled = !immersive && screen.isTab && !LockState.locked,
+                enabled = screen == Screen.Home && !immersive && !LockState.locked,
+                anywhere = !TogetherLayout.focused,
                 status = status,
                 open = open,
-                swipeAnywhere = screen == Screen.Home && !togetherHome,
-                content = {
-                when (screen) {
-                    // Tab screens use MobileTabShell
-                    Screen.Home -> if (togetherHome) com.gostupid.launcher.together.TogetherHome(status = status, open = open) else HomeScreen(
-                        status = status,
-                        currentTab = screen,
-                        onTabSelect = open,
-                        open = open,
-                    )
-                    Screen.Tools -> ToolsScreen(
-                        currentTab = screen,
-                        onTabSelect = open,
-                        status = status,
-                        open = open,
-                    )
-                    Screen.Notes -> NotesScreen(
-                        currentTab = screen,
-                        onTabSelect = open,
-                        status = status,
-                    )
-                    Screen.Settings -> SettingsScreen(
-                        currentTab = screen,
-                        onTabSelect = open,
-                        status = status,
-                        open = open,
-                    )
+            ) {
+                // Every change of screen slides the way you're going; nothing cuts.
+                Flow(screen, forward, Modifier.fillMaxSize()) { shown ->
+                    when (shown) {
+                        Screen.Home -> TogetherHome(status = status, open = open)
+                        Screen.Settings -> SettingsScreen(status = status, open = open, onBack = pop)
+                        Screen.Display -> DisplayScreen(onBack = pop, status = status)
+                        Screen.Wifi -> WifiScreen(onBack = pop)
+                        Screen.Bluetooth -> BluetoothScreen(onBack = pop)
+                        Screen.Mobile -> MobileScreen(onBack = pop)
 
-                    // Stack screens use MobileStackShell
-                    Screen.Display -> DisplayScreen(
-                        onBack = { screen = tab },
-                        status = status,
-                    )
-                    Screen.Wifi -> WifiScreen(onBack = { screen = tab })
-                    Screen.Bluetooth -> BluetoothScreen(onBack = { screen = tab })
-                    Screen.Mobile -> MobileScreen(onBack = { screen = tab })
+                        // Full-screen, with their own exits
+                        Screen.Maps -> MapsScreen(onExit = pop)
+                        Screen.Camera -> CameraScreen(secure = false, onExit = pop)
 
-                    // Full-screen, with their own exits
-                    Screen.Maps -> MapsScreen(
-                        onExit = { screen = tab },
-                    )
-                    Screen.Camera -> CameraScreen(secure = false, onExit = { screen = tab })
-
-                    // App screens share one back-and-title bar
-                    else -> AppScreen(
-                        title = chrome.title ?: screen.title,
-                        battery = status.battery.filter { it.isDigit() }.toIntOrNull() ?: 0,
-                        onBack = { chrome.back?.invoke() ?: run { screen = tab } },
-                    ) {
-                        when (screen) {
-                            Screen.Calculator -> CalculatorScreen()
-                            Screen.Markets -> MarketsScreen()
-                            Screen.Phone -> PhoneScreen()
-                            Screen.Contacts -> ContactsBrowser(
-                                onCall = { placeCall(context, it) },
-                                onMessage = { Router.go(Route.Conversation(it)) },
-                            )
-                            Screen.Messages -> MessagesScreen()
-                            Screen.Clock -> ClockScreen()
-                            Screen.Music -> MusicScreen()
-                            Screen.LockWidgets -> LockWidgetsScreen()
-                            else -> Unit
+                        // Everything else sits under the shared top line
+                        else -> AppScreen(
+                            title = chrome.title ?: shown.title,
+                            onBack = { chrome.back?.invoke() ?: pop() },
+                        ) {
+                            when (shown) {
+                                Screen.Calculator -> CalculatorScreen()
+                                Screen.Markets -> MarketsScreen()
+                                Screen.Phone -> PhoneScreen()
+                                Screen.Contacts -> ContactsBrowser(
+                                    onCall = { placeCall(context, it) },
+                                    onMessage = { Router.go(Route.Conversation(it)) },
+                                )
+                                Screen.Messages -> MessagesScreen()
+                                Screen.Clock -> ClockScreen()
+                                Screen.Music -> MusicScreen()
+                                else -> Unit
+                            }
                         }
                     }
                 }
-                },
-            )
-
+            }
 
             if (showApps && !LockState.locked) {
                 AppSwitcher(
@@ -272,23 +252,20 @@ private fun App(onUnlock: () -> Unit) {
             }
 
             if (LockState.locked || LockState.leaving) {
-                when {
-                    LockState.camera -> CameraScreen(secure = true, onExit = { LockState.camera = false })
-                    togetherHome -> com.gostupid.launcher.lock.RingsLock(
-                        status = status,
-                        leaving = LockState.leaving,
-                        onUnlock = onUnlock,
-                        onHomeReady = { LockState.unlocked() },
-                        onDone = { LockState.left() },
-                    )
-                    else -> LockScreen(status, onUnlock)
-                }
+                if (LockState.camera) CameraScreen(secure = true, onExit = { LockState.camera = false })
+                else RingsLock(
+                    status = status,
+                    leaving = LockState.leaving,
+                    onUnlock = onUnlock,
+                    onHomeReady = { LockState.unlocked() },
+                    onDone = { LockState.left() },
+                )
             }
 
-            if (togetherHome && !LockState.camera) {
-                com.gostupid.launcher.together.HaloOverlay(
+            if (!LockState.camera) {
+                HaloOverlay(
                     breathing = (LockState.locked && !LockState.leaving) ||
-                        (!LockState.locked && screen == Screen.Home && com.gostupid.launcher.together.TogetherLayout.needsYou && !com.gostupid.launcher.together.TogetherLayout.focused && !showApps),
+                        (!LockState.locked && screen == Screen.Home && TogetherLayout.needsYou && !TogetherLayout.focused && !showApps),
                 )
             }
             NoticeHost()
@@ -296,16 +273,16 @@ private fun App(onUnlock: () -> Unit) {
     }
 }
 
-/** An app (Phone, Messages, Music…): back arrow and title on top, the app below. */
+/** Any tool that isn't the home screen: the shared top line with its name, the tool underneath. */
 @Composable
-private fun AppScreen(title: String, battery: Int, onBack: () -> Unit, content: @Composable () -> Unit) {
+private fun AppScreen(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(androidx.compose.material3.MaterialTheme.colorScheme.background)
-            .safeDrawingPadding()
+            .background(androidx.compose.ui.graphics.Color.Black)
+            .underTopLine()
     ) {
-        SubScreenBar(title = title, batteryLevel = battery, onBack = onBack)
+        TopLine(title = title, onBack = onBack)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             CompositionLocalProvider(LocalAppBar provides true) { content() }
         }

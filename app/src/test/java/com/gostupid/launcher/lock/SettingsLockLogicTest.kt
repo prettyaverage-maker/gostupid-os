@@ -78,14 +78,6 @@ class SettingsLockLogicTest {
     }
 
     @Test
-    fun parsesWeather() {
-        val w = WeatherSource.parse("""{"current":{"time":"2026-11-28T14:00","temperature_2m":23.6,"weather_code":2}}""")
-        assertEquals(24, w.celsius)
-        assertEquals("Partly cloudy", w.label)
-        assertEquals("Rain", weatherLabel(63))
-    }
-
-    @Test
     fun storesWatchlistHoldingsAndQuotes() {
         val store = MarketsStore(ApplicationProvider.getApplicationContext())
         assertEquals(listOf("CBA.AX", "BHP.AX", "AAPL", "NVDA"), store.watchlist)

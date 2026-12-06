@@ -7,6 +7,11 @@ total_phases: 6
 
 # LightOS v1 — Roadmap
 
+> **Pivot, 2026-12-06.** The tab-and-widget roadmap below was superseded by the Together design
+> (say-it line, what-needs-you card, tool names that open in place, halo around the camera hole).
+> Current work is tracked per phase under `.planning/phases/`: 9 (Together + Halo), 10 (One OS),
+> 11 (every page in the new look). The phases below are kept for history.
+
 **Milestone Goal:** Transform Gostupid Launcher into LightOS — a NothingOS-inspired, fully-featured system launcher.
 
 **Strategy:** Vertical slices — each phase delivers working, testable functionality. Design system (Phase 1) enables all subsequent phases.

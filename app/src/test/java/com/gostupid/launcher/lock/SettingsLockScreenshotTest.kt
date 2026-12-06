@@ -71,67 +71,22 @@ class SettingsLockScreenshotTest {
     }
 
     @Test
-    fun lockScreen() = render("20-lock-screen", false) {
-        LockContent(
-            status = status,
-            weather = Weather(24, 1),
-            markets = LockMarkets(
-                indices = quotes,
-                watchlist = watch,
-                portfolio = Portfolio(24310.0, 212.0),
-                headlines = listOf("ASX 200 closes at record as miners rally", "Fed signals steady rates as tech rallies"),
-            ),
-            unread = 2,
-            torchOn = false,
-            onUnlock = {}, onCamera = {}, onTorch = {},
-        )
-    }
-
-    @Test
-    fun lockScreenDefault() = render("20c-lock-screen-default", false) {
-        LockContent(
-            status = status,
-            weather = Weather(24, 1),
-            markets = LockMarkets(indices = quotes, watchlist = watch, portfolio = null, headlines = emptyList()),
-            unread = 2,
-            torchOn = false,
-            onUnlock = {}, onCamera = {}, onTorch = {},
-            widgets = com.gostupid.launcher.lock.LockWidgetSet(markets = false),
-        )
-    }
-
-    @Test
-    fun lockWidgetsSettings() = render("25-settings-lock-widgets", true) {
-        com.gostupid.launcher.settings.LockWidgetsScreen()
-    }
-
-    @Test
-    fun lockScreenWithMusic() = render("20b-lock-screen-music", false) {
-        LockContent(
-            status = status,
-            weather = Weather(24, 1),
-            markets = LockMarkets(indices = quotes, watchlist = watch, portfolio = null, headlines = emptyList()),
-            unread = 0,
-            torchOn = false,
-            onUnlock = {}, onCamera = {}, onTorch = {},
-            music = com.gostupid.launcher.music.NowPlaying("u", "Borderline", "Tame Impala", "The Slow Rush", 237_000, 84_000, paused = false),
-        )
-    }
-
-    @Test
-    fun quickPanel() = render("21-quick-panel", false) {
+    fun controls() = render("21-controls", false) {
         QuickPanelContent(
             status = status,
             tiles = listOf(
-                Tile("Wi-Fi", "The Loft", Icons.Filled.Wifi, true, {}, {}),
-                Tile("Bluetooth", "Off", Icons.Filled.Bluetooth, false, {}, {}),
-                Tile("Torch", "Off", Icons.Filled.FlashlightOn, false, {}, {}),
-                Tile("Sound", "Ring", Icons.Filled.NotificationsActive, true, {}, {}),
-                Tile("Auto brightness", "On", Icons.Filled.BrightnessAuto, true, {}, {}),
-                Tile("Settings", "All settings", Icons.Filled.Settings, false, {}, {}),
+                Tile("wi-fi", "The Loft", on = true, tap = {}, hold = {}),
+                Tile("bluetooth", "off", on = false, tap = {}, hold = {}),
+                Tile("mobile data", "on", on = true, tap = {}, hold = {}),
+                Tile("airplane", "off", on = false, tap = {}, hold = {}),
+                Tile("torch", "off", on = false, tap = {}, hold = {}),
+                Tile("sound", "ring", on = true, tap = {}, hold = {}),
+                Tile("auto brightness", "on", on = true, tap = {}, hold = {}),
             ),
             brightness = 0.6f,
             onBrightness = {},
+            music = com.gostupid.launcher.music.NowPlaying("u", "Borderline", "Tame Impala", "The Slow Rush", 237_000, 84_000, paused = false),
+            more = listOf("clock", "calculator", "contacts", "markets").map { it to {} },
         )
     }
 

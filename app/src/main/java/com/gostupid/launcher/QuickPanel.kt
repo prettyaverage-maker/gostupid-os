@@ -1,7 +1,6 @@
 package com.gostupid.launcher
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -11,49 +10,40 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.filled.Bluetooth
-import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.FlashlightOn
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.Icon
-import com.gostupid.launcher.music.NowPlaying
-import com.gostupid.launcher.music.SpotifyPlayer
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -63,55 +53,54 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.ProgressRing
-import com.gostupid.launcher.Toggle
-import com.gostupid.launcher.ToggleStyle
-import com.gostupid.launcher.StatusBar
-import com.gostupid.launcher.BatteryIcon
+import com.gostupid.launcher.music.NowPlaying
+import com.gostupid.launcher.music.SpotifyPlayer
 import com.gostupid.launcher.settings.rememberRefresh
+import com.gostupid.launcher.system.Airplane
 import com.gostupid.launcher.system.Bluetooth
 import com.gostupid.launcher.system.Brightness
-import com.gostupid.launcher.system.Sound
-import com.gostupid.launcher.system.SoundMode
-import com.gostupid.launcher.system.Torch
-import com.gostupid.launcher.system.Airplane
 import com.gostupid.launcher.system.MobileData
+import com.gostupid.launcher.system.Sound
+import com.gostupid.launcher.system.Torch
 import com.gostupid.launcher.system.Wifi
-import androidx.compose.material.icons.filled.AirplanemodeActive
-import androidx.compose.material.icons.filled.SignalCellularAlt
+import com.gostupid.launcher.together.TogetherLayout
 import com.gostupid.launcher.ui.Notice
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.layout.Spacer
 
-data class Tile(val label: String, val detail: String, val icon: ImageVector, val on: Boolean, val tap: () -> Unit, val hold: () -> Unit)
+/** One control: its name, its current state in a word, whether it's on, a tap and a hold. */
+data class Tile(val label: String, val detail: String, val icon: ImageVector? = null, val on: Boolean, val tap: () -> Unit, val hold: () -> Unit)
 
-private val panelColor = Color(0xFF000000)
-private val tileOff = Color(0xFF1C1C1C)
+private val Ink = Color(0xFFF4F4F4)
+private val Muted = Color(0xFF8C8C8C)
+private val Off = Color(0xFF5E5E5E)
+private val Faint = Color(0xFF2B2B2B)
+private val Label = TextStyle(fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.4.sp, color = Muted)
 
 /**
- * The pull-down strip plus the quick menu. While dragging, the menu follows the finger;
- * on release it springs open or shut depending on how far and how fast it was pulled.
+ * Pull down on the home screen and it gives way: the card and the tool names slide down and fade as
+ * the controls come in on plain black, following your finger. Let go past halfway and it stays;
+ * swipe up, go back or go home to bring the tools back.
  */
 @Composable
 fun QuickPanelHost(
-    stripHeight: Dp,
-    stripEnabled: Boolean,
+    enabled: Boolean,
+    anywhere: Boolean,
     status: Status,
     open: (Screen) -> Unit,
-    swipeAnywhere: Boolean = false,
     content: @Composable () -> Unit = {},
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(0f) }
-    var panelHeight by remember { mutableFloatStateOf(with(density) { 560.dp.toPx() }) }
+    val travel = with(density) { 380.dp.toPx() }
 
     fun settle(velocity: Float) {
         val target = when {
@@ -121,52 +110,55 @@ fun QuickPanelHost(
             else -> 0f
         }
         scope.launch {
-            progress.animateTo(target, spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow), initialVelocity = velocity / panelHeight)
+            progress.animateTo(target, spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow), initialVelocity = velocity / travel)
         }
     }
 
     val drag = rememberDraggableState { delta ->
-        scope.launch { progress.snapTo((progress.value + delta / panelHeight).coerceIn(0f, 1f)) }
+        scope.launch { progress.snapTo((progress.value + delta / travel).coerceIn(0f, 1f)) }
     }
     val close = { scope.launch { progress.animateTo(0f, tween(220)) }; Unit }
 
     BackHandler(enabled = progress.value > 0f) { close() }
+    // GoStupid's own back and home gestures close it too.
+    DisposableEffect(Unit) {
+        TogetherLayout.closePanel = { if (progress.value > 0f) { close(); true } else false }
+        onDispose { TogetherLayout.closePanel = null }
+    }
 
-    // The screen itself, optionally pulling the menu down from a swipe anywhere (taps still reach what's underneath).
+    // The screen itself, swept down and out as the controls arrive.
     Box(
-        Modifier.fillMaxSize().then(
-            if (stripEnabled && swipeAnywhere) Modifier.draggable(drag, Orientation.Vertical, onDragStopped = { settle(it) }) else Modifier
-        )
+        Modifier.fillMaxSize()
+            .then(if (enabled && anywhere) Modifier.draggable(drag, Orientation.Vertical, onDragStopped = { settle(it) }) else Modifier)
+            .graphicsLayer {
+                val p = progress.value
+                translationY = p * 150.dp.toPx()
+                alpha = (1f - p * 1.5f).coerceIn(0f, 1f)
+            }
     ) { content() }
 
-    if (stripEnabled && !swipeAnywhere) {
-        Box(
-            Modifier.fillMaxWidth().height(stripHeight)
-                .draggable(drag, Orientation.Vertical, onDragStopped = { settle(it) })
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { settle(2_000f) }
-        )
+    // With a tool open, only a thin strip at the very top pulls the controls down.
+    if (enabled && !anywhere) {
+        Box(Modifier.fillMaxWidth().height(28.dp).draggable(drag, Orientation.Vertical, onDragStopped = { settle(it) }))
     }
 
     val p = progress.value
     if (p <= 0f) return
     Box(
         Modifier.fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.65f * p))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close() }
+            .graphicsLayer {
+                alpha = ((p - .2f) / .8f).coerceIn(0f, 1f)
+                translationY = (p - 1f) * 70.dp.toPx()
+            }
+            .draggable(drag, Orientation.Vertical, onDragStopped = { settle(it) })
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+            .testTag("controls")
     ) {
-        Box(
-            Modifier
-                .onSizeChanged { if (it.height > 0) panelHeight = it.height.toFloat() }
-                .graphicsLayer { translationY = (p - 1f) * panelHeight }
-                .draggable(drag, Orientation.Vertical, onDragStopped = { settle(it) })
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-        ) {
-            QuickPanel(status, onClose = close, open = open)
-        }
+        QuickPanel(status, onClose = close, open = open)
     }
 }
 
-/** The menu's live tiles plus brightness. */
+/** The controls with their live state. */
 @Composable
 fun QuickPanel(status: Status, onClose: () -> Unit, open: (Screen) -> Unit) {
     val context = LocalContext.current
@@ -181,46 +173,37 @@ fun QuickPanel(status: Status, onClose: () -> Unit, open: (Screen) -> Unit) {
     key(tick) {
         val sound = Sound.mode(context)
         val tiles = listOf(
-            Tile("Wi-Fi", if (wifi.enabled) wifi.connectedSsid ?: "On" else "Off", Icons.Filled.Wifi, wifi.enabled,
-                { if (!wifi.setEnabled(!wifi.enabled)) needsOwner(); refresh() }, { go(Screen.Wifi) }),
-            Tile("Bluetooth", if (bluetooth.enabled) "On" else "Off", Icons.Filled.Bluetooth, bluetooth.enabled,
-                { if (!bluetooth.setEnabled(!bluetooth.enabled)) needsOwner(); refresh() }, { go(Screen.Bluetooth) }),
-            Tile("Torch", if (Torch.isOn) "On" else "Off", Icons.Filled.FlashlightOn, Torch.isOn, { Torch.toggle(context); refresh() }, {}),
-            Tile("Sound", sound.label, when (sound) {
-                SoundMode.Ring -> Icons.Filled.NotificationsActive
-                SoundMode.Vibrate -> Icons.Filled.Vibration
-                SoundMode.Silent -> Icons.AutoMirrored.Filled.VolumeOff
-            }, sound == SoundMode.Ring, { Sound.cycle(context); refresh() }, { go(Screen.Settings) }),
-            Tile("Auto brightness", if (Brightness.auto(context)) "On" else "Off", Icons.Filled.BrightnessAuto, Brightness.auto(context),
-                { Brightness.setAuto(context, !Brightness.auto(context)); refresh() }, { go(Screen.Display) }),
-            Tile("Airplane", if (Airplane.isOn(context)) "On" else "Off", Icons.Filled.AirplanemodeActive, Airplane.isOn(context),
-                { if (!Airplane.set(context, !Airplane.isOn(context))) needsOs(); refresh() }, { go(Screen.Mobile) }),
-            Tile("Mobile data", if (MobileData.isOn(context)) "On" else "Off", Icons.Filled.SignalCellularAlt, MobileData.isOn(context),
-                { if (!MobileData.set(context, !MobileData.isOn(context))) needsOs(); refresh() }, { go(Screen.Mobile) }),
-            Tile("Settings", "All settings", Icons.Filled.Settings, false, { go(Screen.Settings) }, { go(Screen.Settings) }),
+            Tile("wi-fi", if (wifi.enabled) wifi.connectedSsid ?: "on" else "off", on = wifi.enabled,
+                tap = { if (!wifi.setEnabled(!wifi.enabled)) needsOwner(); refresh() }, hold = { go(Screen.Wifi) }),
+            Tile("bluetooth", if (bluetooth.enabled) "on" else "off", on = bluetooth.enabled,
+                tap = { if (!bluetooth.setEnabled(!bluetooth.enabled)) needsOwner(); refresh() }, hold = { go(Screen.Bluetooth) }),
+            Tile("mobile data", if (MobileData.isOn(context)) "on" else "off", on = MobileData.isOn(context),
+                tap = { if (!MobileData.set(context, !MobileData.isOn(context))) needsOs(); refresh() }, hold = { go(Screen.Mobile) }),
+            Tile("airplane", if (Airplane.isOn(context)) "on" else "off", on = Airplane.isOn(context),
+                tap = { if (!Airplane.set(context, !Airplane.isOn(context))) needsOs(); refresh() }, hold = { go(Screen.Mobile) }),
+            Tile("torch", if (Torch.isOn) "on" else "off", on = Torch.isOn, tap = { Torch.toggle(context); refresh() }, hold = {}),
+            Tile("sound", sound.label.lowercase(), on = sound == com.gostupid.launcher.system.SoundMode.Ring, tap = { Sound.cycle(context); refresh() }, hold = { go(Screen.Settings) }),
+            Tile("auto brightness", if (Brightness.auto(context)) "on" else "off", on = Brightness.auto(context),
+                tap = { Brightness.setAuto(context, !Brightness.auto(context)); refresh() }, hold = { go(Screen.Display) }),
         )
-        val music = SpotifyPlayer.now
         QuickPanelContent(
             status = status,
             tiles = tiles,
-            music = music,
+            music = SpotifyPlayer.now,
             onMusicToggle = { SpotifyPlayer.togglePlay(context) },
             onMusicNext = { SpotifyPlayer.next(context) },
             onMusicPrevious = { SpotifyPlayer.previous(context) },
             onMusicOpen = { go(Screen.Music) },
             brightness = if (Brightness.canWrite(context)) Brightness.percent(context) / 100f else null,
             onBrightness = { Brightness.setPercent(context, (it * 100).toInt()) },
+            more = listOf(Screen.Clock, Screen.Calculator, Screen.Contacts, Screen.Markets).map { it.title.lowercase() to { go(it) } },
+            onSettings = { go(Screen.Settings) },
+            onClose = onClose,
         )
     }
 }
 
-@Composable
-private fun PanelIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
-    }
-}
-
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun QuickPanelContent(
     status: Status,
@@ -232,69 +215,87 @@ fun QuickPanelContent(
     onMusicNext: () -> Unit = {},
     onMusicPrevious: () -> Unit = {},
     onMusicOpen: () -> Unit = {},
+    more: List<Pair<String, () -> Unit>> = emptyList(),
+    onSettings: () -> Unit = {},
+    onClose: () -> Unit = {},
 ) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp))
-            .background(panelColor)
-            .safeDrawingPadding()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-    ) {
-        // Status bar area with time and battery
-        StatusBar(status)
+    Column(Modifier.fillMaxSize().background(Color.Black).underTopLine()) {
+        TopLine("controls", onClose)
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+            Text(status.date.uppercase(), style = Label, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
 
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(status.date, style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-            Spacer(Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(20.dp))
-        tiles.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
-                row.forEach { tile ->
-                    Toggle(
-                        checked = tile.on,
-                        onCheckedChange = { tile.tap() },
-                        style = ToggleStyle.Chip,
-                        label = tile.label,
-                        modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
-                        enabled = true,
-                    )
+            // Each control: its name, lit when on, and its state in a word. Tap to switch, hold for its page.
+            tiles.forEach { tile ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .combinedClickable(
+                            interactionSource = remember { MutableInteractionSource() }, indication = null,
+                            onClick = tile.tap, onLongClick = tile.hold,
+                        )
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(tile.label, style = TextStyle(fontFamily = Outfit, fontSize = 27.sp, letterSpacing = (-.4).sp, color = if (tile.on) Ink else Off), modifier = Modifier.weight(1f))
+                    Text(tile.detail.uppercase(), style = Label.copy(color = if (tile.on) Ink else Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-        }
-        music?.let { m ->
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
-                    .clickable(onClick = onMusicOpen).padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(m.title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    Text(m.artist.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+
+            brightness?.let { level ->
+                var value by remember(level) { mutableFloatStateOf(level) }
+                Text("BRIGHTNESS", style = Label, modifier = Modifier.padding(top = 18.dp))
+                // A plain bar: drag or tap anywhere along it.
+                Box(
+                    Modifier.fillMaxWidth().height(36.dp)
+                        .pointerInput(Unit) {
+                            detectTapGestures { o -> value = (o.x / size.width).coerceIn(.02f, 1f); onBrightness(value) }
+                        }
+                        .pointerInput(Unit) {
+                            detectHorizontalDragGestures { change, _ -> value = (change.position.x / size.width).coerceIn(.02f, 1f); onBrightness(value) }
+                        },
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Faint))
+                    Box(Modifier.fillMaxWidth(value).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Ink))
                 }
-                PanelIcon(Icons.Filled.SkipPrevious, "Previous", onMusicPrevious)
-                PanelIcon(if (m.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (m.paused) "Play" else "Pause", onMusicToggle)
-                PanelIcon(Icons.Filled.SkipNext, "Next", onMusicNext)
             }
+
+            music?.let { m ->
+                Text("PLAYING", style = Label, modifier = Modifier.padding(top = 14.dp))
+                Row(Modifier.fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onMusicOpen).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(m.title, style = TextStyle(fontFamily = Outfit, fontSize = 20.sp, color = Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(m.artist, style = Label.copy(letterSpacing = 0.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    PanelIcon(Icons.Filled.SkipPrevious, "Previous", onMusicPrevious)
+                    PanelIcon(if (m.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (m.paused) "Play" else "Pause", onMusicToggle)
+                    PanelIcon(Icons.Filled.SkipNext, "Next", onMusicNext)
+                }
+            }
+
+            // The tools that don't live on the home screen.
+            if (more.isNotEmpty()) {
+                Text("MORE", style = Label, modifier = Modifier.padding(top = 18.dp, bottom = 4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                    more.forEach { (name, go) ->
+                        Text(name, style = TextStyle(fontFamily = Outfit, fontSize = 21.sp, color = Ink),
+                            modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = go).padding(vertical = 8.dp))
+                    }
+                }
+            }
+            Text("ALL SETTINGS →", style = Label.copy(color = Ink, fontSize = 13.sp),
+                modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onSettings).padding(vertical = 18.dp))
+            Spacer(Modifier.height(8.dp))
         }
-        brightness?.let { level ->
-            var value by remember(level) { mutableFloatStateOf(level) }
-            Spacer(Modifier.height(6.dp))
-            Text("BRIGHTNESS", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
-            Slider(
-                value = value,
-                onValueChange = { value = it; onBrightness(it) },
-                valueRange = 0.02f..1f,
-                colors = SliderDefaults.colors(
-                    thumbColor = MaterialTheme.colorScheme.onSurface, activeTrackColor = MaterialTheme.colorScheme.onSurface,
-                    inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                ),
-            )
+        // A small grip: swipe up to put the tools back.
+        Box(Modifier.fillMaxWidth().padding(bottom = 10.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Faint))
         }
-        Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.outlineVariant))
-        }
+    }
+}
+
+@Composable
+private fun PanelIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = Ink, modifier = Modifier.size(24.dp))
     }
 }

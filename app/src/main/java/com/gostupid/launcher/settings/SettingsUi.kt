@@ -72,7 +72,12 @@ fun SystemBroadcast(vararg actions: String, onReceive: (Intent) -> Unit) {
     }
 }
 
-/** Setting row with label, value, optional detail, and chevron for navigation. */
+private val RowInk = androidx.compose.ui.graphics.Color(0xFFF4F4F4)
+private val RowMuted = androidx.compose.ui.graphics.Color(0xFF8C8C8C)
+private val RowLabel = androidx.compose.ui.text.TextStyle(fontFamily = com.gostupid.launcher.Outfit, fontSize = 21.sp, color = RowInk)
+private val RowSmall = androidx.compose.ui.text.TextStyle(fontFamily = com.gostupid.launcher.Mono, fontSize = 11.sp, color = RowMuted)
+
+/** A setting: its name, an optional line of explanation, and its current state as a word on the right. */
 @Composable
 fun SettingRow(
     label: String,
@@ -80,37 +85,25 @@ fun SettingRow(
     detail: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val colors = MaterialTheme.colorScheme
-
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(vertical = 12.dp),
+            .then(if (onClick != null) Modifier.clickable(interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClick) else Modifier)
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            detail?.let {
-                androidx.compose.foundation.layout.Spacer(Modifier.height(2.dp))
-                Text(it, style = MaterialTheme.typography.bodySmall.copy(color = colors.onSurfaceVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            Text(label, style = RowLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            detail?.let { Text(it, style = RowSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)) }
         }
-        androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
-        Text(value, style = MaterialTheme.typography.bodySmall, maxLines = 1)
-        if (onClick != null) {
-            Icon(
-                imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = colors.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
+        if (value.isNotEmpty()) {
+            androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
+            Text(value.uppercase(), style = RowSmall.copy(color = RowInk, letterSpacing = 1.sp), maxLines = 1)
         }
     }
 }
 
-/** Setting row with a toggle switch. */
+/** A setting that's on or off: the state is a word, lit when on. */
 @Composable
 fun ToggleRow(
     label: String,
@@ -118,35 +111,28 @@ fun ToggleRow(
     detail: String? = null,
     onToggle: (Boolean) -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable { onToggle(!on) }
-            .padding(vertical = 12.dp),
+            .clickable(interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onToggle(!on) }
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(color = colors.onSurfaceVariant)) }
+            Text(label, style = RowLabel.copy(color = if (on) RowInk else androidx.compose.ui.graphics.Color(0xFF9A9A9A)))
+            detail?.let { Text(it, style = RowSmall, modifier = Modifier.padding(top = 2.dp)) }
         }
-        Toggle(
-            checked = on,
-            onCheckedChange = onToggle,
-            style = ToggleStyle.Switch,
-        )
+        Text(if (on) "ON" else "OFF", style = RowSmall.copy(color = if (on) RowInk else RowMuted, letterSpacing = 1.sp))
     }
 }
 
-/** Section header. */
+/** A small typewriter label over a group of settings. */
 @Composable
 fun Section(text: String) {
     Text(
         text.uppercase(),
-        style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
+        style = RowSmall.copy(letterSpacing = 1.4.sp),
+        modifier = Modifier.padding(top = 22.dp, bottom = 4.dp),
     )
 }
 
@@ -165,33 +151,14 @@ fun SignalBars(level: Int) {
     }
 }
 
-/** Text action button. */
+/** A small action in words, like RESCAN or FORGET. */
 @Composable
 fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-
     Text(
         text.uppercase(),
-        style = MaterialTheme.typography.labelLarge.copy(color = colors.primary, fontSize = 11.sp),
+        style = RowSmall.copy(color = RowInk, fontSize = 12.sp, letterSpacing = 1.2.sp),
         modifier = modifier
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(colors.primaryContainer)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .clickable(interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClick)
+            .padding(vertical = 8.dp),
     )
-}
-
-/** Settings → Lock screen & widgets: choose what the lock screen shows. */
-@Composable
-fun LockWidgetsScreen() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.runtime.remember { LockWidgets.load(context) }
-    androidx.compose.foundation.layout.Column(
-        Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
-    ) {
-        ToggleRow("Live market data", LockWidgets.markets, detail = "Index levels, your watchlist and portfolio") { LockWidgets.set(context, "markets", it) }
-        ToggleRow("Weather", LockWidgets.weather, detail = "Temperature next to the date") { LockWidgets.set(context, "weather", it) }
-        ToggleRow("Unread messages", LockWidgets.messages, detail = "A count under the clock") { LockWidgets.set(context, "messages", it) }
-        ToggleRow("Now playing", LockWidgets.music, detail = "Song and play controls") { LockWidgets.set(context, "music", it) }
-    }
 }

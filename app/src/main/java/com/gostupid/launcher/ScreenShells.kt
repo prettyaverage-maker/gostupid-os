@@ -1,6 +1,14 @@
 @file:JvmName("ScreenShells")
 package com.gostupid.launcher
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -59,61 +67,12 @@ import com.gostupid.launcher.ui.ScreenTitle
 import com.gostupid.launcher.ui.shortTime
 import kotlinx.coroutines.delay
 
-// ============================================================================
-// MOBILE TAB SHELL — Home, Tools, Notes, Settings
-// Top: StatusBar (optional), Content, Bottom: BottomNav
-// ============================================================================
 
 /**
  * True inside an app screen (Phone, Messages, Music…) that MainActivity already gives a back-and-title bar.
  * Shells inside it hand their title and back action to that bar instead of drawing a second one.
  */
 val LocalAppBar = staticCompositionLocalOf { false }
-
-@Composable
-fun MobileTabShell(
-    currentTab: Screen,
-    onTabSelect: (Screen) -> Unit,
-    status: Status,
-    content: @Composable () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
-            .safeDrawingPadding()
-    ) {
-        // Status bar area
-        StatusBar(status)
-
-        // Content area
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-        ) {
-            content()
-        }
-
-        // Bottom navigation
-        BottomNav(
-            items = listOf(
-                BottomNavItem("Home", Icons.Filled.Home, Screen.Home),
-                BottomNavItem("Tools", Icons.Filled.Build, Screen.Tools),
-                BottomNavItem("Notes", Icons.Filled.Note, Screen.Notes),
-                BottomNavItem("Settings", Icons.Filled.Settings, Screen.Settings),
-            ),
-            selectedIndex = currentTab.tabIndex ?: 0,
-            onItemClick = { index ->
-                val target = Screen.values().firstOrNull { it.tabIndex == index }
-                target?.let { onTabSelect(it) }
-            },
-        )
-    }
-}
 
 // ============================================================================
 // MOBILE STACK SHELL — Settings sub-screens, Notes detail, Clock alarm editor
@@ -141,14 +100,9 @@ fun MobileStackShell(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .safeDrawingPadding()
+            .underTopLine()
     ) {
-        SubScreenBar(
-            title = title,
-            batteryLevel = batteryLevel,
-            isCharging = isCharging,
-            onBack = onBack,
-        )
+        TopLine(title, onBack)
 
         Column(
             modifier = Modifier
@@ -260,53 +214,55 @@ fun StatusBar(status: Status) {
 }
 
 // ============================================================================
-// SUB SCREEN BAR — Back button + title + battery
+// TOP LINE — the one line at the top of every screen
 // ============================================================================
 
+/** Kept for the screens that still call it: draws the shared [TopLine]. */
 @Composable
 fun SubScreenBar(
     title: String,
     batteryLevel: Int = 85,
     isCharging: Boolean = false,
     onBack: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
+) = TopLine(title, onBack)
 
+/**
+ * The one line at the top of every screen, exactly where the home screen's say-it line sits:
+ * just right of the camera hole and level with it. A screen's name appears here and nowhere else.
+ * The little arrow goes back; so do the left-edge swipe and the swipe up from the bottom.
+ */
+@Composable
+fun TopLine(title: String, onBack: (() -> Unit)?) {
+    val hole = com.gostupid.launcher.together.rememberHole()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val status = rememberStatus()
+    val start = with(density) { (hole.center.x + hole.radius).toDp() } + 16.dp
+    val top = (with(density) { hole.center.y.toDp() } - 17.dp).coerceAtLeast(8.dp)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .padding(horizontal = 24.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = start, top = top, end = 24.dp, bottom = 10.dp).height(34.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Back button
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clickable(onClick = onBack)
-                .padding(8.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = colors.onSurface,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-
-        // Title
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
-            color = colors.onSurface,
+            "‹",
+            style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = androidx.compose.ui.graphics.Color(0xFF8C8C8C)),
+            modifier = Modifier
+                .then(if (onBack != null) Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onBack) else Modifier)
+                .semantics { contentDescription = "Back" }
+                .padding(end = 12.dp),
         )
-
-        // Battery
-        BatteryIcon(level = batteryLevel, charging = isCharging, modifier = Modifier.size(44.dp))
+        Text(
+            title.lowercase(),
+            style = TextStyle(fontFamily = Outfit, fontSize = 22.sp, color = androidx.compose.ui.graphics.Color(0xFFF4F4F4)),
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text("${status.time} · ${status.battery}", style = TextStyle(fontFamily = Mono, fontSize = 11.sp, color = androidx.compose.ui.graphics.Color(0xFF8C8C8C)))
     }
 }
+
+/** Padding for a screen that starts with [TopLine]: sides and bottom keep clear of the edges; the top line places itself. */
+@Composable
+fun Modifier.underTopLine(): Modifier = this.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
 
 // ============================================================================
 // BATTERY ICON
@@ -332,45 +288,6 @@ fun BatteryIcon(
             contentDescription = "Battery $level%",
             tint = colors.onSurface,
             modifier = Modifier.size(24.dp),
-        )
-    }
-}
-
-// ============================================================================
-// PREVIEWS
-// ============================================================================
-
-@androidx.compose.ui.tooling.preview.Preview(name = "MobileTabShell", showBackground = true, backgroundColor = 0xFF131313)
-@Composable
-fun MobileTabShellPreview() {
-    GoTheme {
-        MobileTabShell(
-            currentTab = Screen.Home,
-            onTabSelect = { },
-            status = Status("22:14", "Saturday, November 28", "5G · Wi-Fi", "85%"),
-            content = {
-                Column {
-                    Text("Home Content", style = MaterialTheme.typography.displayMedium)
-                }
-            },
-        )
-    }
-}
-
-@androidx.compose.ui.tooling.preview.Preview(name = "MobileStackShell", showBackground = true, backgroundColor = 0xFF131313)
-@Composable
-fun MobileStackShellPreview() {
-    GoTheme {
-        MobileStackShell(
-            title = "Display",
-            batteryLevel = 85,
-            isCharging = false,
-            onBack = { },
-            content = {
-                Column {
-                    Text("Settings Content", style = MaterialTheme.typography.bodyLarge)
-                }
-            },
         )
     }
 }
@@ -487,38 +404,3 @@ fun SettingRow(key: String, value: String, modifier: Modifier = Modifier) {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(name = "MobileBlankShell", showBackground = true, backgroundColor = 0xFF131313)
-@Composable
-fun MobileBlankShellPreview() {
-    GoTheme {
-        MobileBlankShell(
-            immersive = true,
-            content = {
-                Column {
-                    Text("Immersive Content", style = MaterialTheme.typography.displayMedium)
-                }
-            },
-        )
-    }
-}
-
-@androidx.compose.ui.tooling.preview.Preview(name = "StatusBar", showBackground = true, backgroundColor = 0xFF131313)
-@Composable
-fun StatusBarPreview() {
-    GoTheme {
-        StatusBar(Status("22:14", "Saturday, November 28", "5G · Wi-Fi", "85%"))
-    }
-}
-
-@androidx.compose.ui.tooling.preview.Preview(name = "SubScreenBar", showBackground = true, backgroundColor = 0xFF131313)
-@Composable
-fun SubScreenBarPreview() {
-    GoTheme {
-        SubScreenBar(
-            title = "Display",
-            batteryLevel = 85,
-            isCharging = false,
-            onBack = { },
-        )
-    }
-}

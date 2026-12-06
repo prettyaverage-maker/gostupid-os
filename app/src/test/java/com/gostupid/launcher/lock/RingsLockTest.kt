@@ -61,15 +61,14 @@ class RingsLockLogicTest {
     @Test
     fun exitWaitsForTheAnimation() {
         LockState.lock()
-        LockState.animateExit = true
         LockState.release()
         assertTrue("plays its way out first", LockState.locked && LockState.leaving)
         LockState.release()  // a second signal (USER_PRESENT) changes nothing
         assertTrue(LockState.leaving)
         LockState.unlocked(); LockState.left()
         assertTrue(!LockState.locked && !LockState.leaving)
-        // Classic layout: no animation, straight out.
-        LockState.lock(); LockState.animateExit = false; LockState.release()
+        // The camera opened from the lock leaves without the animation.
+        LockState.lock(); LockState.camera = true; LockState.release()
         assertTrue(!LockState.locked && !LockState.leaving)
     }
 }

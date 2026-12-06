@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasSetTextAction
@@ -124,6 +126,19 @@ class TogetherLogicTest {
         assertTrue(nowItems(seenBoth, NOW).none { it is Now.Unread })
         val newer = seenBoth.copy(threads = seenBoth.threads + Thread("+61400000009", "Priya", "you up?", "now", NOW + 5_000, true))
         assertTrue(waiting(Word.Messages, newer, NOW + 6_000))
+    }
+
+    @Test
+    fun musicKnowsWhatItNeeds() {
+        assertEquals(MusicReady.NeedsKey, musicReady(null, false))
+        assertEquals(MusicReady.NeedsSignIn, musicReady("id", false))
+        assertEquals(MusicReady.Ready, musicReady("id", true))
+        assertEquals(listOf("Liked Songs", "Recently played"), quickSources(emptyList()).map { it.name })
+        assertEquals(Word.Music, matches("mus", people).first().word)
+        assertEquals(Word.Music, matches("play", people).first().word)
+        assertEquals(null, mapCardNotice(hasKey = true, hasLocation = true))
+        assertTrue(mapCardNotice(hasKey = false, hasLocation = true)!!.contains("key"))
+        assertTrue(mapCardNotice(hasKey = true, hasLocation = false)!!.contains("location"))
     }
 
     @Test
@@ -258,19 +273,52 @@ class TogetherScreenshotTest {
     }
     @Test fun camera() { show(Word.Camera); compose.onNodeWithText("FULL →").assertExists(); shot("08-camera") }
     @Test
-    fun mapsOpensTheMap() {
+    fun mapsOpensInItsCard() {
         var opened: Screen? = null
         compose.setContent { GoTheme { TogetherScreen(status = status, data = sample(), open = { opened = it }) } }
         compose.mainClock.advanceTimeBy(600)
         compose.onNodeWithText("maps").performClick()
-        compose.mainClock.advanceTimeBy(300)
-        assertEquals(Screen.Maps, opened)
-        // Typing it does the same.
-        opened = null
-        compose.onNodeWithTag("say-it").performTextInput("map")
-        compose.onNodeWithTag("say-it").performImeAction()
+        compose.mainClock.advanceTimeBy(800)
+        // The card: a map (a note in its place here, with no key or location), where to, and the way to the full map.
+        compose.onNodeWithText("WHERE TO?").assertExists()
+        assertEquals(null, opened)
+        shot("07-maps")
+        compose.onNodeWithText("FULL →").performClick()
         assertEquals(Screen.Maps, opened)
     }
+
+    @Test
+    fun musicCard() {
+        compose.setContent {
+            GoTheme {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).padding(24.dp)) {
+                    MusicCardBody(
+                        now = com.gostupid.launcher.music.NowPlaying("u", "Borderline", "Tame Impala", "The Slow Rush", 237_000, 84_000, paused = false),
+                        art = null, position = 84_000, playing = "u",
+                        sources = quickSources(listOf(
+                            com.gostupid.launcher.music.Source(com.gostupid.launcher.music.SourceKind.Playlist, "p1", "spotify:playlist:p1", "Morning", "42 songs"),
+                            com.gostupid.launcher.music.Source(com.gostupid.launcher.music.SourceKind.Playlist, "p2", "spotify:playlist:p2", "Running", "18 songs"),
+                        )),
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("Borderline").assertExists()
+        compose.onNodeWithText("Liked Songs").assertExists()
+        compose.onNodeWithText("Morning").assertExists()
+        shot("09-music")
+    }
+
+    @Test
+    fun musicOpensFromHome() {
+        show()
+        compose.onNodeWithText("music").performClick()
+        compose.mainClock.advanceTimeBy(800)
+        // Not set up in the test: the card says so and offers the way to finish.
+        compose.onNodeWithText("SET UP →").assertExists()
+        shot("09b-music-setup")
+    }
+
 }
 
 @RunWith(RobolectricTestRunner::class)

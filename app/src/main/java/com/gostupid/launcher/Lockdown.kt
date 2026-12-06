@@ -74,9 +74,6 @@ object Lockdown {
     // Stock apps stay reachable only while one of our tools still hands off to them.
     private fun allowedPackages(context: Context): Set<String> {
         val pm = context.packageManager
-        val handlers = AllTools.all.filterIsInstance<Tool.External>().mapNotNull {
-            pm.resolveActivity(it.intent(), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-        }
         val callAndSms = listOfNotNull(
             context.getSystemService(TelecomManager::class.java).defaultDialerPackage,
             Telephony.Sms.getDefaultSmsPackage(context),
@@ -87,6 +84,6 @@ object Lockdown {
         // Music plays through the Spotify app; it opens briefly the first time to approve GoStupid.
         val spotify = listOf(com.gostupid.launcher.music.SpotifyConfig.SPOTIFY_PACKAGE)
             .filter { runCatching { pm.getPackageInfo(it, 0) }.isSuccess }
-        return (listOf(context.packageName) + handlers + callAndSms + pairing + spotify).filter { it != "android" }.toSet()
+        return (listOf(context.packageName) + callAndSms + pairing + spotify).filter { it != "android" }.toSet()
     }
 }

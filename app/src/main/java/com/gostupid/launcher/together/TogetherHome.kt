@@ -50,6 +50,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -125,12 +131,22 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     val now = remember(data) { nowItems(data) }
     val found = remember(text, data.people, data.apps) { matches(text, data.people, data.apps) }
 
+    // The name of the tool you open travels from its row up into the top line, and back down when
+    // you leave, so you can see where it went. Positions are in this screen's own coordinates.
+    var frame by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    val rest = remember { androidx.compose.runtime.mutableStateMapOf<Word, Offset>() }
+    var promptAt by remember { mutableStateOf<Offset?>(null) }
+    var flying by remember { mutableStateOf<Pair<Word, Boolean>?>(null) }
+    val fly = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(flying) {
+        if (flying != null) { fly.snapTo(0f); fly.animateTo(1f, tween(FlowMs, easing = FlowEase)); flying = null }
+    }
+
     fun dismissKeyboard() { keyboard?.hide(); focus.clearFocus() }
-    fun close() { if (word != null) Halo.emit(HaloEvent.Close); word = null; text = ""; target = null; notesStart = NotesStart.List; onChanged() }
+    fun close() { if (word != null) Halo.emit(HaloEvent.Close); word?.let { flying = it to false }; word = null; text = ""; target = null; notesStart = NotesStart.List; onChanged() }
     fun openWord(w: Word, label: String = w.label) {
-        // Maps is the map: open it straight away, full screen.
-        if (w == Word.Maps) { dismissKeyboard(); text = ""; Halo.emit(HaloEvent.Open); open(Screen.Maps); return }
         dismissKeyboard(); word = w; text = label; Halo.emit(HaloEvent.Open)
+        flying = w to true
         // Looking is enough: opening a tool clears its dot and its card.
         when (w) {
             Word.Phone -> { Seen.markCalls(context); onChanged() }
@@ -187,7 +203,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     val promptStart = with(density) { (hole.center.x + hole.radius).toDp() } + 16.dp
     val promptTop = with(density) { hole.center.y.toDp() } - 17.dp
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(Color.Black).onGloballyPositioned { frame = it }) {
         Column(Modifier.fillMaxSize().imePadding().navigationBarsPadding().padding(horizontal = 24.dp)) {
             // Say it
             Row(
@@ -196,7 +212,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             ) {
                 Text("›", style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = Muted))
                 Spacer(Modifier.width(12.dp))
-                Box(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f).alpha(if (flying != null) 0f else 1f).onGloballyPositioned { c -> frame?.let { promptAt = it.localPositionOf(c, Offset.Zero) } }) {
                     // Empty line: the open tool's name, or the invitation to say something.
                     if (text.isEmpty()) Text(word?.label ?: "say it", style = TextStyle(fontFamily = Grotesk, fontSize = 22.sp, color = if (word != null) Ink else Color(0xFF3A3A3A)))
                     BasicTextField(
@@ -261,6 +277,10 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                         WordSection(
                             word = w, state = when { word == null -> 0; w == word -> 1; else -> -1 },
                             waiting = waiting(w, data),
+                            hideName = flying?.first == w,
+                            // While its name flies home, a closing tool's content fades out under it.
+                            fading = flying?.takeIf { it.first == w && !it.second }?.let { 1f - fly.value },
+                            onPlaced = { c -> if (word == null && flying == null && text.isBlank() && arrival.value == 1f) frame?.let { rest[w] = it.localPositionOf(c, Offset.Zero) } },
                             modifier = Modifier.height(h).alpha(dim).arrive(3 + w.ordinal),
                             onToggle = { if (word == w) close() else { target = null; notesStart = NotesStart.List; openWord(w) } },
                         ) {
@@ -268,8 +288,9 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                                 Word.Phone -> PhoneStage(data, open)
                                 Word.Messages -> MessagesStage(data, target)
                                 Word.Notes -> NotesStage(notesStart, onChanged)
-                                Word.Maps -> Unit
+                                Word.Maps -> CardMap { open(Screen.Maps) }
                                 Word.Camera -> CardCamera { open(Screen.Camera) }
+                                Word.Music -> CardMusic { open(Screen.Music) }
                             }
                         }
                     }
@@ -277,6 +298,20 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             }
         }
 
+        flying?.let { (w, opening) ->
+            val from = rest[w]
+            val to = promptAt
+            if (from != null && to != null) {
+                val t = if (opening) fly.value else 1f - fly.value
+                val size = 34f + (22f - 34f) * t
+                Text(
+                    w.label,
+                    style = TextStyle(fontFamily = Grotesk, fontSize = size.sp, letterSpacing = (-size * .015f).sp, color = Ink),
+                    maxLines = 1,
+                    modifier = Modifier.offset { IntOffset((from.x + (to.x - from.x) * t).roundToInt(), (from.y + (to.y - from.y) * t).roundToInt()) },
+                )
+            }
+        }
     }
 }
 
@@ -355,10 +390,16 @@ private fun Suggestions(found: List<Match>, run: (Match) -> Unit) {
 @Composable
 private fun WordSection(
     word: Word, state: Int, waiting: Boolean, modifier: Modifier,
+    hideName: Boolean = false, fading: Float? = null, onPlaced: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit = {},
     onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit,
 ) {
     val size = 34f
-    Column(modifier.fillMaxWidth()) {
+    // The tool's content eases in under the top line as its name arrives there.
+    val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(state == 1) {
+        if (state == 1) shown.animateTo(1f, tween(FlowMs, delayMillis = 70, easing = FlowEase)) else shown.snapTo(0f)
+    }
+    Column(modifier.fillMaxWidth().clipToBounds()) {
         if (state != 1) Row(
             Modifier.fillMaxWidth()
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggle)
@@ -369,6 +410,7 @@ private fun WordSection(
                 word.label,
                 style = TextStyle(fontFamily = Grotesk, fontSize = size.sp, letterSpacing = (-size * .015f).sp, color = if (state == -1) Muted else Ink),
                 maxLines = 1,
+                modifier = Modifier.alpha(if (hideName) 0f else 1f).onGloballyPositioned(onPlaced),
             )
             Spacer(Modifier.weight(1f))
             // One red dot: something is waiting in this tool.
@@ -377,7 +419,14 @@ private fun WordSection(
                 drawCircle(Alert, 4.dp.toPx())
             }
         }
-        if (state == 1) Column(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp), content = content)
+        if (state == 1 || fading != null) Column(
+            Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp).graphicsLayer {
+                val a = if (state == 1) shown.value else fading ?: 0f
+                alpha = a
+                translationY = (1f - a) * 14.dp.toPx()
+            },
+            content = content,
+        )
     }
 }
 
@@ -458,8 +507,9 @@ private fun ColumnScope.MessagesStage(data: HomeData, start: Thread?) {
     var to by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
     var sent by remember { mutableStateOf(false) }
-    val thread = replyTo
-    if (thread != null || composing) {
+    Flow(replyTo to composing, forward = replyTo != null || composing, modifier = Modifier.weight(1f).fillMaxWidth()) { (thread, writing) ->
+    Column(Modifier.fillMaxSize()) {
+    if (thread != null || writing) {
         Text(thread?.name ?: "New message", style = TextStyle(fontFamily = Grotesk, fontSize = 26.sp, color = Ink))
         if (thread != null && thread.snippet.isNotEmpty()) Text(thread.snippet, style = RowName.copy(color = Muted), modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
         if (thread == null) InlineField(to, "To") { to = it }
@@ -479,6 +529,8 @@ private fun ColumnScope.MessagesStage(data: HomeData, start: Thread?) {
             items(data.threads) { t -> StageRow(t.name, "${t.time} · ${t.snippet}", dot = t.unread) { replyTo = t; sent = false } }
             if (data.threads.isEmpty()) item { Text("No messages", style = Meta) }
         }
+    }
+    }
     }
 }
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -165,26 +166,30 @@ fun ColumnScope.NotesStage(start: NotesStart, onChanged: () -> Unit) {
     fun reload() { notes = store.all(); onChanged() }
     fun fresh(): Note { val now = System.currentTimeMillis(); return Note(now, "", listOf(Block(now + 1)), now) }
 
-    val id = openId
-    if (id == null) {
-        Text("+ NEW NOTE", style = Label.copy(color = Ink), modifier = Modifier.clickable { openId = -1L }.padding(vertical = 12.dp))
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            items(notes, key = { it.id }) { n ->
-                Column(Modifier.fillMaxWidth().clickable { openId = n.id }.padding(vertical = 11.dp)) {
-                    Text(n.name, style = TextStyle(fontFamily = Outfit, fontSize = 21.sp, color = Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text((if (n.pinned) "PINNED · " else "") + "${n.summary} · ${shortTime(n.updated)}", style = Label.copy(fontSize = 11.sp, letterSpacing = 0.sp))
+    // The list and a note trade places with a slide: forward into a note, back out to the list.
+    Flow(openId, forward = openId != null, modifier = Modifier.weight(1f).fillMaxWidth()) { id ->
+        Column(Modifier.fillMaxSize()) {
+            if (id == null) {
+                Text("+ NEW NOTE", style = Label.copy(color = Ink), modifier = Modifier.clickable { openId = -1L }.padding(vertical = 12.dp))
+                LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                    items(notes, key = { it.id }) { n ->
+                        Column(Modifier.fillMaxWidth().clickable { openId = n.id }.padding(vertical = 11.dp)) {
+                            Text(n.name, style = TextStyle(fontFamily = Outfit, fontSize = 21.sp, color = Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text((if (n.pinned) "PINNED · " else "") + "${n.summary} · ${shortTime(n.updated)}", style = Label.copy(fontSize = 11.sp, letterSpacing = 0.sp))
+                        }
+                    }
+                    if (notes.isEmpty()) item { Text("No notes yet", style = Label) }
                 }
+            } else {
+                val initial = remember(id) { notes.firstOrNull { it.id == id } ?: fresh() }
+                NoteEditor(
+                    initial = initial,
+                    onSave = { store.save(it) },
+                    onBack = { openId = null; reload() },
+                    onDelete = { store.delete(initial.id); openId = null; reload() },
+                )
             }
-            if (notes.isEmpty()) item { Text("No notes yet", style = Label) }
         }
-    } else {
-        val initial = remember(id) { notes.firstOrNull { it.id == id } ?: fresh() }
-        NoteEditor(
-            initial = initial,
-            onSave = { store.save(it) },
-            onBack = { openId = null; reload() },
-            onDelete = { store.delete(initial.id); openId = null; reload() },
-        )
     }
 }
 

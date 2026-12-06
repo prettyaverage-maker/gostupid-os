@@ -2,7 +2,7 @@
 phase: 10
 name: One OS
 branch: prototype/together
-status: in_progress
+status: complete
 started: 2026-12-06
 depends_on: [9]
 ---

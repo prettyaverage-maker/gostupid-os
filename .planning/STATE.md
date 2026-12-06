@@ -2,9 +2,9 @@
 gsd_state_version: "1.0"
 milestone: LightOS v1
 milestone_name: Roadmap
-status: unknown
+status: phase_10_complete
 stopped_at: context exhaustion at 77% (2026-12-01)
-last_updated: "2026-12-01T11:03:25.689Z"
+last_updated: "2026-12-06T09:30:00.000Z"
 state_head: f447bbb81ed8df500efab60bf5a205245de98056
 progress:
   total_phases: 7
@@ -15,13 +15,13 @@ progress:
 project: lightos
 phase_status: not_started
 git_commit: 4869218ef6dec8638bc42a8cd767ad688908b53b
-current_phase: 0
+current_phase: 10
 ---
 
 # LightOS — Project State
 
 ## Current Status
-**Phase 10 (One OS) in progress** on `prototype/together`. The project pivoted on 2026-12-06 from the LightOS v1 roadmap (tabs, widgets) to the Together design: say-it line, what-needs-you card, tool names that open in place, halo around the camera hole. Phases 1–6 below are the superseded roadmap and are kept for history.
+**Phase 10 (One OS) complete** on `prototype/together` (0.30.0, 120 tests). Next: phase 11. The project pivoted on 2026-12-06 from the LightOS v1 roadmap (tabs, widgets) to the Together design: say-it line, what-needs-you card, tool names that open in place, halo around the camera hole. Phases 1–6 below are the superseded roadmap and are kept for history.
 
 ## Phase Progress
 | Phase | Name | Status | Started | Completed | Notes |
@@ -30,7 +30,8 @@ current_phase: 0
 | 1 | Design System Foundation | ⏳ Pending | — | — | Blocks all subsequent phases |
 | 8 | Edge Scrubber Prototype | ⏭ Superseded by phase 9 | 2026-12-06 | — | Branch prototype/edge-scrubber |
 | 9 | Together + Halo Home | ✅ Done (0.24.1-together) | 2026-12-06 | 2026-12-06 | Home, halo, two-rings lock, notes as blocks, look locked in. Direct fingerprint parked (needs OS rebuild) |
-| 10 | One OS | 🔨 In progress | 2026-12-06 | — | Classic removed, flow transitions, controls pull-down, settings, maps card, music tool. Plan: phases/10-one-os/PLAN.md |
+| 10 | One OS | ✅ Done (0.30.0) | 2026-12-06 | 2026-12-06 | Classic removed, flow transitions, controls pull-down, settings, maps card, music tool. See phases/10-one-os/SUMMARY.md |
+| 11 | Every page in the new look | ⏳ Next | — | — | Deeper pages (Wi-Fi list, Clock, Calculator, Markets, Contacts, full Music/Maps, in-call), Phone and Messages variations once chosen |
 | 2 | Widget System Core | ⏳ Pending | — | — | Depends on Phase 1 |
 | 3 | Widget Implementations | ⏳ Pending | — | — | Depends on Phase 2 |
 | 4 | Gesture Navigation | ⏳ Pending | — | — | Depends on Phase 1 |

@@ -13,20 +13,20 @@ import com.gostupid.launcher.phone.RecentCall
 import com.gostupid.launcher.phone.recentCalls
 import com.gostupid.launcher.ui.shortTime
 
-/** The five words on the Together home, top to bottom. */
+/** The tools named on the home screen, top to bottom. */
 enum class Word(val label: String, val aliases: List<String>) {
     Phone("phone", listOf("phone", "call", "dial")),
     Messages("messages", listOf("messages", "message", "text", "sms")),
     Camera("camera", listOf("camera", "photo", "picture", "shoot")),
     Notes("notes", listOf("notes", "note", "write")),
     Maps("maps", listOf("maps", "map", "where", "go", "directions")),
+    Music("music", listOf("music", "songs", "spotify", "play", "playlist")),
 }
 
 /** Everything else is still one word away: type it on the say-it line. */
 val OtherScreens: List<Pair<Screen, List<String>>> = listOf(
     Screen.Settings to listOf("settings"),
     Screen.Clock to listOf("clock", "alarm", "timer", "stopwatch"),
-    Screen.Music to listOf("music", "spotify", "play"),
     Screen.Contacts to listOf("contacts", "people"),
     Screen.Calculator to listOf("calculator", "calc"),
     Screen.Markets to listOf("markets", "stocks", "shares"),
@@ -34,8 +34,6 @@ val OtherScreens: List<Pair<Screen, List<String>>> = listOf(
     Screen.Bluetooth to listOf("bluetooth"),
     Screen.Display to listOf("display", "brightness"),
     Screen.Mobile to listOf("mobile", "data", "network"),
-    Screen.LockWidgets to listOf("lock screen", "widgets"),
-    Screen.Tools to listOf("tools", "apps", "everything"),
 )
 
 data class Person(val name: String, val number: String) {
@@ -180,26 +178,13 @@ object Seen {
     fun markMessages(context: Context) = prefs(context).edit().putLong("messages", System.currentTimeMillis()).apply()
 }
 
-/** Classic home or the Together prototype, switched in Settings → Layout. */
+/** Shared state between the home screen and the frame around it. */
 object TogetherLayout {
-    private const val PREFS = "layout"
-    var on by mutableStateOf(false)
-        private set
-    /** True while a word is open or something is typed, so the halo stays dark and back collapses it. */
+    /** True while a tool is open or something is typed, so the halo stays dark and back collapses it. */
     var focused by mutableStateOf(false)
     var needsYou by mutableStateOf(false)
-    /** Collapses an open word or clears the say-it line; returns false if there was nothing to undo. */
+    /** Collapses an open tool or clears the say-it line; returns false if there was nothing to undo. */
     var collapse: (() -> Boolean)? = null
-    private var loaded = false
-
-    fun load(context: Context) {
-        if (loaded) return
-        loaded = true
-        on = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("together", false)
-    }
-
-    fun setOn(context: Context, value: Boolean) {
-        on = value
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("together", value).apply()
-    }
+    /** Closes the pull-down controls if they're open; returns false if they weren't. */
+    var closePanel: (() -> Boolean)? = null
 }

@@ -44,10 +44,9 @@ import com.gostupid.launcher.system.mobileInfo
 
 @Composable
 fun SettingsScreen(
-    currentTab: Screen,
-    onTabSelect: (Screen) -> Unit,
     status: Status,
     open: (Screen) -> Unit,
+    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val (tick, refresh) = rememberRefresh()
@@ -55,17 +54,16 @@ fun SettingsScreen(
     val bluetooth = remember { Bluetooth(context) }
     DisposableEffect(Unit) { onDispose { bluetooth.close() } }
 
-    MobileTabShell(
-        currentTab = currentTab,
-        onTabSelect = onTabSelect,
-        status = status,
+    MobileStackShell(
+        title = "Settings",
+        onBack = onBack,
         content = {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(top = 8.dp, bottom = 16.dp),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
             ) {
                 key(tick) {
                     SettingsSection("Connectivity") {
@@ -88,18 +86,7 @@ fun SettingsScreen(
                         SystemPages.network.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
                     }
 
-                    SettingsSection("Layout") {
-                        com.gostupid.launcher.together.TogetherLayout.load(context)
-                        SettingRow(
-                            "Home layout",
-                            if (com.gostupid.launcher.together.TogetherLayout.on) "Together (prototype)" else "Classic",
-                            detail = "Tap to switch. Together: say it, what needs you, and five words",
-                        ) {
-                            com.gostupid.launcher.together.TogetherLayout.setOn(context, !com.gostupid.launcher.together.TogetherLayout.on)
-                        }
-                    }
-
-                    if (com.gostupid.launcher.together.TogetherLayout.on) SettingsSection("Unlock") {
+                    SettingsSection("Unlock") {
                         com.gostupid.launcher.lock.DirectUnlock.load(context)
                         val direct = com.gostupid.launcher.lock.DirectUnlock
                         SettingRow(
@@ -130,7 +117,6 @@ fun SettingsScreen(
                             refresh()
                         }
                         SystemPages.sound.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
-                        SettingRow("Lock screen & widgets", "", detail = "What shows when the phone is locked") { open(Screen.LockWidgets) }
                     }
 
                     SettingsSection("Security") {
@@ -258,15 +244,8 @@ private fun StepButton(label: String, onClick: () -> Unit) {
 
 @Composable
 fun SettingsSection(title: String, content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-            modifier = Modifier.padding(bottom = 4.dp),
-        )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        com.gostupid.launcher.settings.Section(title)
         content()
     }
 }
