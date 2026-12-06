@@ -13,6 +13,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.gostupid.launcher.messages.Delivery
 import com.gostupid.launcher.messages.Message
+import com.gostupid.launcher.messages.deliveryShown
 import com.gostupid.launcher.messages.withPending
 import com.gostupid.launcher.panelRange
 import com.gostupid.launcher.panelTarget
@@ -103,6 +104,14 @@ class KeyboardTest {
         // Once the stored copy arrives, that takes its place: never two.
         val after = stored + Message(2, "yes, leaving now", 50_400, fromMe = true, delivery = Delivery.Sent)
         assertEquals(listOf(1L, 2L), withPending(after, listOf(mine)).map { it.id })
+        // The bubble takes the network's answer the moment it comes.
+        assertEquals(Delivery.Sending, deliveryShown(mine, null, 51_000))
+        assertEquals(Delivery.Sent, deliveryShown(mine, Delivery.Sent, 51_000))
+        assertEquals(Delivery.Failed, deliveryShown(mine, Delivery.Failed, 51_000))
+        // A stored message the phone never heard back about stops claiming to be sending.
+        val stuck = Message(9, "hello", 1_000, fromMe = true, delivery = Delivery.Sending)
+        assertEquals(Delivery.Sending, deliveryShown(stuck, null, 60_000))
+        assertEquals(Delivery.Sent, deliveryShown(stuck, null, 1_000 + 4 * 60_000))
         // The same words sent long ago don't hide a new send.
         val old = stored + Message(3, "yes, leaving now", 1_500, fromMe = true, delivery = Delivery.Sent)
         assertEquals(listOf(1L, 3L, -5L), withPending(old, listOf(mine)).map { it.id })

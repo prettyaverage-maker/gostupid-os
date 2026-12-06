@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.util.Log
 import android.os.IBinder
 import android.provider.Telephony
 import android.provider.Telephony.Sms
@@ -107,17 +108,24 @@ class SmsRepository(context: Context) {
         })
     }.getOrNull()
 
-    /** Sends a text. As the default SMS app GoStupid records it itself; otherwise Android does. */
-    fun send(address: String, body: String): Boolean {
-        if (app.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return false
-        val uri = if (isDefault) runCatching {
-            resolver.insert(Sms.Outbox.CONTENT_URI, ContentValues().apply {
-                put(Sms.ADDRESS, address); put(Sms.BODY, body); put(Sms.DATE, System.currentTimeMillis()); put(Sms.READ, 1)
-            })
-        }.getOrNull() else null
+    /**
+     * Sends a text. As the default SMS app GoStupid records it itself; otherwise Android does.
+     * [token] identifies this send to the screen that started it, so it can show sent or failed
+     * even if the stored copy is slow or missing.
+     */
+    fun send(address: String, body: String, token: Long = System.nanoTime()): Boolean {
+        if (app.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            Log.w(TAG, "Send refused: no SEND_SMS permission")
+            Outgoing.status[token] = Delivery.Failed
+            return false
+        }
+        val default = isDefault
+        val uri = if (default) store(address, body, Sms.MESSAGE_TYPE_OUTBOX) else null
+        Log.i(TAG, "Sending: default SMS app=$default, stored as $uri")
         val sent = PendingIntent.getBroadcast(
-            app, (uri?.lastPathSegment?.toIntOrNull() ?: 0),
-            Intent(app, SmsSentReceiver::class.java).setData(uri),
+            app, token.hashCode(),
+            Intent(app, SmsSentReceiver::class.java).setData(uri)
+                .putExtra(SmsSentReceiver.TOKEN, token).putExtra(SmsSentReceiver.ADDRESS, address).putExtra(SmsSentReceiver.BODY, body).putExtra(SmsSentReceiver.STORE, default),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return runCatching {
@@ -128,17 +136,49 @@ class SmsRepository(context: Context) {
             com.gostupid.launcher.together.Halo.emit(com.gostupid.launcher.together.HaloEvent.Sent)
             true
         }.getOrElse {
+            Log.w(TAG, "Send failed before it left the phone", it)
             uri?.let { u -> setType(u, Sms.MESSAGE_TYPE_FAILED) }
+            Outgoing.status[token] = Delivery.Failed
             false
         }
     }
 
+    /** Writes one of your own messages into the phone's store. Null (and logged) if the store refuses. */
+    fun store(address: String, body: String, type: Int): Uri? = runCatching {
+        resolver.insert(Sms.CONTENT_URI, ContentValues().apply {
+            put(Sms.ADDRESS, address); put(Sms.BODY, body); put(Sms.DATE, System.currentTimeMillis()); put(Sms.READ, 1); put(Sms.SEEN, 1); put(Sms.TYPE, type)
+        })
+    }.onFailure { Log.w(TAG, "Couldn't store the message", it) }.getOrNull()
+
     fun setType(uri: Uri, type: Int) = runCatching { resolver.update(uri, ContentValues().apply { put(Sms.TYPE, type) }, null, null) }
+        .onFailure { Log.w(TAG, "Couldn't mark $uri as type $type", it) }
 }
 
+private const val TAG = "GoSms"
+
+/** What became of each text sent this session, by its token: the network's answer, as soon as it comes. */
+object Outgoing {
+    val status = androidx.compose.runtime.mutableStateMapOf<Long, Delivery>()
+}
+
+/** Android calls this when the network has taken (or refused) a text. */
 class SmsSentReceiver : BroadcastReceiver() {
+    companion object {
+        const val TOKEN = "token"; const val ADDRESS = "address"; const val BODY = "body"; const val STORE = "store"
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
-        intent.data?.let { SmsRepository(context).setType(it, if (resultCode == Activity.RESULT_OK) Sms.MESSAGE_TYPE_SENT else Sms.MESSAGE_TYPE_FAILED) }
+        val ok = resultCode == Activity.RESULT_OK
+        val row = intent.data
+        Log.i(TAG, "Network answered: result=$resultCode (${if (ok) "sent" else "failed"}), stored row=$row")
+        val repo = SmsRepository(context)
+        if (row != null) repo.setType(row, if (ok) Sms.MESSAGE_TYPE_SENT else Sms.MESSAGE_TYPE_FAILED)
+        // It went but was never stored (the store refused it earlier): store it now so it's in the thread.
+        else if (intent.getBooleanExtra(STORE, false)) {
+            val address = intent.getStringExtra(ADDRESS); val body = intent.getStringExtra(BODY)
+            if (address != null && body != null) repo.store(address, body, if (ok) Sms.MESSAGE_TYPE_SENT else Sms.MESSAGE_TYPE_FAILED)
+        }
+        intent.getLongExtra(TOKEN, 0L).takeIf { it != 0L }?.let { Outgoing.status[it] = if (ok) Delivery.Sent else Delivery.Failed }
         SmsEvents.version++
     }
 }

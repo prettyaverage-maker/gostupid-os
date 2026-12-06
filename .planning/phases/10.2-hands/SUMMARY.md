@@ -31,3 +31,12 @@ tests: 121 passing
 ## Known gaps
 - No long-press accents, no emoji, no suggestions or autocorrect.
 - "Why a sent text didn't appear" was not reproduced; the likely cause was the cut-down reply stage in 0.30 and earlier, which never showed the thread. If it persists on 0.32, the stored copy isn't being written and needs a log.
+
+## Fixes after 0.32.0 (0.32.1)
+Reported on the phone:
+- **Android's globe and down-arrow strip covered the keyboard's bottom row.** With the app targeting Android 15 the keyboard window runs edge to edge, and the view left no room for the strip Android draws there. The keys now stop above whatever inset Android reports, and the keyboard asks Android to hide the strip where that's allowed.
+- **Sent texts stayed on SENDING.** Cause not yet known: every failure in the send path was swallowed silently. Now each send has a token; the bubble takes the network's answer directly; a text that went but was never stored is stored when the answer arrives; a stored message still "sending" after three minutes shows its time instead. The path logs under `GoSms`.
+
+Open:
+- Root cause of the SENDING state needs `adb logcat -d -s GoSms` from the phone after one send.
+- The full test suite stalled twice in this session (once in `MusicTest.podcastScreen`, once before any class finished) and passed when re-run. Intermittent; not yet diagnosed.

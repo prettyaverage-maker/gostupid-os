@@ -118,7 +118,10 @@ class KeyboardView(context: Context, private val onKey: (Key) -> Unit) : View(co
     private val density = resources.displayMetrics.density
     private val rowHeight = 54 * density
     private val padTop = 10 * density
-    private val padBottom = 22 * density   // clear of the home-gesture strip
+    // Android draws its own strip along the bottom while a keyboard is up (switch keyboard, hide
+    // keyboard, the home gesture bar). The keys stop above it, however tall it is on this phone.
+    private var systemStrip = 0
+    private val padBottom get() = maxOf(14 * density, systemStrip + 6 * density)
     private var placed: List<Placed> = emptyList()
     private val pressed = HashMap<Int, Placed>()   // pointer id → key
     private val repeat = Handler(Looper.getMainLooper())
@@ -128,9 +131,25 @@ class KeyboardView(context: Context, private val onKey: (Key) -> Unit) : View(co
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
 
-    init { setBackgroundColor(Color.BLACK) }
+    init {
+        setBackgroundColor(Color.BLACK)
+        setOnApplyWindowInsetsListener { _, insets -> noteStrip(insets); insets }
+    }
+
+    private fun noteStrip(insets: android.view.WindowInsets?) {
+        val types = android.view.WindowInsets.Type.navigationBars() or android.view.WindowInsets.Type.tappableElement() or android.view.WindowInsets.Type.captionBar()
+        val bottom = insets?.getInsets(types)?.bottom ?: return
+        if (bottom != systemStrip) { systemStrip = bottom; requestLayout() }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        noteStrip(rootWindowInsets)
+        requestApplyInsets()
+    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        noteStrip(rootWindowInsets)
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (padTop + rowHeight * 4 + padBottom).toInt())
     }
 
@@ -236,6 +255,9 @@ class GoKeyboard : InputMethodService() {
         }
         autoCapitalise()
         runCatching { window?.window?.navigationBarColor = Color.BLACK }
+        // Ask Android not to draw its own keyboard buttons under ours. Newer versions allow this;
+        // where they don't, the keys simply sit above the strip.
+        runCatching { window?.window?.insetsController?.hide(android.view.WindowInsets.Type.captionBar()) }
     }
 
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {

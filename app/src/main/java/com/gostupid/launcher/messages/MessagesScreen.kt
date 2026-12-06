@@ -129,6 +129,7 @@ fun MessagesScreen() {
                     Thread(
                         messages = messages,
                         onSend = { text -> if (!repo.send(v.address, text)) Notice.show("Couldn't send. Check the SMS permission and signal.") },
+                        onSendTracked = { text, token -> if (!repo.send(v.address, text, token)) Notice.show("Couldn't send. Check the SMS permission and signal.") },
                         onCall = { placeCall(context, v.address) },
                     )
                 },
@@ -210,6 +211,17 @@ private val stamp = SimpleDateFormat("MMM d HH:mm", Locale.getDefault())
 
 /** A conversation, laid out like the LightOS thread: your messages on the right, theirs on the left. */
 /**
+ * What to say about a message's delivery. A bubble you just sent takes the network's answer as soon
+ * as it comes. A stored message still marked as sending long after the fact is shown with its time:
+ * the phone never heard back, and "sending" would be a lie.
+ */
+fun deliveryShown(m: Message, answer: Delivery?, now: Long = System.currentTimeMillis()): Delivery = when {
+    m.id < 0 && answer != null -> answer
+    m.delivery == Delivery.Sending && now - m.date > 3 * 60_000 -> Delivery.Sent
+    else -> m.delivery
+}
+
+/**
  * The stored conversation plus anything just sent that the phone hasn't stored yet. Once a stored
  * message matches one you sent (same words, same moment), the stored one takes its place.
  */
@@ -217,7 +229,7 @@ fun withPending(messages: List<Message>, pending: List<Message>): List<Message> 
     messages + pending.filter { p -> messages.none { it.fromMe && it.body == p.body && it.date >= p.date - 10_000 } }
 
 @Composable
-fun Thread(messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit) {
+fun Thread(messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit, onSendTracked: ((String, Long) -> Unit)? = null) {
     var draft by remember { mutableStateOf("") }
     val list = rememberLazyListState()
     // What you've just sent shows at once, before the phone has stored it, and rises into place.
@@ -226,8 +238,10 @@ fun Thread(messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit
     LaunchedEffect(messages) { pending = pending.filter { p -> messages.none { it.fromMe && it.body == p.body && it.date >= p.date - 10_000 } } }
     LaunchedEffect(shown.size) { if (shown.isNotEmpty()) list.animateScrollToItem(shown.lastIndex + 1) }
     val send = { text: String ->
-        pending = pending + Message(id = -System.nanoTime(), body = text, date = System.currentTimeMillis(), fromMe = true, delivery = Delivery.Sending)
-        onSend(text)
+        // The token ties this bubble to the network's answer, so it can say sent or failed by itself.
+        val token = System.nanoTime()
+        pending = pending + Message(id = -token, body = text, date = System.currentTimeMillis(), fromMe = true, delivery = Delivery.Sending)
+        onSendTracked?.invoke(text, token) ?: onSend(text)
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -247,14 +261,15 @@ fun Thread(messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit
                     },
                     horizontalAlignment = if (m.fromMe) Alignment.End else Alignment.Start,
                 ) {
+                    val delivery = deliveryShown(m, Outgoing.status[-m.id])
                     Text(
-                        when (m.delivery) {
+                        when (delivery) {
                             Delivery.Sending -> "SENDING…"
                             Delivery.Failed -> "NOT SENT · TAP TO RETRY"
                             else -> stamp.format(Date(m.date)).uppercase()
                         },
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, color = if (m.delivery == Delivery.Failed) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant),
-                        modifier = if (m.delivery == Delivery.Failed) Modifier.clickable { onSend(m.body) } else Modifier,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, color = if (delivery == Delivery.Failed) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant),
+                        modifier = if (delivery == Delivery.Failed) Modifier.clickable { send(m.body) } else Modifier,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
