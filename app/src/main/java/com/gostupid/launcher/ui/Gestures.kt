@@ -80,7 +80,13 @@ fun Modifier.edgeGestures(
                     lastX = change.position.x
                     lastY = change.position.y
                 }
-                if (change.pressed && (abs(dx) > 16.dp.toPx() || abs(dy) > 16.dp.toPx())) change.consume()
+                // Only claim a swipe going our way: sideways from a side edge, upward from the bottom.
+                // Anything else (like scrubbing the edge rail up and down) is left to the screen.
+                val slop = 16.dp.toPx()
+                val sideways = side != 0 && abs(dx) > slop && abs(dx) > abs(dy)
+                val upward = fromBottom && -dy > slop && abs(dy) > abs(dx)
+                if (!sideways && !upward && (abs(dx) > slop || abs(dy) > slop)) return@awaitEachGesture
+                if (change.pressed && (sideways || upward)) change.consume()
                 // A light tick the moment the swipe passes the point where it will act, so you feel it land.
                 val past = (fromBottom && -dy > trigger && abs(dy) > abs(dx)) || (side != 0 && dx * side > trigger && abs(dx) > abs(dy))
                 if (past && !buzzed) { buzzed = true; haptic(false) }
