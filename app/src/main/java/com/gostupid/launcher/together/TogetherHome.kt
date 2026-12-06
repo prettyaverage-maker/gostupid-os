@@ -50,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.layout.layout
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.IntOffset
@@ -119,34 +121,44 @@ fun TogetherHome(status: Status, open: (Screen) -> Unit) {
 }
 
 /** The stateful layout without data loading, so tests can feed it examples. */
+
+/** One spring for the whole home screen: everything that moves when a tool opens moves on this. */
+private val Motion = androidx.compose.animation.core.spring<Float>(dampingRatio = 1f, stiffness = 300f)
+
+/** The stateful layout without data loading, so tests can feed it examples. */
 @Composable
 fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, onChanged: () -> Unit = {}, startWith: Word? = null) {
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
+    val chrome = com.gostupid.launcher.ui.LocalChrome.current
     var word by rememberSaveable { mutableStateOf(startWith) }
     var text by rememberSaveable { mutableStateOf("") }
-    var target by remember { mutableStateOf<Thread?>(null) }
     var notesStart by remember { mutableStateOf(NotesStart.List) }
     val now = remember(data) { nowItems(data) }
     val found = remember(text, data.people, data.apps) { matches(text, data.people, data.apps) }
 
-    // The name of the tool you open travels from its row up into the top line, and back down when
-    // you leave, so you can see where it went. Positions are in this screen's own coordinates.
+    // One motion. [openness] runs 0 → 1 as a tool opens and back as it closes, and the card, the gap,
+    // every name, the travelling name and the tool itself are all placed from it, so they move together.
+    // [shown] is the tool being drawn; it stays through the closing motion.
+    var shown by remember { mutableStateOf(startWith) }
+    val openness = remember { androidx.compose.animation.core.Animatable(if (startWith != null) 1f else 0f) }
+    LaunchedEffect(word) {
+        val w = word
+        if (w != null) { shown = w; openness.animateTo(1f, Motion) }
+        else { openness.animateTo(0f, Motion); shown = null }
+    }
+    val typing by animateFloatAsState(if (text.isNotBlank() && word == null) 1f else 0f, Motion, label = "typing")
+
+    // Where the travelling name starts (its row at rest) and ends (the top line), in this screen's coordinates.
     var frame by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     val rest = remember { androidx.compose.runtime.mutableStateMapOf<Word, Offset>() }
     var promptAt by remember { mutableStateOf<Offset?>(null) }
-    var flying by remember { mutableStateOf<Pair<Word, Boolean>?>(null) }
-    val fly = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(flying) {
-        if (flying != null) { fly.snapTo(0f); fly.animateTo(1f, tween(FlowMs, easing = FlowEase)); flying = null }
-    }
 
     fun dismissKeyboard() { keyboard?.hide(); focus.clearFocus() }
-    fun close() { if (word != null) Halo.emit(HaloEvent.Close); word?.let { flying = it to false }; word = null; text = ""; target = null; notesStart = NotesStart.List; onChanged() }
-    fun openWord(w: Word, label: String = w.label) {
-        dismissKeyboard(); word = w; text = label; Halo.emit(HaloEvent.Open)
-        flying = w to true
+    fun close() { if (word != null) Halo.emit(HaloEvent.Close); word = null; text = ""; notesStart = NotesStart.List; onChanged() }
+    fun openWord(w: Word) {
+        dismissKeyboard(); word = w; text = ""; Halo.emit(HaloEvent.Open)
         // Looking is enough: opening a tool clears its dot and its card.
         when (w) {
             Word.Phone -> { Seen.markCalls(context); onChanged() }
@@ -154,14 +166,12 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             else -> Unit
         }
     }
-    fun threadFor(number: String, name: String) = data.threads.firstOrNull { it.address.filter(Char::isDigit).takeLast(8) == number.filter(Char::isDigit).takeLast(8) }
-        ?: Thread(number, name, "", "", 0, false)
     fun run(m: Match) {
         val p = m.person
         when {
-            p != null && m.verb == "call" -> { placeCall(context, p.number); openWord(Word.Phone, m.label) }
-            p != null -> { target = threadFor(p.number, p.name); openWord(Word.Messages, m.label) }
-            m.word != null -> openWord(m.word, m.label)
+            p != null && m.verb == "call" -> { placeCall(context, p.number); openWord(Word.Phone) }
+            p != null -> { Router.go(Route.Conversation(p.number)); openWord(Word.Messages) }
+            m.word != null -> openWord(m.word)
             m.screen != null -> { dismissKeyboard(); text = ""; open(m.screen) }
             m.app != null -> {
                 dismissKeyboard(); text = ""
@@ -174,6 +184,10 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     SideEffect {
         TogetherLayout.focused = word != null || text.isNotBlank()
         TogetherLayout.needsYou = now.isNotEmpty()
+    }
+    // A tool asked for from elsewhere (a notification, a call link) opens here, in place.
+    LaunchedEffect(TogetherLayout.wanted) {
+        TogetherLayout.wanted?.let { openWord(it); TogetherLayout.wanted = null }
     }
     DisposableEffect(Unit) {
         TogetherLayout.collapse = {
@@ -196,29 +210,32 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     fun Modifier.arrive(i: Int) = this.graphicsLayer {
         val p = ((arrival.value - i * .06f) / .5f).coerceIn(0f, 1f)
         val e = Snappy.transform(p)
-        alpha = e
+        alpha *= e
         translationY = (1 - e) * 18.dp.toPx()
     }
     // The say-it line starts just right of the camera hole and is centred on it.
     val promptStart = with(density) { (hole.center.x + hole.radius).toDp() } + 16.dp
     val promptTop = with(density) { hole.center.y.toDp() } - 17.dp
+    val p = openness.value
+    val inFlight = shown != null && p > 0.001f && p < 0.999f
 
     Box(Modifier.fillMaxSize().background(Color.Black).onGloballyPositioned { frame = it }) {
-        Column(Modifier.fillMaxSize().imePadding().navigationBarsPadding().padding(horizontal = 24.dp)) {
-            // Say it
+        Column(Modifier.fillMaxSize().imePadding().navigationBarsPadding()) {
+            // The top line: say it, or where you are inside the open tool.
             Row(
-                Modifier.fillMaxWidth().padding(start = (promptStart - 24.dp).coerceAtLeast(0.dp), top = promptTop.coerceAtLeast(8.dp)).height(34.dp).arrive(0),
+                Modifier.fillMaxWidth().padding(start = promptStart, top = promptTop.coerceAtLeast(8.dp), end = 24.dp).height(34.dp).arrive(0),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("›", style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = Muted))
                 Spacer(Modifier.width(12.dp))
-                Box(Modifier.weight(1f).alpha(if (flying != null) 0f else 1f).onGloballyPositioned { c -> frame?.let { promptAt = it.localPositionOf(c, Offset.Zero) } }) {
-                    // Empty line: the open tool's name, or the invitation to say something.
-                    if (text.isEmpty()) Text(word?.label ?: "say it", style = TextStyle(fontFamily = Grotesk, fontSize = 22.sp, color = if (word != null) Ink else Color(0xFF3A3A3A)))
+                Box(Modifier.weight(1f).alpha(if (inFlight) 0f else 1f).onGloballyPositioned { c -> frame?.let { promptAt = it.localPositionOf(c, Offset.Zero) } }) {
+                    val here = word?.let { (chrome.title ?: it.label).lowercase() }
+                    if (text.isEmpty()) Text(here ?: "say it", maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(fontFamily = Grotesk, fontSize = 22.sp, color = if (here != null) Ink else Color(0xFF3A3A3A)))
                     BasicTextField(
                         value = text,
                         onValueChange = { v ->
-                            if (word != null) { word = null; target = null }
+                            if (word != null) word = null
                             text = v.lowercase()
                             Halo.emit(if (v.isEmpty()) HaloEvent.Close else HaloEvent.Type)
                         },
@@ -235,81 +252,141 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             }
             Spacer(Modifier.height(10.dp))
 
-            // What needs you, or what you're typing
-            AnimatedVisibility(
-                visible = word == null && text.isBlank(),
-                enter = expandVertically(tween(240, easing = Snappy)) + fadeIn(tween(180)),
-                exit = shrinkVertically(tween(220, easing = Snappy)) + fadeOut(tween(120)),
+            // What needs you. It folds away as a tool opens or as you type.
+            val folded = maxOf(p, typing)
+            Box(
+                Modifier.fillMaxWidth().fold(1f - folded).graphicsLayer { alpha = (1f - folded * 1.7f).coerceIn(0f, 1f) }.padding(horizontal = 24.dp).arrive(2),
             ) {
-                Box(Modifier.arrive(2)) { NowPager(now, status,
+                NowPager(now, status,
                     onCall = { placeCall(context, it); Seen.markCalls(context); onChanged() },
-                    onText = { number, name -> target = threadFor(number, name); openWord(Word.Messages) },
-                    onReply = { target = it; openWord(Word.Messages) },
-                    onThread = { Router.go(Route.Conversation(it.address)) },
+                    onText = { number, _ -> Router.go(Route.Conversation(number)); openWord(Word.Messages) },
+                    onReply = { Router.go(Route.Conversation(it.address)); openWord(Word.Messages) },
+                    onThread = { Router.go(Route.Conversation(it.address)); openWord(Word.Messages) },
                     onNote = { how -> notesStart = how; openWord(Word.Notes) },
-                    onMaps = { open(Screen.Maps) },
-                ) }
+                    onMaps = { openWord(Word.Maps) },
+                )
             }
-            AnimatedVisibility(visible = word == null && text.isNotBlank(), enter = fadeIn(tween(200)), exit = fadeOut(tween(120))) {
-                Suggestions(found, ::run)
-            }
+            if (typing > 0.01f && word == null) Box(Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = typing }) { Suggestions(found, ::run) }
 
-            // The five words
+            // The tools. At rest their names sit packed at the bottom; the one you open grows to fill the
+            // room while the others fold away beneath it.
             val lit = found.mapNotNull { it.word }.toSet()
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val total = maxHeight
-                val small = 0.dp
                 val count = Word.entries.size
-                // At rest the names sit packed at the bottom, in easy reach; an open tool takes the room above.
                 val row = minOf(66.dp, total / count)
-                val gap by animateDpAsState(if (word == null) total - row * count else 0.dp, tween(260, easing = Snappy), label = "gap")
                 Column(Modifier.fillMaxSize()) {
-                    Spacer(Modifier.height(gap))
+                    Spacer(Modifier.height((total - row * count) * (1f - p)))
                     Word.entries.forEach { w ->
-                        val h by animateDpAsState(
-                            when { word == null -> row; w == word -> total - small * (count - 1); else -> small },
-                            tween(260, easing = Snappy), label = "word-height",
-                        )
-                        val dim by animateFloatAsState(
-                            when { word != null && w != word -> 0f; word == null && text.isNotBlank() && w !in lit -> .18f; else -> 1f },
-                            tween(140), label = "dim",
-                        )
-                        WordSection(
-                            word = w, state = when { word == null -> 0; w == word -> 1; else -> -1 },
+                        val mine = w == shown
+                        val dim by animateFloatAsState(if (word == null && text.isNotBlank() && w !in lit) .18f else 1f, Motion, label = "dim")
+                        ToolSection(
+                            word = w, mine = mine, p = if (shown == null) 0f else p, row = row, total = total,
                             waiting = waiting(w, data),
-                            hideName = flying?.first == w,
-                            // While its name flies home, a closing tool's content fades out under it.
-                            fading = flying?.takeIf { it.first == w && !it.second }?.let { 1f - fly.value },
-                            onPlaced = { c -> if (word == null && flying == null && text.isBlank() && arrival.value == 1f) frame?.let { rest[w] = it.localPositionOf(c, Offset.Zero) } },
-                            modifier = Modifier.height(h).alpha(dim).arrive(3 + w.ordinal),
-                            onToggle = { if (word == w) close() else { target = null; notesStart = NotesStart.List; openWord(w) } },
-                        ) {
-                            when (w) {
-                                Word.Phone -> PhoneStage(data, open)
-                                Word.Messages -> MessagesStage(data, target)
-                                Word.Notes -> NotesStage(notesStart, onChanged)
-                                Word.Maps -> CardMap { open(Screen.Maps) }
-                                Word.Camera -> CardCamera { open(Screen.Camera) }
-                                Word.Music -> CardMusic { open(Screen.Music) }
-                            }
-                        }
+                            onPlaced = { c -> if (word == null && shown == null && text.isBlank() && arrival.value == 1f) frame?.let { rest[w] = it.localPositionOf(c, Offset.Zero) } },
+                            modifier = Modifier
+                                .height(if (mine) row + (total - row) * p else row * (1f - (if (shown == null) 0f else p)))
+                                .graphicsLayer { alpha = if (mine) 1f else dim * (1f - (if (shown == null) 0f else p) * 1.7f).coerceIn(0f, 1f) }
+                                .arrive(3 + w.ordinal),
+                            onOpen = { notesStart = NotesStart.List; openWord(w) },
+                        ) { ToolContent(w, notesStart, onClose = ::close, onChanged = onChanged) }
                     }
                 }
             }
         }
 
-        flying?.let { (w, opening) ->
-            val from = rest[w]
-            val to = promptAt
-            if (from != null && to != null) {
-                val t = if (opening) fly.value else 1f - fly.value
-                val size = 34f + (22f - 34f) * t
-                Text(
-                    w.label,
-                    style = TextStyle(fontFamily = Grotesk, fontSize = size.sp, letterSpacing = (-size * .015f).sp, color = Ink),
-                    maxLines = 1,
-                    modifier = Modifier.offset { IntOffset((from.x + (to.x - from.x) * t).roundToInt(), (from.y + (to.y - from.y) * t).roundToInt()) },
-                )
+        // The open tool's name, on its way between its row and the top line. Scaled in a layer, so the
+        // text is never laid out again mid-flight.
+        val w = shown
+        val from = w?.let { rest[it] }
+        val to = promptAt
+        if (w != null && inFlight && from != null && to != null) {
+            Text(
+                w.label,
+                style = TextStyle(fontFamily = Grotesk, fontSize = 34.sp, letterSpacing = (-.5).sp, color = Ink),
+                maxLines = 1,
+                modifier = Modifier.graphicsLayer {
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                    val s = 1f + (22f / 34f - 1f) * p
+                    scaleX = s; scaleY = s
+                    translationX = from.x + (to.x - from.x) * p
+                    translationY = from.y + (to.y - from.y) * p
+                },
+            )
+        }
+    }
+}
+
+/** Shows a fraction of its content's height, from the top, without re-measuring the content each frame. */
+private fun Modifier.fold(fraction: Float) = this.clipToBounds().layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, (placeable.height * fraction.coerceIn(0f, 1f)).roundToInt()) { placeable.place(0, 0) }
+}
+
+/** Lays its content out once at [height], pinned to the top, however tall its parent currently is. */
+private fun Modifier.pinnedHeight(height: androidx.compose.ui.unit.Dp) = this.layout { measurable, constraints ->
+    val h = height.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
+    layout(placeable.width, constraints.constrainHeight(h)) { placeable.place(0, 0) }
+}
+
+/**
+ * One tool on the home screen. At rest it is its name (and a dot if something is waiting). As it
+ * opens ([p] 0 → 1) the section grows; the tool itself is already laid out at full size underneath
+ * and is simply uncovered, fading in, so nothing inside it has to re-arrange while it moves.
+ */
+@Composable
+private fun ToolSection(
+    word: Word, mine: Boolean, p: Float, row: androidx.compose.ui.unit.Dp, total: androidx.compose.ui.unit.Dp, waiting: Boolean,
+    onPlaced: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit, modifier: Modifier, onOpen: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier.fillMaxWidth().clipToBounds()) {
+        if (mine) Box(
+            Modifier.fillMaxWidth().pinnedHeight(total).graphicsLayer {
+                alpha = ((p - .25f) / .75f).coerceIn(0f, 1f)
+                translationY = (1f - p) * 22.dp.toPx()
+            },
+        ) { content() }
+        if (!mine || p < 1f) Row(
+            Modifier.fillMaxWidth().height(row).padding(horizontal = 24.dp)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = p == 0f, onClick = onOpen),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                word.label,
+                style = TextStyle(fontFamily = Grotesk, fontSize = 34.sp, letterSpacing = (-.5).sp, color = Ink),
+                maxLines = 1,
+                // The opening tool's own name is the one travelling; hide the copy left behind.
+                modifier = Modifier.alpha(if (mine && p > 0f) 0f else 1f).onGloballyPositioned(onPlaced),
+            )
+            Spacer(Modifier.weight(1f))
+            // One red dot: something is waiting in this tool.
+            if (waiting) androidx.compose.foundation.Canvas(Modifier.width(20.dp).height(20.dp).graphicsLayer { alpha = 1f - p }.testTag("dot-${word.label}")) {
+                drawCircle(Alert.copy(alpha = .28f), 8.dp.toPx())
+                drawCircle(Alert, 4.dp.toPx())
+            }
+        }
+    }
+}
+
+/**
+ * The tool itself: the whole thing, in place. Nothing here opens a second screen. Camera and maps
+ * run nearly edge to edge with rounded corners; the rest keep the page margin.
+ */
+@Composable
+private fun ToolContent(word: Word, notesStart: NotesStart, onClose: () -> Unit, onChanged: () -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(com.gostupid.launcher.LocalAppBar provides true) {
+        when (word) {
+            Word.Phone -> com.gostupid.launcher.phone.PhoneScreen()
+            Word.Messages -> com.gostupid.launcher.messages.MessagesScreen()
+            Word.Music -> com.gostupid.launcher.music.MusicScreen()
+            Word.Notes -> Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) { NotesStage(notesStart, onChanged) }
+            Word.Camera -> Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, bottom = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp))) {
+                com.gostupid.launcher.camera.CameraScreen(secure = false, onExit = onClose)
+            }
+            Word.Maps -> Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, bottom = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp))) {
+                com.gostupid.launcher.maps.MapsScreen(onExit = onClose)
             }
         }
     }
@@ -387,158 +464,3 @@ private fun Suggestions(found: List<Match>, run: (Match) -> Unit) {
 }
 
 /** One word: big while idle, the whole stage when open (state 1), a small label when another is open (state -1). */
-@Composable
-private fun WordSection(
-    word: Word, state: Int, waiting: Boolean, modifier: Modifier,
-    hideName: Boolean = false, fading: Float? = null, onPlaced: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit = {},
-    onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit,
-) {
-    val size = 34f
-    // The tool's content eases in under the top line as its name arrives there.
-    val shown = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(state == 1) {
-        if (state == 1) shown.animateTo(1f, tween(FlowMs, delayMillis = 70, easing = FlowEase)) else shown.snapTo(0f)
-    }
-    Column(modifier.fillMaxWidth().clipToBounds()) {
-        if (state != 1) Row(
-            Modifier.fillMaxWidth()
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggle)
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                word.label,
-                style = TextStyle(fontFamily = Grotesk, fontSize = size.sp, letterSpacing = (-size * .015f).sp, color = if (state == -1) Muted else Ink),
-                maxLines = 1,
-                modifier = Modifier.alpha(if (hideName) 0f else 1f).onGloballyPositioned(onPlaced),
-            )
-            Spacer(Modifier.weight(1f))
-            // One red dot: something is waiting in this tool.
-            if (waiting) androidx.compose.foundation.Canvas(Modifier.width(20.dp).height(20.dp).testTag("dot-${word.label}")) {
-                drawCircle(Alert.copy(alpha = .28f), 8.dp.toPx())
-                drawCircle(Alert, 4.dp.toPx())
-            }
-        }
-        if (state == 1 || fading != null) Column(
-            Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp).graphicsLayer {
-                val a = if (state == 1) shown.value else fading ?: 0f
-                alpha = a
-                translationY = (1f - a) * 14.dp.toPx()
-            },
-            content = content,
-        )
-    }
-}
-
-// ---------- What each word opens into ----------
-
-@Composable
-private fun StageAction(label: String, color: Color = Ink, onClick: () -> Unit) {
-    Text(label, style = Action.copy(color = color), modifier = Modifier.clickable(onClick = onClick).padding(vertical = 12.dp))
-}
-
-@Composable
-private fun StageRow(title: String, meta: String, dot: Boolean = false, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (dot) { Box(Modifier.width(6.dp).height(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Ink)); Spacer(Modifier.width(10.dp)) }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = RowName, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (meta.isNotEmpty()) Text(meta, style = Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun ColumnScope.PhoneStage(data: HomeData, open: (Screen) -> Unit) {
-    val context = LocalContext.current
-    var dialing by remember { mutableStateOf(false) }
-    var number by remember { mutableStateOf("") }
-    var sheet by remember { mutableStateOf<Pair<String, String>?>(null) }
-    if (dialing) {
-        Text(number.ifEmpty { "—" }, style = TextStyle(fontFamily = Mono, fontSize = 30.sp, color = Ink), modifier = Modifier.padding(bottom = 8.dp))
-        listOf("123", "456", "789", "*0#").forEach { row ->
-            Row(Modifier.fillMaxWidth()) {
-                row.forEach { key ->
-                    Text(key.toString(), style = TextStyle(fontFamily = Grotesk, fontSize = 28.sp, color = Ink, textAlign = TextAlign.Center),
-                        modifier = Modifier.weight(1f).clickable { if (number.length < 16) { number += key; Halo.emit(HaloEvent.Tick) } }.padding(vertical = 12.dp))
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth()) {
-            StageAction("BACK", Muted) { if (number.isEmpty()) dialing = false else number = number.dropLast(1) }
-            Spacer(Modifier.weight(1f))
-            StageAction("CALL →") { if (number.isNotEmpty()) placeCall(context, number) }
-        }
-    } else {
-        Row(Modifier.fillMaxWidth()) {
-            StageAction("+ NEW CALL") { dialing = true }
-            Spacer(Modifier.weight(1f))
-            StageAction("CONTACTS →", Muted) { open(Screen.Contacts) }
-        }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            items(data.recents.distinctBy { it.number }.take(15)) { call ->
-                val kind = when (call.kind) { CallKind.Missed -> "missed"; CallKind.Incoming -> "in"; CallKind.Outgoing -> "out" }
-                StageRow(call.name ?: call.number, "$kind · ${shortTime(call.date)}") { sheet = (call.name ?: call.number) to call.number }
-            }
-            if (data.recents.isEmpty()) item { Text("No recent calls", style = Meta) }
-        }
-    }
-    sheet?.let { (name, num) ->
-        ContactActionSheet(
-            name = name, number = num,
-            onCall = { sheet = null; placeCall(context, num) },
-            onMessage = { sheet = null; Router.go(Route.Conversation(num)) },
-            onDismiss = { sheet = null },
-        )
-    }
-}
-
-@Composable
-private fun ColumnScope.MessagesStage(data: HomeData, start: Thread?) {
-    val context = LocalContext.current
-    var replyTo by remember(start) { mutableStateOf(start) }
-    // Reading a conversation marks it read and clears its notification.
-    LaunchedEffect(replyTo) {
-        val t = replyTo ?: return@LaunchedEffect
-        withContext(Dispatchers.IO) { if (t.threadId >= 0) SmsRepository(context).markRead(t.threadId) }
-        runCatching { context.getSystemService(android.app.NotificationManager::class.java).cancel(t.address.hashCode()) }
-    }
-    var composing by remember { mutableStateOf(false) }
-    var to by remember { mutableStateOf("") }
-    var body by remember { mutableStateOf("") }
-    var sent by remember { mutableStateOf(false) }
-    Flow(replyTo to composing, forward = replyTo != null || composing, modifier = Modifier.weight(1f).fillMaxWidth()) { (thread, writing) ->
-    Column(Modifier.fillMaxSize()) {
-    if (thread != null || writing) {
-        Text(thread?.name ?: "New message", style = TextStyle(fontFamily = Grotesk, fontSize = 26.sp, color = Ink))
-        if (thread != null && thread.snippet.isNotEmpty()) Text(thread.snippet, style = RowName.copy(color = Muted), modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
-        if (thread == null) InlineField(to, "To") { to = it }
-        InlineField(body, "Write…") { body = it; sent = false }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            StageAction("BACK", Muted) { replyTo = null; composing = false; body = ""; to = "" }
-            Spacer(Modifier.weight(1f))
-            if (thread != null && thread.date > 0) { StageAction("THREAD", Muted) { Router.go(Route.Conversation(thread.address)) }; Spacer(Modifier.width(22.dp)) }
-            StageAction(if (sent) "SENT" else "SEND →") {
-                val address = thread?.address ?: to.trim()
-                if (address.isNotEmpty() && body.isNotBlank() && SmsRepository(context).send(address, body.trim())) { body = ""; sent = true }
-            }
-        }
-    } else {
-        StageAction("+ NEW MESSAGE") { composing = true }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            items(data.threads) { t -> StageRow(t.name, "${t.time} · ${t.snippet}", dot = t.unread) { replyTo = t; sent = false } }
-            if (data.threads.isEmpty()) item { Text("No messages", style = Meta) }
-        }
-    }
-    }
-    }
-}
-
-@Composable
-private fun InlineField(value: String, hint: String, onChange: (String) -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        if (value.isEmpty()) Text(hint, style = RowName.copy(color = Color(0xFF3A3A3A)))
-        BasicTextField(value, onChange, textStyle = RowName, cursorBrush = SolidColor(Ink), modifier = Modifier.fillMaxWidth())
-    }
-    Box(Modifier.fillMaxWidth().height(1.dp).background(Faint))
-}

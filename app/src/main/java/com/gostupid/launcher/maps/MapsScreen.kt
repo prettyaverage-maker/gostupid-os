@@ -65,14 +65,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** What the home screen's maps card asked the full map to open on. Read once. */
-object MapsLaunch {
-    class Request(val place: Place? = null, val search: Boolean = false)
-    private var pending: Request? = null
-    fun ask(place: Place? = null, search: Boolean = false) { pending = Request(place, search) }
-    fun take(): Request? = pending.also { pending = null }
-}
-
 private sealed interface MapState {
     data object Explore : MapState
     data object Search : MapState
@@ -345,15 +337,6 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
     fun open(place: Place, back: MapState) {
         saved.remember(place)
         state = MapState.Viewing(place, back)
-    }
-
-    // Arriving from the home screen's maps card with somewhere in mind: go straight there.
-    LaunchedEffect(Unit) {
-        val wanted = MapsLaunch.take() ?: return@LaunchedEffect
-        when {
-            wanted.place != null -> open(wanted.place, MapState.Explore)
-            wanted.search -> { query = ""; state = MapState.Search }
-        }
     }
 
     LaunchedEffect(query, state is MapState.Search, near != null) {

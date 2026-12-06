@@ -44,6 +44,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -85,9 +86,10 @@ private val Faint = Color(0xFF2B2B2B)
 private val Label = TextStyle(fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.4.sp, color = Muted)
 
 /**
- * Pull down on the home screen and it gives way: the card and the tool names slide down and fade as
- * the controls come in on plain black, following your finger. Let go past halfway and it stays;
- * swipe up, go back or go home to bring the tools back.
+ * The home screen gives way in two directions, following your finger.
+ * Pull down: the card and tool names slide down and fade as the controls come in from above.
+ * Push up: they slide up and fade as the rest of the tools rise from below.
+ * Let go past a third of the way and it stays; the opposite swipe, back, or home puts the tools back.
  */
 @Composable
 fun QuickPanelHost(
@@ -99,41 +101,49 @@ fun QuickPanelHost(
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val progress = remember { Animatable(0f) }
-    val travel = with(density) { 380.dp.toPx() }
+    // -1 = other tools fully up, 0 = home, +1 = controls fully down. Set directly while dragging, so it
+    // never trails the finger; a spring carries it the rest of the way on release.
+    var progress by remember { mutableFloatStateOf(0f) }
+    var settling by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val travel = with(density) { 360.dp.toPx() }
 
-    fun settle(velocity: Float) {
-        val target = when {
-            velocity > 900 -> 1f
-            velocity < -900 -> 0f
-            progress.value > 0.4f -> 1f
+    fun glide(target: Float, velocity: Float = 0f) {
+        settling?.cancel()
+        settling = scope.launch {
+            androidx.compose.animation.core.animate(progress, target, velocity / travel, spring(dampingRatio = 1f, stiffness = 280f)) { v, _ -> progress = v }
+        }
+    }
+    fun settle(velocity: Float) = glide(
+        when {
+            velocity > 900 -> if (progress < -.05f) 0f else 1f
+            velocity < -900 -> if (progress > .05f) 0f else -1f
+            progress > 0.33f -> 1f
+            progress < -0.33f -> -1f
             else -> 0f
-        }
-        scope.launch {
-            progress.animateTo(target, spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow), initialVelocity = velocity / travel)
-        }
-    }
-
+        },
+        velocity,
+    )
     val drag = rememberDraggableState { delta ->
-        scope.launch { progress.snapTo((progress.value + delta / travel).coerceIn(0f, 1f)) }
+        settling?.cancel()
+        progress = (progress + delta / travel).coerceIn(-1f, 1f)
     }
-    val close = { scope.launch { progress.animateTo(0f, tween(220)) }; Unit }
+    val close = { glide(0f) }
 
-    BackHandler(enabled = progress.value > 0f) { close() }
-    // GoStupid's own back and home gestures close it too.
-    DisposableEffect(Unit) {
-        TogetherLayout.closePanel = { if (progress.value > 0f) { close(); true } else false }
-        onDispose { TogetherLayout.closePanel = null }
+    BackHandler(enabled = progress != 0f) { close() }
+    // GoStupid's own back and home gestures close it too; home on the home screen raises the other tools.
+    DisposableEffect(enabled) {
+        TogetherLayout.closePanel = { if (progress != 0f) { close(); true } else false }
+        TogetherLayout.openDrawer = { if (enabled) glide(-1f) }
+        onDispose { TogetherLayout.closePanel = null; TogetherLayout.openDrawer = null }
     }
 
-    // The screen itself, swept down and out as the controls arrive.
+    // The screen itself, carried along with the drag.
     Box(
         Modifier.fillMaxSize()
             .then(if (enabled && anywhere) Modifier.draggable(drag, Orientation.Vertical, onDragStopped = { settle(it) }) else Modifier)
             .graphicsLayer {
-                val p = progress.value
-                translationY = p * 150.dp.toPx()
-                alpha = (1f - p * 1.5f).coerceIn(0f, 1f)
+                translationY = progress * 140.dp.toPx()
+                alpha = (1f - kotlin.math.abs(progress) * 1.6f).coerceIn(0f, 1f)
             }
     ) { content() }
 
@@ -142,19 +152,52 @@ fun QuickPanelHost(
         Box(Modifier.fillMaxWidth().height(28.dp).draggable(drag, Orientation.Vertical, onDragStopped = { settle(it) }))
     }
 
-    val p = progress.value
-    if (p <= 0f) return
+    val amount = kotlin.math.abs(progress)
+    if (amount <= 0f) return
+    val down = progress > 0f
     Box(
         Modifier.fillMaxSize()
             .graphicsLayer {
-                alpha = ((p - .2f) / .8f).coerceIn(0f, 1f)
-                translationY = (p - 1f) * 70.dp.toPx()
+                alpha = ((amount - .15f) / .85f).coerceIn(0f, 1f)
+                translationY = (if (down) -1f else 1f) * (1f - amount) * 90.dp.toPx()
             }
             .draggable(drag, Orientation.Vertical, onDragStopped = { settle(it) })
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-            .testTag("controls")
+            .testTag(if (down) "controls" else "more-tools")
     ) {
-        QuickPanel(status, onClose = close, open = open)
+        if (down) QuickPanel(status, onClose = close, open = open)
+        else MoreTools(onClose = close, open = { close(); open(it) })
+    }
+}
+
+/** Everything that isn't one of the home screen's tools: the built-in extras, then any other apps on the phone. */
+@Composable
+fun MoreTools(onClose: () -> Unit, open: (Screen) -> Unit, apps: List<com.gostupid.launcher.together.AppEntry>? = null) {
+    val context = LocalContext.current
+    val installed = apps ?: remember { com.gostupid.launcher.together.installedApps(context) }
+    val plain = remember { MutableInteractionSource() }
+    Column(Modifier.fillMaxSize().background(Color.Black).underTopLine()) {
+        TopLine("more", onClose)
+        // Packed at the bottom like the home screen's names, with other apps above, nearest the thumb last.
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState(), reverseScrolling = true).padding(horizontal = 24.dp), verticalArrangement = Arrangement.Bottom) {
+            if (installed.isNotEmpty()) {
+                Text("APPS", style = Label, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                installed.forEach { app ->
+                    Text(app.label.lowercase(), style = TextStyle(fontFamily = Outfit, fontSize = 22.sp, color = Muted), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().clickable(interactionSource = plain, indication = null) {
+                            onClose()
+                            runCatching { context.startActivity(context.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                                .onFailure { Notice.show("Can't open ${app.label} here") }
+                        }.padding(vertical = 9.dp))
+                }
+                Spacer(Modifier.height(18.dp))
+            }
+            listOf(Screen.Contacts, Screen.Clock, Screen.Calculator, Screen.Markets, Screen.Settings).forEach { s ->
+                Row(Modifier.fillMaxWidth().height(66.dp).clickable(interactionSource = plain, indication = null) { open(s) }, verticalAlignment = Alignment.CenterVertically) {
+                    Text(s.title.lowercase(), style = TextStyle(fontFamily = Outfit, fontSize = 34.sp, letterSpacing = (-.5).sp, color = Ink))
+                }
+            }
+        }
     }
 }
 
@@ -196,7 +239,6 @@ fun QuickPanel(status: Status, onClose: () -> Unit, open: (Screen) -> Unit) {
             onMusicOpen = { go(Screen.Music) },
             brightness = if (Brightness.canWrite(context)) Brightness.percent(context) / 100f else null,
             onBrightness = { Brightness.setPercent(context, (it * 100).toInt()) },
-            more = listOf(Screen.Clock, Screen.Calculator, Screen.Contacts, Screen.Markets).map { it.title.lowercase() to { go(it) } },
             onSettings = { go(Screen.Settings) },
             onClose = onClose,
         )

@@ -4,7 +4,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -22,9 +24,11 @@ const val FlowMs = 280
  */
 fun flowSpec(forward: Boolean): ContentTransform {
     val dir = if (forward) 1 else -1
+    val move = spring<IntOffset>(dampingRatio = 1f, stiffness = 300f)
+    val fade = spring<Float>(dampingRatio = 1f, stiffness = 300f)
     return ContentTransform(
-        targetContentEnter = slideInHorizontally(tween(FlowMs, easing = FlowEase)) { dir * it / 5 } + fadeIn(tween(FlowMs * 2 / 3, delayMillis = 40)),
-        initialContentExit = slideOutHorizontally(tween(FlowMs, easing = FlowEase)) { -dir * it / 5 } + fadeOut(tween(FlowMs / 2)),
+        targetContentEnter = slideInHorizontally(move) { dir * it / 6 } + fadeIn(fade),
+        initialContentExit = slideOutHorizontally(move) { -dir * it / 6 } + fadeOut(spring(dampingRatio = 1f, stiffness = 600f)),
         sizeTransform = SizeTransform(clip = false),
     )
 }

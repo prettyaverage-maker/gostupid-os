@@ -85,6 +85,17 @@ class ScreenshotTest {
         compose.waitForIdle()
         compose.onNodeWithText("phone").assertExists()
 
+        // Push up on home: the other tools rise from below. Markets is one of them.
+        compose.onAllNodes(isRoot())[0].performTouchInput { swipe(start = Offset(width / 2f, height * 0.6f), end = Offset(width / 2f, height * 0.2f), durationMillis = 250) }
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("more-tools").assertCountEquals(1)
+        capture("02b-more-tools")
+        compose.onNodeWithText("calculator").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithContentDescription("Back").assertCountEquals(1)
+        back()
+        compose.onNodeWithText("phone").assertExists()
+
         // Pull down on home: the tools give way to the controls. The arrow puts them back.
         compose.onAllNodes(isRoot())[0].performTouchInput { swipe(start = Offset(width / 2f, height * 0.35f), end = Offset(width / 2f, height * 0.85f), durationMillis = 250) }
         compose.waitForIdle()

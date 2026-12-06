@@ -21,7 +21,7 @@ current_phase: 10
 # LightOS — Project State
 
 ## Current Status
-**Phase 10 (One OS) complete** on `prototype/together` (0.30.0, 120 tests). Next: phase 11. The project pivoted on 2026-12-06 from the LightOS v1 roadmap (tabs, widgets) to the Together design: say-it line, what-needs-you card, tool names that open in place, halo around the camera hole. Phases 1–6 below are the superseded roadmap and are kept for history.
+**Phase 10.1 complete** on `prototype/together` (0.31.0 release build, 113 tests). Next: phase 11, once the motion is confirmed smooth on the phone. The project pivoted on 2026-12-06 from the LightOS v1 roadmap (tabs, widgets) to the Together design: say-it line, what-needs-you card, tool names that open in place, halo around the camera hole. Phases 1–6 below are the superseded roadmap and are kept for history.
 
 ## Phase Progress
 | Phase | Name | Status | Started | Completed | Notes |
@@ -31,6 +31,7 @@ current_phase: 10
 | 8 | Edge Scrubber Prototype | ⏭ Superseded by phase 9 | 2026-12-06 | — | Branch prototype/edge-scrubber |
 | 9 | Together + Halo Home | ✅ Done (0.24.1-together) | 2026-12-06 | 2026-12-06 | Home, halo, two-rings lock, notes as blocks, look locked in. Direct fingerprint parked (needs OS rebuild) |
 | 10 | One OS | ✅ Done (0.30.0) | 2026-12-06 | 2026-12-06 | Classic removed, flow transitions, controls pull-down, settings, maps card, music tool. See phases/10-one-os/SUMMARY.md |
+| 10.1 | In place, one motion | ✅ Done (0.31.0) | 2026-12-06 | 2026-12-06 | Full tools open in place, one spring per transition, swipe-up drawer, release builds. See phases/10.1-in-place/SUMMARY.md |
 | 11 | Every page in the new look | ⏳ Next | — | — | Deeper pages (Wi-Fi list, Clock, Calculator, Markets, Contacts, full Music/Maps, in-call), Phone and Messages variations once chosen |
 | 2 | Widget System Core | ⏳ Pending | — | — | Depends on Phase 1 |
 | 3 | Widget Implementations | ⏳ Pending | — | — | Depends on Phase 2 |

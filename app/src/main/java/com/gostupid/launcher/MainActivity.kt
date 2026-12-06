@@ -50,6 +50,7 @@ import com.gostupid.launcher.together.Flow
 import com.gostupid.launcher.together.HaloOverlay
 import com.gostupid.launcher.together.TogetherHome
 import com.gostupid.launcher.together.TogetherLayout
+import com.gostupid.launcher.together.wordFor
 import com.gostupid.launcher.phone.PhoneScreen
 import com.gostupid.launcher.phone.placeCall
 import com.gostupid.launcher.settings.BluetoothScreen
@@ -135,7 +136,12 @@ private fun App(onUnlock: () -> Unit) {
     val recents = remember { androidx.compose.runtime.mutableStateListOf<Screen>() }
     var showApps by remember { mutableStateOf(false) }
     val open: (Screen) -> Unit = { target ->
-        if (target == Screen.Home) {
+        val inPlace = wordFor(target)
+        if (inPlace != null) {
+            // Phone, messages, camera, maps and music live on the home screen: go there and open it in place.
+            if (screen != Screen.Home) { forward = false; stack = arrayListOf(Screen.Home.name) }
+            TogetherLayout.wanted = inPlace
+        } else if (target == Screen.Home) {
             forward = false
             stack = arrayListOf(Screen.Home.name)
         } else if (target != screen) {
@@ -173,6 +179,8 @@ private fun App(onUnlock: () -> Unit) {
             showApps -> showApps = false
             screen != Screen.Home -> chrome.back?.invoke() ?: pop()
             TogetherLayout.closePanel?.invoke() == true -> Unit
+            // Inside an open tool, back steps back within it first (a conversation to the inbox), then home.
+            TogetherLayout.focused && chrome.back != null -> chrome.back?.invoke()
             else -> TogetherLayout.collapse?.invoke()
         }
     }
@@ -194,7 +202,13 @@ private fun App(onUnlock: () -> Unit) {
                 .edgeGestures(
                     enabled = !LockState.locked,
                     onBack = goBack,
-                    onHome = { showApps = false; TogetherLayout.closePanel?.invoke(); TogetherLayout.collapse?.invoke(); open(Screen.Home) },
+                    onHome = {
+                        showApps = false
+                        val closed = TogetherLayout.closePanel?.invoke() == true
+                        val collapsed = TogetherLayout.collapse?.invoke() == true
+                        // Already at rest on home: the home gesture raises the other tools.
+                        if (screen == Screen.Home && !closed && !collapsed) TogetherLayout.openDrawer?.invoke() else open(Screen.Home)
+                    },
                     onApps = { showApps = true },
                     haptic = gestureHaptic,
                 )
@@ -215,10 +229,6 @@ private fun App(onUnlock: () -> Unit) {
                         Screen.Bluetooth -> BluetoothScreen(onBack = pop)
                         Screen.Mobile -> MobileScreen(onBack = pop)
 
-                        // Full-screen, with their own exits
-                        Screen.Maps -> MapsScreen(onExit = pop)
-                        Screen.Camera -> CameraScreen(secure = false, onExit = pop)
-
                         // Everything else sits under the shared top line
                         else -> AppScreen(
                             title = chrome.title ?: shown.title,
@@ -227,14 +237,11 @@ private fun App(onUnlock: () -> Unit) {
                             when (shown) {
                                 Screen.Calculator -> CalculatorScreen()
                                 Screen.Markets -> MarketsScreen()
-                                Screen.Phone -> PhoneScreen()
                                 Screen.Contacts -> ContactsBrowser(
                                     onCall = { placeCall(context, it) },
                                     onMessage = { Router.go(Route.Conversation(it)) },
                                 )
-                                Screen.Messages -> MessagesScreen()
                                 Screen.Clock -> ClockScreen()
-                                Screen.Music -> MusicScreen()
                                 else -> Unit
                             }
                         }

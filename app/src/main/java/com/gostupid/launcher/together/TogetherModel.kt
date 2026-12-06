@@ -187,4 +187,18 @@ object TogetherLayout {
     var collapse: (() -> Boolean)? = null
     /** Closes the pull-down controls if they're open; returns false if they weren't. */
     var closePanel: (() -> Boolean)? = null
+    /** Raises the drawer of other tools from the bottom of the home screen. */
+    var openDrawer: (() -> Unit)? = null
+    /** A tool something outside the home screen wants opened; the home screen opens it in place. */
+    var wanted by mutableStateOf<Word?>(null)
+}
+
+/** The tools that open in place on the home screen, by the screen name the rest of the app knows them by. */
+fun wordFor(screen: Screen): Word? = when (screen) {
+    Screen.Phone -> Word.Phone
+    Screen.Messages -> Word.Messages
+    Screen.Camera -> Word.Camera
+    Screen.Maps -> Word.Maps
+    Screen.Music -> Word.Music
+    else -> null
 }

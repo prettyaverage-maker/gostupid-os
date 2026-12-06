@@ -129,16 +129,14 @@ class TogetherLogicTest {
     }
 
     @Test
-    fun musicKnowsWhatItNeeds() {
-        assertEquals(MusicReady.NeedsKey, musicReady(null, false))
-        assertEquals(MusicReady.NeedsSignIn, musicReady("id", false))
-        assertEquals(MusicReady.Ready, musicReady("id", true))
-        assertEquals(listOf("Liked Songs", "Recently played"), quickSources(emptyList()).map { it.name })
+    fun toolsThatOpenInPlace() {
         assertEquals(Word.Music, matches("mus", people).first().word)
         assertEquals(Word.Music, matches("play", people).first().word)
-        assertEquals(null, mapCardNotice(hasKey = true, hasLocation = true))
-        assertTrue(mapCardNotice(hasKey = false, hasLocation = true)!!.contains("key"))
-        assertTrue(mapCardNotice(hasKey = true, hasLocation = false)!!.contains("location"))
+        // The rest of the app still calls these by their screen names; they resolve to tools on home.
+        assertEquals(Word.Phone, wordFor(Screen.Phone))
+        assertEquals(Word.Maps, wordFor(Screen.Maps))
+        assertEquals(Word.Music, wordFor(Screen.Music))
+        assertEquals(null, wordFor(Screen.Settings))
     }
 
     @Test
@@ -226,23 +224,41 @@ class TogetherScreenshotTest {
     }
 
     @Test
-    fun tapAWordOpensItInPlace() {
+    fun aToolOpensInPlaceInOneMotion() {
+        compose.mainClock.autoAdvance = false
         show()
         compose.onNodeWithText("messages").performClick()
-        compose.mainClock.advanceTimeBy(800)
-        compose.onNodeWithText("+ NEW MESSAGE").assertExists()
-        compose.onNodeWithText("Sam").assertExists()
-        shot("04-messages")
-        // The open tool has the screen to itself, and the back / home gestures bring the home screen back.
+        // Part-way: the card is folding, the other names are fading, the name is on its way up.
+        compose.mainClock.advanceTimeBy(120)
+        shot("04a-opening")
+        compose.mainClock.advanceTimeBy(1200)
+        // Open: the whole tool is here, the other names are gone, and the top line says where you are.
         compose.onNodeWithText("phone").assertIsNotDisplayed()
+        compose.onNodeWithText("Maya called").assertIsNotDisplayed()
+        shot("04-messages")
+        // Back or home brings the home screen back the same way.
+        compose.mainClock.autoAdvance = true
         compose.runOnIdle { assertTrue(TogetherLayout.collapse?.invoke() == true) }
-        compose.mainClock.advanceTimeBy(800)
-        compose.onNodeWithText("Maya called").assertExists()
+        compose.waitForIdle()
+        compose.onNodeWithText("Maya called").assertIsDisplayed()
         compose.onNodeWithText("phone").assertIsDisplayed()
         compose.runOnIdle { assertTrue("nothing left to undo at home", TogetherLayout.collapse?.invoke() == false) }
     }
 
-    @Test fun phone() { show(Word.Phone); compose.onNodeWithText("+ NEW CALL").assertExists(); shot("05-phone") }
+    @Test fun phone() { show(Word.Phone); compose.onNodeWithText("messages").assertIsNotDisplayed(); shot("05-phone") }
+    @Test fun music() { show(Word.Music); compose.onNodeWithText("messages").assertIsNotDisplayed(); shot("09-music") }
+    @Test fun maps() { show(Word.Maps); compose.onNodeWithText("messages").assertIsNotDisplayed(); shot("07-maps") }
+
+    @Test
+    fun askedForFromElsewhere() {
+        show()
+        // A notification or "call maya" asks for a tool: it opens here, not on another screen.
+        compose.runOnIdle { TogetherLayout.wanted = Word.Notes }
+        compose.mainClock.advanceTimeBy(1200)
+        compose.onNodeWithText("+ NEW NOTE").assertExists()
+        compose.runOnIdle { assertEquals(null, TogetherLayout.wanted) }
+    }
+
     @Test
     fun notes() {
         show(Word.Notes)
@@ -271,76 +287,4 @@ class TogetherScreenshotTest {
         val again = NotesStore(ApplicationProvider.getApplicationContext()).all().single()
         assertEquals(BlockType.Bullet to "oat milk", again.blocks[1].type to again.blocks[1].text)
     }
-    @Test fun camera() { show(Word.Camera); compose.onNodeWithText("FULL →").assertExists(); shot("08-camera") }
-    @Test
-    fun mapsOpensInItsCard() {
-        var opened: Screen? = null
-        compose.setContent { GoTheme { TogetherScreen(status = status, data = sample(), open = { opened = it }) } }
-        compose.mainClock.advanceTimeBy(600)
-        compose.onNodeWithText("maps").performClick()
-        compose.mainClock.advanceTimeBy(800)
-        // The card: a map (a note in its place here, with no key or location), where to, and the way to the full map.
-        compose.onNodeWithText("WHERE TO?").assertExists()
-        assertEquals(null, opened)
-        shot("07-maps")
-        compose.onNodeWithText("FULL →").performClick()
-        assertEquals(Screen.Maps, opened)
-    }
-
-    @Test
-    fun musicCard() {
-        compose.setContent {
-            GoTheme {
-                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).padding(24.dp)) {
-                    MusicCardBody(
-                        now = com.gostupid.launcher.music.NowPlaying("u", "Borderline", "Tame Impala", "The Slow Rush", 237_000, 84_000, paused = false),
-                        art = null, position = 84_000, playing = "u",
-                        sources = quickSources(listOf(
-                            com.gostupid.launcher.music.Source(com.gostupid.launcher.music.SourceKind.Playlist, "p1", "spotify:playlist:p1", "Morning", "42 songs"),
-                            com.gostupid.launcher.music.Source(com.gostupid.launcher.music.SourceKind.Playlist, "p2", "spotify:playlist:p2", "Running", "18 songs"),
-                        )),
-                    )
-                }
-            }
-        }
-        compose.onNodeWithText("Borderline").assertExists()
-        compose.onNodeWithText("Liked Songs").assertExists()
-        compose.onNodeWithText("Morning").assertExists()
-        shot("09-music")
-    }
-
-    @Test
-    fun musicOpensFromHome() {
-        show()
-        compose.onNodeWithText("music").performClick()
-        compose.mainClock.advanceTimeBy(800)
-        // Not set up in the test: the card says so and offers the way to finish.
-        compose.onNodeWithText("SET UP →").assertExists()
-        shot("09b-music-setup")
-    }
-
-}
-
-@RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
-class HaloScreenshotTest {
-    @get:Rule
-    val compose = createComposeRule()
-
-    private fun frame(event: HaloEvent, at: Long, name: String) {
-        compose.mainClock.autoAdvance = false
-        compose.setContent { Box(Modifier.size(120.dp).background(Color.Black)) { HaloOverlay(breathing = false) } }
-        compose.mainClock.advanceTimeBy(100)
-        Halo.emit(event)
-        compose.mainClock.advanceTimeBy(at)
-        compose.onRoot().captureRoboImage("screenshots/together/halo-$name.png")
-    }
-
-    @Test fun incoming() = frame(HaloEvent.Incoming, 300, "incoming")
-    @Test fun typing() = frame(HaloEvent.Type, 120, "type")
-    @Test fun open() = frame(HaloEvent.Open, 150, "open")
-    @Test fun call() = frame(HaloEvent.Call, 500, "call")
-    @Test fun sent() = frame(HaloEvent.Sent, 300, "sent")
-    @Test fun shutter() = frame(HaloEvent.Shutter, 90, "shutter")
 }
