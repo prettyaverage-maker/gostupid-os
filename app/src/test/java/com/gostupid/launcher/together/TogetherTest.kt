@@ -163,6 +163,7 @@ class TogetherScreenshotTest {
 
     @Test fun phone() { show(Word.Phone); compose.onNodeWithText("+ NEW CALL").assertExists(); shot("05-phone") }
     @Test fun notes() { show(Word.Notes); compose.onNodeWithText("NEW LINE +").assertExists(); shot("06-notes") }
+    @Test fun camera() { show(Word.Camera); compose.onNodeWithText("FULL →").assertExists(); shot("08-camera") }
     @Test fun maps() { show(Word.Maps); compose.onNodeWithText("Where to?").assertExists(); shot("07-maps") }
 }
 

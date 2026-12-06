@@ -69,7 +69,6 @@ import com.gostupid.launcher.Grotesk
 import com.gostupid.launcher.Mono
 import com.gostupid.launcher.Screen
 import com.gostupid.launcher.Status
-import com.gostupid.launcher.camera.CameraScreen
 import com.gostupid.launcher.messages.SmsEvents
 import com.gostupid.launcher.messages.SmsRepository
 import com.gostupid.launcher.phone.CallKind
@@ -227,7 +226,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                                 Word.Messages -> MessagesStage(data, target)
                                 Word.Notes -> NotesStage(noteEditing, onChanged)
                                 Word.Maps -> MapsStage(data) { open(Screen.Maps) }
-                                Word.Camera -> Unit
+                                Word.Camera -> CardCamera { open(Screen.Camera) }
                             }
                         }
                     }
@@ -235,8 +234,6 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             }
         }
 
-        // The camera takes the whole screen; the halo still draws over it.
-        if (word == Word.Camera) CameraScreen(secure = false, onExit = { close() })
     }
 }
 

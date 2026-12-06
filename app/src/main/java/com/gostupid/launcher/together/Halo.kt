@@ -52,18 +52,32 @@ fun rememberHole(): Hole {
     val fallback = with(density) { Hole(Offset(30.5.dp.toPx(), 27.5.dp.toPx()), 8.5.dp.toPx()) }
     var hole by remember { mutableStateOf(fallback) }
     LaunchedEffect(view) {
-        // Insets arrive after the first layout pass; try a few frames.
-        repeat(10) {
-            val rect = view.rootWindowInsets?.displayCutout?.boundingRects?.minByOrNull { it.top }
-            if (rect != null && !rect.isEmpty) {
-                val loc = IntArray(2).also { view.getLocationInWindow(it) }
-                hole = Hole(Offset(rect.exactCenterX() - loc[0], rect.exactCenterY() - loc[1]), minOf(rect.width(), rect.height()) / 2f)
-                return@LaunchedEffect
-            }
+        // Insets can arrive after the first layout pass; try for a moment.
+        repeat(20) {
+            measureHole(view)?.let { hole = it; return@LaunchedEffect }
             delay(50)
         }
     }
     return hole
+}
+
+/**
+ * The hole's exact centre and size. The cutout path is the hole itself; the bounding rect can be
+ * padded and off-centre, so it's only the fallback. Both are in display pixels, so they're moved
+ * into this view's coordinates.
+ */
+internal fun measureHole(view: android.view.View): Hole? {
+    val cutout = view.display?.cutout ?: view.rootWindowInsets?.displayCutout ?: return null
+    val onScreen = IntArray(2).also { view.getLocationOnScreen(it) }
+    val bounds = android.graphics.RectF()
+    val path = runCatching { cutout.cutoutPath }.getOrNull()
+    path?.computeBounds(bounds, true)
+    if (path == null || bounds.isEmpty) {
+        val rect = cutout.boundingRects.minByOrNull { it.top } ?: return null
+        if (rect.isEmpty) return null
+        bounds.set(rect)
+    }
+    return Hole(Offset(bounds.centerX() - onScreen[0], bounds.centerY() - onScreen[1]), minOf(bounds.width(), bounds.height()) / 2f)
 }
 
 private class Ripple(val to: Float, val progress: Animatable<Float, *>)
@@ -183,7 +197,8 @@ fun HaloOverlay(breathing: Boolean, modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { Halo.events.collect { if (!still) state.play(it) { breathe } } }
 
     Canvas(modifier.fillMaxSize()) {
-        val r = hole.radius + 4.5.dp.toPx()
+        // Hug the hole: a thin dark gap, then the ring.
+        val r = hole.radius + 3.5.dp.toPx()
         val c = hole.center
         drawCircle(Color(0xFF161616), r, c, style = Stroke(1.5.dp.toPx()))
         state.ripples.forEach { rp ->
