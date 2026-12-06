@@ -138,7 +138,22 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     var text by rememberSaveable { mutableStateOf("") }
     var notesStart by remember { mutableStateOf(NotesStart.List) }
     val now = remember(data) { nowItems(data) }
-    val found = remember(text, data.people, data.apps, data.notes) { matches(text, data.people, data.apps, data.notes) }
+    val rules = remember(text, data.people, data.apps, data.notes) { matches(text, data.people, data.apps, data.notes) }
+    // A sentence the rules didn't understand goes to the model on the phone, once you've paused.
+    // Its answer joins the suggestions at the top; nothing happens until you press Go on it.
+    var thought by remember { mutableStateOf<Match?>(null) }
+    var thinking by remember { mutableStateOf(false) }
+    LaunchedEffect(text, word) {
+        thought = null; thinking = false
+        val model = com.gostupid.launcher.sayit.SayModel
+        if (word != null || text.isBlank() || !model.usable(context)) return@LaunchedEffect
+        model.warm(context, data.people.map { it.first }, data.notes)
+        if (!worthAsking(text, rules)) return@LaunchedEffect
+        kotlinx.coroutines.delay(650)
+        thinking = true
+        try { thought = model.ask(context, text.trim(), data.people, data.notes) } finally { thinking = false }
+    }
+    val found = remember(rules, thought) { (listOfNotNull(thought) + rules).distinctBy { it.label }.take(6) }
 
     // One motion. [openness] runs 0 → 1 as a tool opens and back as it closes, and the card, the gap,
     // every name, the travelling name and the tool itself are all placed from it, so they move together.
@@ -284,7 +299,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                     onMaps = { openWord(Word.Maps) },
                 )
             }
-            if (typing > 0.01f && word == null) Box(Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = typing }) { Suggestions(found, ::run) }
+            if (typing > 0.01f && word == null) Box(Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = typing }) { Suggestions(found, thinking, ::run) }
 
             // The tools. At rest their names sit packed at the bottom; the one you open grows to fill the
             // room while the others fold away beneath it.
@@ -466,9 +481,10 @@ private fun Underlined(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Suggestions(found: List<Match>, run: (Match) -> Unit) {
+private fun Suggestions(found: List<Match>, thinking: Boolean, run: (Match) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)) {
-        if (found.isEmpty()) Text("nothing called that", style = Meta, modifier = Modifier.padding(vertical = 14.dp))
+        if (thinking) Text("thinking…", style = Meta, modifier = Modifier.padding(vertical = if (found.isEmpty()) 14.dp else 6.dp).testTag("thinking"))
+        else if (found.isEmpty()) Text("nothing called that", style = Meta, modifier = Modifier.padding(vertical = 14.dp))
         found.forEachIndexed { i, m ->
             Row(
                 Modifier.fillMaxWidth().clickable { run(m) }.padding(vertical = 10.dp),

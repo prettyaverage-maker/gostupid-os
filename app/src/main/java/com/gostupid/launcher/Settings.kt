@@ -24,6 +24,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -105,6 +109,41 @@ fun SettingsScreen(
                             if (com.gostupid.launcher.lock.LiftToWake.enabled) "On" else "Off",
                             detail = com.gostupid.launcher.lock.LiftToWake.describe(context),
                         ) { com.gostupid.launcher.lock.LiftToWake.setEnabled(context, !com.gostupid.launcher.lock.LiftToWake.enabled) }
+                    }
+
+                    SettingsSection("Say it") {
+                        val model = com.gostupid.launcher.sayit.SayModel
+                        val file = com.gostupid.launcher.sayit.ModelFile
+                        val have = remember(file.version) { file.present(context) }
+                        val fetching = file.progress
+                        LaunchedEffect(file.version) { model.refresh(context) }
+                        SettingRow(
+                            "Understands sentences",
+                            when {
+                                !have -> "Rules"
+                                !model.enabled(context) -> "Rules"
+                                else -> when (model.state) {
+                                    com.gostupid.launcher.sayit.SayModel.State.Awake -> "Model · awake"
+                                    com.gostupid.launcher.sayit.SayModel.State.Waking -> "Model · waking"
+                                    com.gostupid.launcher.sayit.SayModel.State.Failed -> "Model · failed"
+                                    else -> "Model"
+                                }
+                            },
+                            detail = if (have) "Rules answer at once. ${file.NAME} on the phone takes the sentences they miss" +
+                                (model.lastAnswerMs?.let { " · last answer %.1f s".format(it / 1000f) } ?: "")
+                            else "Rules answer at once. Add the model for sentences they miss. It runs on the phone; nothing you type leaves it",
+                        )
+                        when {
+                            fetching != null -> SettingRow("Getting ${file.NAME}", "${(fetching * 100).toInt()}% · stop", detail = "1.1 GB over Wi-Fi. You can leave this page") { file.cancel() }
+                            !have -> SettingRow("Get ${file.NAME}", "1.1 GB", detail = "Once, over Wi-Fi. Checked against its fingerprint before it's used") {
+                                if (!file.adopt(context)) file.download(context) { said -> com.gostupid.launcher.ui.Notice.show(said) }
+                            }
+                            else -> {
+                                com.gostupid.launcher.settings.ToggleRow("Use the model", model.enabled(context), detail = "Wakes as you type, sleeps 90 seconds after") { model.setEnabled(context, it); refresh() }
+                                var sure by remember { mutableStateOf(false) }
+                                SettingRow("Remove the model", if (sure) "Sure?" else "", detail = "Frees 1.1 GB. Rules keep working") { if (sure) { file.remove(context); sure = false } else sure = true }
+                            }
+                        }
                     }
 
                     SettingsSection("Keyboard") {

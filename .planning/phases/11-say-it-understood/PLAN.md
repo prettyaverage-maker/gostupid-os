@@ -2,7 +2,7 @@
 phase: 11
 name: Say it, understood
 branch: prototype/together
-status: in_progress
+status: done
 started: 2026-12-06
 depends_on: [10.2]
 ---
@@ -29,7 +29,7 @@ The say-it line does what a sentence asks, not only what a tool is called: "wake
   a short notice confirms. A text is opened with its message written, not sent, so nothing leaves by mistake.
 - Supporting hooks: a draft on `Route.Conversation`, a destination for the map, `Sound.set`.
 
-### 11-02 The model (next)
+### 11-02 The model (done, see SUMMARY)
 - Build llama.cpp for arm64 (needs the Android NDK in the build environment and the OS kit).
 - `sayit/Model.kt`: load a GGUF from the phone's storage on first keystroke, constrain output to the `Act`
   grammar, time out to the rules' answer, release after idle.

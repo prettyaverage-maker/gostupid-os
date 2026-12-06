@@ -77,7 +77,7 @@ fun clockTime(s: String, now: Long): Pair<Int, Int>? {
     }
 }
 
-private fun minutesUntil(h: Int, m: Int, now: Long): Int {
+internal fun minutesUntil(h: Int, m: Int, now: Long): Int {
     val c = Calendar.getInstance().apply { timeInMillis = now }
     val diff = (h * 60 + m) - (c[Calendar.HOUR_OF_DAY] * 60 + c[Calendar.MINUTE])
     return if (diff > 0) diff else diff + 24 * 60

@@ -22,6 +22,7 @@ class GoStupidApp : Application() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (Sound.inCall(context)) return
                 LockState.lock()
+                com.gostupid.launcher.sayit.SayModel.release()
                 com.gostupid.launcher.lock.DirectUnlock.onScreenOff(context)
                 com.gostupid.launcher.lock.LiftToWake.arm(context)
                 // Device owners may start activities from the background, so the lock screen is ready on wake.

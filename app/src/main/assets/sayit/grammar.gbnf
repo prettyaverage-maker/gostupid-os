@@ -1,0 +1,14 @@
+root ::= alarm | timer | note | directions | text | call | switch | ringer | brightness | open | none
+alarm ::= "{\"do\":\"alarm\",\"time\":" str "}"
+timer ::= "{\"do\":\"timer\",\"for\":" str "}"
+note ::= "{\"do\":\"note\",\"text\":" str ",\"list\":" str "}"
+directions ::= "{\"do\":\"directions\",\"to\":" str "}"
+text ::= "{\"do\":\"text\",\"to\":" str ",\"message\":" str "}"
+call ::= "{\"do\":\"call\",\"to\":" str "}"
+switch ::= "{\"do\":\"switch\",\"what\":" ("\"wifi\"" | "\"bluetooth\"" | "\"torch\"" | "\"airplane\"" | "\"data\"") ",\"on\":" ("true" | "false") "}"
+ringer ::= "{\"do\":\"ringer\",\"mode\":" ("\"ring\"" | "\"vibrate\"" | "\"silent\"") "}"
+brightness ::= "{\"do\":\"brightness\",\"percent\":" num "}"
+open ::= "{\"do\":\"open\",\"tool\":" ("\"phone\"" | "\"messages\"" | "\"camera\"" | "\"notes\"" | "\"maps\"" | "\"music\"" | "\"clock\"" | "\"contacts\"" | "\"calculator\"" | "\"markets\"" | "\"settings\"") "}"
+none ::= "{\"do\":\"none\"}"
+num ::= [0-9] [0-9]? [0-9]?
+str ::= "\"" [^"\\\n\r]{0,120} "\""

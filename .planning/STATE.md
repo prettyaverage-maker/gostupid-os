@@ -21,7 +21,7 @@ current_phase: 10
 # LightOS — Project State
 
 ## Current Status
-**Phase 10.2 complete** on `prototype/together` (0.32.0 release build, 121 tests). Next: phase 11, once the motion is confirmed smooth on the phone. The project pivoted on 2026-12-06 from the LightOS v1 roadmap (tabs, widgets) to the Together design: say-it line, what-needs-you card, tool names that open in place, halo around the camera hole. Phases 1–6 below are the superseded roadmap and are kept for history.
+**Phases 11 and 12 complete** on `prototype/together` (0.34.0 release build, 149 tests): the say-it line understands sentences (rules, then Qwen3 1.7B on the phone), and the tools are rebuilt as picked (phone C · messages A · notes B · camera A · maps B). Next: measurements on the phone, then the deeper pages in the new look. The project pivoted on 2026-12-06 from the LightOS v1 roadmap (tabs, widgets) to the Together design: say-it line, what-needs-you card, tool names that open in place, halo around the camera hole. Phases 1–6 below are the superseded roadmap and are kept for history.
 
 ## Phase Progress
 | Phase | Name | Status | Started | Completed | Notes |
@@ -33,7 +33,9 @@ current_phase: 10
 | 10 | One OS | ✅ Done (0.30.0) | 2026-12-06 | 2026-12-06 | Classic removed, flow transitions, controls pull-down, settings, maps card, music tool. See phases/10-one-os/SUMMARY.md |
 | 10.1 | In place, one motion | ✅ Done (0.31.0) | 2026-12-06 | 2026-12-06 | Full tools open in place, one spring per transition, swipe-up drawer, release builds. See phases/10.1-in-place/SUMMARY.md |
 | 10.2 | Hands and first impressions | ✅ Done (0.32.0) | 2026-12-06 | 2026-12-06 | Swipes that undo themselves, GoStupid keyboard, sent text lands in thread, own icon and black start-up, new boot animation in the OS kit. See phases/10.2-hands/SUMMARY.md |
-| 11 | Every page in the new look | ⏳ Next | — | — | Deeper pages (Wi-Fi list, Clock, Calculator, Markets, Contacts, full Music/Maps, in-call), Phone and Messages variations once chosen |
+| 11 | Say it, understood | ✅ Done (0.34.0) | 2026-12-06 | 2026-12-06 | Instant rules, then Qwen3 1.7B through llama.cpp for what they miss; grammar-locked to eleven actions, checked in code, nothing runs without Go. Phone measurements pending. See phases/11-say-it-understood/SUMMARY.md |
+| 12 | Tools as picked | ✅ Done (0.34.0) | 2026-12-06 | 2026-12-06 | Phone C (keypad that spells names), Messages A (inbox, bubbles), Notes B, Camera A (in the card, roll in place), Maps B (map first, Where to? at the bottom). See phases/12-tools-as-picked/SUMMARY.md |
+| 13 | Every page in the new look | ⏳ Next | — | — | Deeper pages (map sheets and navigation, in-call, Contacts, Clock, Calculator, Markets, Wi-Fi list) |
 | 2 | Widget System Core | ⏳ Pending | — | — | Depends on Phase 1 |
 | 3 | Widget Implementations | ⏳ Pending | — | — | Depends on Phase 2 |
 | 4 | Gesture Navigation | ⏳ Pending | — | — | Depends on Phase 1 |

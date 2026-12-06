@@ -97,6 +97,16 @@ fun matches(text: String, people: List<Person>, apps: List<AppEntry> = emptyList
     return (listOfNotNull(understood) + out).distinctBy { it.label }.take(6)
 }
 
+/**
+ * Whether a line is worth the model's time: a sentence (more than one word) that the rules didn't
+ * already turn into something to do, and that isn't plainly "call ma…" finding a person.
+ */
+fun worthAsking(text: String, rules: List<Match>): Boolean {
+    val q = text.trim()
+    if (q.length < 6 || !q.contains(' ')) return false
+    return rules.none { it.act != null || it.person != null }
+}
+
 /** Whether something is waiting in a tool: shown as a dot beside its name. The card above says what. */
 fun waiting(word: Word, data: HomeData, now: Long = System.currentTimeMillis()): Boolean = when (word) {
     Word.Phone -> data.recents.firstOrNull()?.let { it.kind == CallKind.Missed && now - it.date < 24 * 3_600_000L && it.date > data.seenCalls } == true
