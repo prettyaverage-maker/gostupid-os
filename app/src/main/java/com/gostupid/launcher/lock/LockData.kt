@@ -24,9 +24,30 @@ object LockState {
     /** Bumped on every unlock so the home screen can play its arrival animation. */
     var unlocks by mutableStateOf(0)
 
+    /** The lock screen is playing its way out (letters into the camera); it calls [unlocked] and [left]. */
+    var leaving by mutableStateOf(false)
+    /** True when the lock screen animates out rather than vanishing (the Together home). */
+    var animateExit = false
+    /** Bumped when the screen turns on or GoStupid comes back, so the lock can ask Android to listen for a fingerprint. */
+    var wakes by mutableStateOf(0)
+
     fun unlocked() {
         if (locked) unlocks++
         locked = false
+        camera = false
+    }
+
+    /** Android's lock has been unlocked: step aside, with the exit animation when there is one. */
+    fun release() {
+        if (!locked || leaving) return
+        if (animateExit && !camera) leaving = true else unlocked()
+    }
+
+    fun left() { leaving = false }
+
+    fun lock() {
+        locked = true
+        leaving = false
         camera = false
     }
 }

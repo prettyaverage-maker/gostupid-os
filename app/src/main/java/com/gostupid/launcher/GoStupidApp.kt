@@ -16,8 +16,7 @@ class GoStupidApp : Application() {
         ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (Sound.inCall(context)) return
-                LockState.locked = true
-                LockState.camera = false
+                LockState.lock()
                 // Device owners may start activities from the background, so the lock screen is ready on wake.
                 runCatching {
                     context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -27,7 +26,10 @@ class GoStupidApp : Application() {
         // Android's own lock is the real one. Once you've unlocked it (the PIN after boot, or a fingerprint),
         // GoStupid's lock steps aside too, so you never unlock twice.
         ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) { LockState.unlocked() }
+            override fun onReceive(context: Context, intent: Intent) { LockState.release() }
         }, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) { LockState.wakes++ }
+        }, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 }

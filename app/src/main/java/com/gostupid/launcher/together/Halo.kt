@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 
 /** Things the halo around the camera hole reacts to. */
-enum class HaloEvent { Incoming, Type, Open, Close, Call, Hangup, Sent, Shutter, SwipeForward, SwipeBack, Tick }
+enum class HaloEvent { Incoming, Type, Open, Close, Call, Hangup, Sent, Shutter, SwipeForward, SwipeBack, Tick, Absorb, Swallow }
 
 /** Fire-and-forget: anything in the app can make the halo react. */
 object Halo {
@@ -164,6 +164,17 @@ private class HaloState(private val scope: CoroutineScope) {
                     sweep.snapTo(80f); scale.snapTo(1f); start.snapTo(-90f - 40f * dir); alpha.snapTo(1f)
                     launch { alpha.animateTo(0f, tween(420)) }
                     start.animateTo(-90f + 80f * dir, tween(420, easing = snappy))
+                }
+                // A letter from the lock screen lands in the hole: a quick flare.
+                HaloEvent.Absorb -> {
+                    reset(); alpha.snapTo(.95f); alpha.animateTo(.25f, tween(260))
+                }
+                // The last one is in: one soft ring and the hole closes.
+                HaloEvent.Swallow -> {
+                    reset(); scale.snapTo(1.15f); alpha.snapTo(1f)
+                    ripple(500, 2.2f)
+                    launch { scale.animateTo(1f, tween(700)) }
+                    alpha.animateTo(0f, tween(700))
                 }
                 HaloEvent.Tick -> {
                     reset(); alpha.snapTo(.6f); alpha.animateTo(0f, tween(160, easing = LinearEasing))

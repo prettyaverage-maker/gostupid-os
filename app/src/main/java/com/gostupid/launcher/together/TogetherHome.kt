@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
@@ -149,6 +150,17 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
 
     val hole = rememberHole()
     val density = LocalDensity.current
+    // Arriving from the lock screen: everything fades and rises in, top to bottom, a beat apart.
+    val arrival = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(com.gostupid.launcher.lock.LockState.unlocks) {
+        if (com.gostupid.launcher.lock.LockState.unlocks > 0) { arrival.snapTo(0f); arrival.animateTo(1f, tween(1000, easing = androidx.compose.animation.core.LinearEasing)) }
+    }
+    fun Modifier.arrive(i: Int) = this.graphicsLayer {
+        val p = ((arrival.value - i * .06f) / .5f).coerceIn(0f, 1f)
+        val e = Snappy.transform(p)
+        alpha = e
+        translationY = (1 - e) * 18.dp.toPx()
+    }
     // The say-it line starts just right of the camera hole and is centred on it.
     val promptStart = with(density) { (hole.center.x + hole.radius).toDp() } + 16.dp
     val promptTop = with(density) { hole.center.y.toDp() } - 17.dp
@@ -157,7 +169,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
         Column(Modifier.fillMaxSize().imePadding().navigationBarsPadding().padding(horizontal = 24.dp)) {
             // Say it
             Row(
-                Modifier.fillMaxWidth().padding(start = (promptStart - 24.dp).coerceAtLeast(0.dp), top = promptTop.coerceAtLeast(8.dp)).height(34.dp),
+                Modifier.fillMaxWidth().padding(start = (promptStart - 24.dp).coerceAtLeast(0.dp), top = promptTop.coerceAtLeast(8.dp)).height(34.dp).arrive(0),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("›", style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = Muted))
@@ -182,7 +194,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                 Spacer(Modifier.width(12.dp))
                 Text("${status.time} · ${status.battery}", style = Meta)
             }
-            Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(1.dp).background(Faint))
+            Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(1.dp).arrive(1).background(Faint))
 
             // What needs you, or what you're typing
             AnimatedVisibility(
@@ -190,14 +202,14 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                 enter = expandVertically(tween(400, easing = Snappy)) + fadeIn(tween(300)),
                 exit = shrinkVertically(tween(400, easing = Snappy)) + fadeOut(tween(200)),
             ) {
-                NowPager(now, status,
+                Box(Modifier.arrive(2)) { NowPager(now, status,
                     onCall = { placeCall(context, it) },
                     onText = { number, name -> target = threadFor(number, name); openWord(Word.Messages) },
                     onReply = { target = it; openWord(Word.Messages) },
                     onThread = { Router.go(Route.Conversation(it.address)) },
                     onNote = { edit -> noteEditing = edit; openWord(Word.Notes) },
                     onMaps = { open(Screen.Maps) },
-                )
+                ) }
             }
             AnimatedVisibility(visible = word == null && text.isNotBlank(), enter = fadeIn(tween(200)), exit = fadeOut(tween(120))) {
                 Suggestions(found, ::run)
@@ -218,7 +230,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                         WordSection(
                             word = w, state = when { word == null -> 0; w == word -> 1; else -> -1 },
                             clue = clue(w, data), first = w == Word.entries.first(),
-                            modifier = Modifier.height(h).alpha(dim),
+                            modifier = Modifier.height(h).alpha(dim).arrive(3 + w.ordinal),
                             onToggle = { if (word == w) close() else { target = null; noteEditing = false; openWord(w) } },
                         ) {
                             when (w) {

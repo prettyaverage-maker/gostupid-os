@@ -1,0 +1,330 @@
+<title>Two Rings Lock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: a concept switcher above one phone stage. The phone holds the Together home underneath and a lock layer on top; unlocking transforms one into the other. */
+:root {
+  --page: #0d0d0d; --bg: #000; --fg: #f4f4f4; --mut: #8c8c8c; --faint: #2b2b2b; --line: #1c1c1c; --ghost: #3a3a3a;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --snap: cubic-bezier(.2,.8,.2,1);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--fg); font-family: var(--display); padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; align-items: center; }
+h1 { font-weight: 400; font-size: 15px; color: var(--mut); margin: 0; align-self: flex-start; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; align-self: flex-start; }
+.tabs button, .ctl button { font: 400 12px var(--mono); letter-spacing: .06em; color: var(--mut); background: none; border: 1px solid var(--faint); border-radius: 999px; padding: 9px 14px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { color: #000; background: var(--fg); border-color: var(--fg); }
+button:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
+.ctl { display: flex; gap: 8px; width: min(100%, 390px); }
+.blurb { width: min(100%, 390px); font-size: 14px; line-height: 1.55; color: var(--mut); margin: 0; }
+.blurb b { color: var(--fg); font-weight: 500; }
+
+.phone { position: relative; width: 390px; max-width: 100%; height: 780px; background: var(--bg); border: 1px solid #262626; border-radius: 44px; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+.punch { position: absolute; left: 22px; top: 19px; width: 17px; height: 17px; border-radius: 50%; background: #000; box-shadow: 0 0 0 1px #202020, inset 0 0 0 4px #050505; z-index: 30; }
+.halo { position: absolute; left: -49.5px; top: -52.5px; width: 160px; height: 160px; z-index: 31; pointer-events: none; overflow: visible; }
+.halo circle { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+.halo .arc { filter: drop-shadow(0 0 3px rgba(255,255,255,.85)); opacity: 0; transform-origin: 80px 80px; transform: rotate(-90deg); }
+.halo .fx circle { stroke-width: 1.4; }
+
+/* ---------- the Together home (underneath) ---------- */
+.home { position: absolute; inset: 0; padding: 16px 24px 22px; display: flex; flex-direction: column; }
+.prompt { display: flex; align-items: center; gap: 12px; padding-left: 42px; min-height: 30px; }
+.prompt .car { font: 400 20px var(--mono); color: var(--mut); }
+.prompt .ph { font: 400 22px var(--display); color: var(--ghost); flex: 1; }
+.prompt .tm { font: 400 11px var(--mono); color: var(--mut); }
+.hr { height: 1px; background: var(--faint); margin-top: 12px; transform-origin: left; }
+.now { padding: 14px 0 16px; }
+.bars { display: flex; gap: 6px; }
+.bars i { flex: 1; height: 2px; background: var(--faint); border-radius: 2px; }
+.bars i.on { background: var(--fg); }
+.k { font: 400 11px var(--mono); letter-spacing: .14em; color: var(--mut); margin-top: 16px; }
+.nh { font-weight: 300; font-size: 42px; letter-spacing: -.035em; line-height: 1.05; margin: 8px 0 12px; }
+.acts { display: flex; gap: 26px; }
+.acts b { font: 400 13px var(--mono); letter-spacing: .1em; border-bottom: 1px solid var(--fg); padding: 5px 0; font-weight: 400; }
+.words { flex: 1; display: flex; flex-direction: column; }
+.w { flex: 1; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); }
+.w:first-child { border-top: 0; }
+.w span { font-weight: 300; font-size: 54px; letter-spacing: -.04em; color: var(--fg); -webkit-text-stroke: 0 transparent; transition: color .5s, -webkit-text-stroke-color .5s; }
+.w em { font: normal 400 11px var(--mono); color: var(--mut); }
+.st { transition: opacity .5s ease, transform .65s var(--snap); }
+.home.pre .st { opacity: 0; transform: translateY(18px); }
+
+/* ---------- lock layer ---------- */
+.lock { position: absolute; inset: 0; z-index: 10; }
+.lock * { transition: opacity .3s ease, transform .5s var(--snap); }
+.sensor { position: absolute; left: 50%; top: 88%; width: 0; height: 0; z-index: 20; }
+.sensor svg { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; overflow: visible; cursor: pointer; }
+.sensor .base { fill: none; stroke: #2a2a2a; stroke-width: 1.5; }
+.sensor .fill { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; transform-origin: 60px 60px; transform: rotate(-90deg); filter: drop-shadow(0 0 4px rgba(255,255,255,.8)); }
+.sensor .glow { fill: rgba(255,255,255,.0); transition: fill .25s; }
+.sensor.arming .glow { fill: rgba(255,255,255,.06); }
+.sensor .hit { fill: transparent; }
+.pin { position: absolute; left: 0; right: 0; top: calc(88% + 50px); text-align: center; font: 400 10px var(--mono); letter-spacing: .2em; color: #4a4a4a; z-index: 20; cursor: pointer; background: none; border: 0; padding: 8px; }
+.gone { opacity: 0 !important; pointer-events: none !important; }
+
+/* concept: two rings */
+.c-rings .time { position: absolute; left: 62px; top: 18px; font: 400 15px var(--mono); color: var(--mut); }
+.c-rings .one { position: absolute; left: 24px; right: 24px; top: 52%; text-align: center; }
+.c-rings .one .a { display: inline-block; font-weight: 300; font-size: 30px; letter-spacing: -.02em; }
+.c-rings .one .b { font: 400 11px var(--mono); color: var(--mut); letter-spacing: .12em; margin-top: 10px; }
+.c-rings .date { position: absolute; left: 0; right: 0; top: 38%; text-align: center; font: 400 11px var(--mono); color: #4a4a4a; letter-spacing: .2em; }
+.c-rings .thread { position: absolute; left: 50%; width: 1px; background: linear-gradient(#fff0, #ffffff26 30%, #ffffff26 70%, #fff0); top: 64%; height: 18%; }
+.echo { position: absolute; left: 50%; top: 88%; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 50%; border: 1px solid #2c2c2c; }
+.echo span { position: absolute; left: 50%; top: -7px; transform: translateX(-50%); background: #000; padding: 0 8px; font: 400 10px var(--mono); color: var(--mut); letter-spacing: .08em; white-space: nowrap; }
+.dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px #fff; z-index: 25; pointer-events: none; }
+
+/* concept: big time */
+.c-big .big { position: absolute; left: 18px; top: 70px; transform-origin: 0 0; }
+.c-big .big div { font-weight: 300; font-size: 230px; line-height: .84; letter-spacing: -.07em; color: transparent; -webkit-text-stroke: 1px #5a5a5a; }
+.c-big .meta { position: absolute; left: 24px; right: 24px; top: 60%; display: flex; flex-direction: column; gap: 8px; }
+.c-big .meta .d { font: 400 11px var(--mono); color: var(--mut); letter-spacing: .14em; }
+.c-big .meta .n { font-size: 20px; color: var(--fg); }
+.c-big .meta .n i { font-style: normal; color: var(--mut); }
+
+/* concept: words asleep */
+.home.asleep .w span { color: transparent; -webkit-text-stroke: 1px #3d3d3d; }
+.home.asleep .ph, .home.asleep .tm { opacity: 0; }
+.home.asleep .now .acts, .home.asleep .bars { opacity: 0; }
+.home.asleep .nh { color: transparent; -webkit-text-stroke: 1px #7a7a7a; }
+.home.asleep .w em { opacity: .35; }
+.home .ph, .home .tm, .home .acts, .home .bars, .home .nh, .home .w em { transition: opacity .4s, color .5s, -webkit-text-stroke-color .5s; }
+.c-asleep .ltime { position: absolute; left: 92px; top: 16px; min-height: 30px; display: flex; align-items: center; font: 400 22px var(--display); color: var(--fg); }
+.c-asleep .ltime i { font: 400 11px var(--mono); color: var(--mut); font-style: normal; margin-left: 12px; letter-spacing: .1em; }
+
+/* concept: day line */
+.c-line .ln { position: absolute; left: 0; right: 0; height: 1px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.35); transform-origin: left; }
+.c-line .ln.past { background: #fff; }
+.c-line .lt { position: absolute; left: 24px; font-weight: 300; font-size: 64px; letter-spacing: -.04em; }
+.c-line .ld { position: absolute; left: 24px; font: 400 11px var(--mono); color: var(--mut); letter-spacing: .14em; }
+.c-line .pt { position: absolute; width: 7px; height: 7px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; }
+.c-line .pl { position: absolute; font: 400 10px var(--mono); color: var(--mut); white-space: nowrap; transform: translateX(-50%); letter-spacing: .06em; }
+.c-line .hours { position: absolute; left: 24px; right: 24px; display: flex; justify-content: space-between; font: 400 9px var(--mono); color: #333; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <h1>Two rings, five ways to unlock</h1>
+  <div class="tabs" id="tabs" role="group" aria-label="Concept"></div>
+  <div class="phone" id="phone"></div>
+  <div class="ctl"><button id="again">lock again</button><button id="auto">play unlock</button></div>
+  <p class="blurb" id="blurb"></p>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const buzz = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const HOME = `
+  <div class="home pre" id="home">
+    <div class="prompt st"><span class="car">›</span><span class="ph">say it</span><span class="tm">22:14 · 84%</span></div>
+    <div class="hr st"></div>
+    <div class="now st"><div class="bars"><i class="on"></i><i></i><i></i><i></i></div>
+      <div class="k">MISSED CALL · 21:40</div><div class="nh">Maya called</div><div class="acts"><b>CALL</b><b>TEXT</b></div></div>
+    <div class="words">${[['phone', 'maya'], ['messages', '1 new'], ['camera', '1x'], ['notes', '4 lines'], ['maps', 'home']].map(w => `<div class="w st"><span>${w[0]}</span><em>${w[1]}</em></div>`).join('')}</div>
+  </div>`;
+
+function rect(el, phone) { const a = el.getBoundingClientRect(), p = phone.getBoundingClientRect(); return { x: a.left - p.left, y: a.top - p.top, w: a.width, h: a.height }; }
+
+/* ---------- halo (the camera hole) ---------- */
+function makeHalo(phone) {
+  phone.insertAdjacentHTML('beforeend', `<svg class="halo" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="12" style="stroke:#161616;stroke-width:1.5"/><g class="fx"></g><circle class="arc" cx="80" cy="80" r="12"/></svg>`);
+  const arc = $('.halo .arc', phone), fx = $('.halo .fx', phone);
+  let breath;
+  const ripple = (ms, to) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', 80); c.setAttribute('cy', 80); c.setAttribute('r', 12); c.style.transformOrigin = '80px 80px'; fx.append(c);
+    c.animate([{ transform: 'scale(1)', opacity: .9 }, { transform: `scale(${to})`, opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.15,.7,.3,1)' }).onfinish = () => c.remove(); };
+  return {
+    breathe() { breath = arc.animate([{ opacity: .08 }, { opacity: .55 }, { opacity: .08 }], { duration: 3600, iterations: Infinity, easing: 'ease-in-out' }); },
+    open() { breath && breath.cancel(); ripple(700, 3.4); arc.animate([{ opacity: 0, transform: 'rotate(-90deg) scale(.6)' }, { opacity: 1, transform: 'rotate(-90deg) scale(1)', offset: .35 }, { opacity: 0, transform: 'rotate(-90deg) scale(1)' }], { duration: 650, easing: 'ease-out' }); },
+    calm() { breath && breath.cancel(); },
+  };
+}
+
+/* ---------- the fingerprint ring ---------- */
+function makeSensor(phone, onUnlock) {
+  const C = 2 * Math.PI * 34;
+  phone.insertAdjacentHTML('beforeend', `<div class="sensor" id="sensor"><svg viewBox="0 0 120 120" aria-label="Fingerprint: press and hold" role="button" tabindex="0">
+    <circle class="glow" cx="60" cy="60" r="30"/><circle class="base" cx="60" cy="60" r="34"/>
+    <circle class="fill" cx="60" cy="60" r="34" stroke-dasharray="${C}" stroke-dashoffset="${C}"/><circle class="hit" cx="60" cy="60" r="52"/></svg></div>
+    <button class="pin" id="pin">PIN</button>`);
+  const s = $('#sensor', phone), fill = $('.fill', s), svg = $('svg', s);
+  let arming = null, done = false;
+  const start = e => {
+    if (done) return; e.preventDefault(); s.classList.add('arming'); buzz(6);
+    arming = fill.animate([{ strokeDashoffset: C }, { strokeDashoffset: 0 }], { duration: reduced ? 1 : 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    arming.onfinish = () => { done = true; buzz(18); onUnlock(); };
+  };
+  const stop = () => { if (done || !arming) return; arming.cancel(); arming = null; s.classList.remove('arming'); };
+  svg.addEventListener('pointerdown', start);
+  window.addEventListener('pointerup', stop);
+  svg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { done = true; onUnlock(); } });
+  $('#pin', phone).addEventListener('click', () => { if (!done) { done = true; onUnlock(); } });
+  return {
+    succeed() { // ring flashes full, ripples once, then fades
+      fill.style.strokeDashoffset = 0;
+      const r = document.createElementNS(NS, 'circle'); r.setAttribute('cx', 60); r.setAttribute('cy', 60); r.setAttribute('r', 34); r.style.cssText = 'fill:none;stroke:#fff;stroke-width:1.4;transform-origin:60px 60px';
+      svg.append(r); r.animate([{ transform: 'scale(1)', opacity: .9 }, { transform: 'scale(2.6)', opacity: 0 }], { duration: 600, easing: 'cubic-bezier(.15,.7,.3,1)' }).onfinish = () => r.remove();
+      s.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: 650, fill: 'forwards' });
+      $('#pin', phone).classList.add('gone');
+    },
+    trigger() { if (!done) { done = true; onUnlock(); } },
+  };
+}
+
+/* The home arrives top to bottom, a beat apart. */
+async function arrive(phone, delay = 0, step = 55) {
+  const home = $('#home', phone);
+  home.querySelectorAll('.st').forEach((el, i) => el.style.transitionDelay = `${delay + i * step}ms`);
+  home.classList.remove('pre');
+  await wait(delay + 9 * step + 650);
+  home.querySelectorAll('.st').forEach(el => el.style.transitionDelay = '');
+}
+
+/* ---------- concepts ---------- */
+const RINGS = (extra = '') => `<div class="lock c-rings"><div class="time">22:14</div><div class="date">SUNDAY 6 DECEMBER</div>
+  <div class="one"><div class="a">Maya called</div><div class="b">AND 1 NEW MESSAGE</div></div>${extra}</div>`;
+const SENSOR = el => ({ x: el.clientWidth / 2, y: el.clientHeight * .88 });
+const CAM = { x: 30.5, y: 27.5 };
+
+/* the spark: a bright dot with a short trail, from one point to another */
+async function spark(phone, from, to, ms = 520) {
+  const dots = [0, 1, 2, 3].map(i => { const d = document.createElement('div'); d.className = 'dot'; d.style.left = from.x + 'px'; d.style.top = from.y + 'px'; d.style.opacity = 1 - i * .25; d.style.transform = `scale(${1 - i * .18})`; phone.append(d); return d; });
+  dots.forEach((d, i) => d.animate([{ left: from.x + 'px', top: from.y + 'px' }, { left: to.x + 'px', top: to.y + 'px' }], { duration: ms, delay: i * 35, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' }));
+  await wait(ms + 100); dots.forEach(d => d.remove());
+}
+/* the headline glides up into the Now card */
+function glide(phone, lock, delay = 180) {
+  const a = $('.one .a', lock), t = $('#home .nh', phone); if (!a || !t) return;
+  const ra = rect(a, phone), rt = rect(t, phone), sc = 42 / 30, dx = rt.x - ra.x, dy = rt.y - ra.y + 2;
+  a.style.transformOrigin = '0 0';
+  a.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) scale(${sc})`, opacity: 1, offset: .88 }, { transform: `translate(${dx}px, ${dy}px) scale(${sc})`, opacity: 0 }], { duration: 760, delay, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+}
+/* the home revealed through a growing circle from a point */
+async function reveal(phone, at, ms) {
+  const home = $('#home', phone);
+  home.querySelectorAll('.st').forEach(el => { el.style.transition = 'none'; });
+  home.classList.remove('pre'); home.offsetHeight;
+  home.style.zIndex = 15; home.style.background = '#000';
+  await home.animate([{ clipPath: `circle(0px at ${at.x}px ${at.y}px)` }, { clipPath: `circle(1100px at ${at.x}px ${at.y}px)` }], { duration: ms, easing: 'cubic-bezier(.65,0,.25,1)' }).finished;
+  home.style.zIndex = ''; home.style.background = ''; home.querySelectorAll('.st').forEach(el => { el.style.transition = ''; });
+}
+/* an outline ring that grows with the reveal, so the edge reads as a lit ring */
+function edgeRing(phone, at, ms) {
+  const r = document.createElement('div');
+  r.style.cssText = `position:absolute;left:${at.x}px;top:${at.y}px;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 12px rgba(255,255,255,.6);z-index:16;pointer-events:none`;
+  phone.append(r);
+  r.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(32)', opacity: .0 }], { duration: ms, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' }).onfinish = () => r.remove();
+}
+
+const CONCEPTS = [
+  {
+    n: 'spark',
+    b: '<b>Spark.</b> The original: two rings, the time beside the camera and one line of what needs you. On unlock a spark runs from the sensor to the camera, the halo opens, the headline glides up into its card and the home unfolds from the top.',
+    lock: () => RINGS('<div class="thread"></div>'),
+    async unlock(phone, halo, sensor) {
+      const lock = $('.lock', phone);
+      sensor.succeed();
+      lock.querySelectorAll('.date, .one .b, .thread').forEach(e => e.classList.add('gone'));
+      glide(phone, lock);
+      $('.time', lock).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 500, fill: 'forwards' });
+      await spark(phone, SENSOR(phone), CAM);
+      halo.open();
+      await arrive(phone, 0, 50);
+      lock.remove();
+    },
+  },
+  {
+    n: 'thread',
+    b: '<b>Thread.</b> A faint line always joins the two rings, corner to bottom, and the day hangs off it. On unlock, light runs up the thread to the camera, the halo opens, and the thread fades as the home unfolds.',
+    lock: () => RINGS(`<svg class="thr" viewBox="0 0 390 780" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><line x1="195" y1="652" x2="40" y2="37" stroke="#ffffff1f" stroke-width="1"/><line class="lit" x1="195" y1="652" x2="40" y2="37" stroke="#fff" stroke-width="1.5" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #fff)" stroke-dasharray="640" stroke-dashoffset="640"/></svg>`).replace('class="one"', 'class="one" style="text-align:left;left:150px;top:46%"').replace('class="date"', 'class="date" style="text-align:left;left:150px;top:41%"'),
+    async unlock(phone, halo, sensor) {
+      const lock = $('.lock', phone), lit = $('.thr .lit', lock);
+      sensor.succeed();
+      lock.querySelectorAll('.date, .one .b').forEach(e => e.classList.add('gone'));
+      glide(phone, lock, 260);
+      await lit.animate([{ strokeDashoffset: 640 }, { strokeDashoffset: 0 }], { duration: 480, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' }).finished;
+      halo.open();
+      $('.thr', lock).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
+      $('.time', lock).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+      await arrive(phone, 60, 50);
+      lock.remove();
+    },
+  },
+  {
+    n: 'iris',
+    b: '<b>Iris.</b> The fingerprint ring is a door. When your finger lands, the ring opens outward like an iris and the home is behind it, revealed from the sensor up. The halo answers once the edge reaches the camera.',
+    lock: () => RINGS(),
+    async unlock(phone, halo, sensor) {
+      const lock = $('.lock', phone), at = SENSOR(phone);
+      sensor.succeed();
+      edgeRing(phone, at, 900);
+      lock.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 200, fill: 'forwards' });
+      setTimeout(() => halo.open(), 620);
+      await reveal(phone, at, 900);
+      lock.remove();
+    },
+  },
+  {
+    n: 'bloom',
+    b: '<b>Bloom.</b> The spark runs up to the camera, and the home blooms out of the camera hole, a circle opening from the top-left corner across the screen. The phone wakes from where it sees.',
+    lock: () => RINGS(),
+    async unlock(phone, halo, sensor) {
+      const lock = $('.lock', phone);
+      sensor.succeed();
+      lock.querySelectorAll('.date, .one, .time').forEach(e => e.classList.add('gone'));
+      await spark(phone, SENSOR(phone), CAM, 480);
+      halo.open();
+      edgeRing(phone, CAM, 950);
+      lock.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: 'forwards' });
+      await reveal(phone, CAM, 950);
+      lock.remove();
+    },
+  },
+  {
+    n: 'echoes',
+    b: '<b>Echoes.</b> What needs you is drawn as rings around the sensor, one echo for each thing, each named on its edge. On unlock the echoes fall into your fingerprint, the spark rises to the camera and the home unfolds.',
+    lock: () => `<div class="lock c-rings"><div class="date" style="top:30%">SUNDAY 6 DECEMBER</div>
+      <div class="one" style="top:36%"><div class="a" style="font-size:64px;letter-spacing:-.04em">22:14</div></div>
+      <div class="echo" style="--r:62px"><span>maya called</span></div><div class="echo" style="--r:94px"><span>1 new message</span></div></div>`,
+    async unlock(phone, halo, sensor) {
+      const lock = $('.lock', phone);
+      sensor.succeed();
+      lock.querySelectorAll('.echo').forEach((e, i) => e.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.45)', opacity: 0 }], { duration: 380, delay: i * 70, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' }));
+      lock.querySelectorAll('.date, .one').forEach(e => e.classList.add('gone'));
+      await wait(380);
+      await spark(phone, SENSOR(phone), CAM, 480);
+      halo.open();
+      await arrive(phone, 0, 50);
+      lock.remove();
+    },
+  },
+];
+
+const tabs = $('#tabs'), blurb = $('#blurb');
+let current = 0, api = null;
+CONCEPTS.forEach((c, i) => { const b = document.createElement('button'); b.textContent = c.n; b.onclick = () => build(i); tabs.append(b); });
+
+function build(i) {
+  current = i;
+  const c = CONCEPTS[i];
+  const phone = $('#phone');
+  phone.innerHTML = `<div class="punch" aria-hidden="true"></div>` + HOME + c.lock();
+  c.pre && c.pre(phone);
+  const halo = makeHalo(phone);
+  halo.breathe();
+  let busy = false;
+  const sensor = makeSensor(phone, async () => { if (busy) return; busy = true; await c.unlock(phone, halo, sensor); });
+  api = sensor;
+  tabs.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  blurb.innerHTML = c.b + ' <br><br>Press and hold the ring at the bottom to use your fingerprint.';
+}
+$('#again').onclick = () => build(current);
+$('#auto').onclick = () => api && api.trigger();
+build(0);
+</script>

@@ -1,0 +1,512 @@
+<title>Wormhole Unlock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: a concept switcher above one phone stage. The phone holds the Together home underneath and a lock layer on top; unlocking transforms one into the other. */
+:root {
+  --page: #0d0d0d; --bg: #000; --fg: #f4f4f4; --mut: #8c8c8c; --faint: #2b2b2b; --line: #1c1c1c; --ghost: #3a3a3a;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --snap: cubic-bezier(.2,.8,.2,1);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--fg); font-family: var(--display); padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; align-items: center; }
+h1 { font-weight: 400; font-size: 15px; color: var(--mut); margin: 0; align-self: flex-start; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; align-self: flex-start; }
+.tabs button, .ctl button { font: 400 12px var(--mono); letter-spacing: .06em; color: var(--mut); background: none; border: 1px solid var(--faint); border-radius: 999px; padding: 9px 14px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { color: #000; background: var(--fg); border-color: var(--fg); }
+button:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
+.ctl { display: flex; gap: 8px; width: min(100%, 390px); }
+.blurb { width: min(100%, 390px); font-size: 14px; line-height: 1.55; color: var(--mut); margin: 0; }
+.blurb b { color: var(--fg); font-weight: 500; }
+
+.phone { position: relative; width: 390px; max-width: 100%; height: 780px; background: var(--bg); border: 1px solid #262626; border-radius: 44px; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+.punch { position: absolute; left: 22px; top: 19px; width: 17px; height: 17px; border-radius: 50%; background: #000; box-shadow: 0 0 0 1px #202020, inset 0 0 0 4px #050505; z-index: 30; }
+.halo { position: absolute; left: -49.5px; top: -52.5px; width: 160px; height: 160px; z-index: 31; pointer-events: none; overflow: visible; }
+.halo circle { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+.halo .arc { filter: drop-shadow(0 0 3px rgba(255,255,255,.85)); opacity: 0; transform-origin: 80px 80px; transform: rotate(-90deg); }
+.halo .fx circle { stroke-width: 1.4; }
+
+/* ---------- the Together home (underneath) ---------- */
+.home { position: absolute; inset: 0; padding: 16px 24px 22px; display: flex; flex-direction: column; }
+.prompt { display: flex; align-items: center; gap: 12px; padding-left: 42px; min-height: 30px; }
+.prompt .car { font: 400 20px var(--mono); color: var(--mut); }
+.prompt .ph { font: 400 22px var(--display); color: var(--ghost); flex: 1; }
+.prompt .tm { font: 400 11px var(--mono); color: var(--mut); }
+.hr { height: 1px; background: var(--faint); margin-top: 12px; transform-origin: left; }
+.now { padding: 14px 0 16px; }
+.bars { display: flex; gap: 6px; }
+.bars i { flex: 1; height: 2px; background: var(--faint); border-radius: 2px; }
+.bars i.on { background: var(--fg); }
+.k { font: 400 11px var(--mono); letter-spacing: .14em; color: var(--mut); margin-top: 16px; }
+.nh { font-weight: 300; font-size: 42px; letter-spacing: -.035em; line-height: 1.05; margin: 8px 0 12px; }
+.acts { display: flex; gap: 26px; }
+.acts b { font: 400 13px var(--mono); letter-spacing: .1em; border-bottom: 1px solid var(--fg); padding: 5px 0; font-weight: 400; }
+.words { flex: 1; display: flex; flex-direction: column; }
+.w { flex: 1; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); }
+.w:first-child { border-top: 0; }
+.w span { font-weight: 300; font-size: 54px; letter-spacing: -.04em; color: var(--fg); -webkit-text-stroke: 0 transparent; transition: color .5s, -webkit-text-stroke-color .5s; }
+.w em { font: normal 400 11px var(--mono); color: var(--mut); }
+.st { transition: opacity .5s ease, transform .65s var(--snap); }
+.home.pre .st { opacity: 0; transform: translateY(18px); }
+
+/* ---------- lock layer ---------- */
+.lock { position: absolute; inset: 0; z-index: 10; }
+.lock * { transition: opacity .3s ease, transform .5s var(--snap); }
+.sensor { position: absolute; left: 50%; top: 88%; width: 0; height: 0; z-index: 20; }
+.sensor svg { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; overflow: visible; cursor: pointer; }
+.sensor .base { fill: none; stroke: #2a2a2a; stroke-width: 1.5; }
+.sensor .fill { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; transform-origin: 60px 60px; transform: rotate(-90deg); filter: drop-shadow(0 0 4px rgba(255,255,255,.8)); }
+.sensor .glow { fill: rgba(255,255,255,.0); transition: fill .25s; }
+.sensor.arming .glow { fill: rgba(255,255,255,.06); }
+.sensor .hit { fill: transparent; }
+.pin { position: absolute; left: 0; right: 0; top: calc(88% + 50px); text-align: center; font: 400 10px var(--mono); letter-spacing: .2em; color: #4a4a4a; z-index: 20; cursor: pointer; background: none; border: 0; padding: 8px; }
+.gone { opacity: 0 !important; pointer-events: none !important; }
+
+/* concept: two rings */
+.c-rings .time { position: absolute; left: 62px; top: 18px; font: 400 15px var(--mono); color: var(--mut); }
+.c-rings .one { position: absolute; left: 24px; right: 24px; top: 52%; text-align: center; }
+.c-rings .one .a { display: inline-block; font-weight: 300; font-size: 30px; letter-spacing: -.02em; }
+.c-rings .one .b { font: 400 11px var(--mono); color: var(--mut); letter-spacing: .12em; margin-top: 10px; }
+.c-rings .date { position: absolute; left: 0; right: 0; top: 38%; text-align: center; font: 400 11px var(--mono); color: #4a4a4a; letter-spacing: .2em; }
+.c-rings .thread { position: absolute; left: 50%; width: 1px; background: linear-gradient(#fff0, #ffffff26 30%, #ffffff26 70%, #fff0); top: 64%; height: 18%; }
+.echo { position: absolute; left: 50%; top: 88%; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 50%; border: 1px solid #2c2c2c; }
+.echo span { position: absolute; left: 50%; top: -7px; transform: translateX(-50%); background: #000; padding: 0 8px; font: 400 10px var(--mono); color: var(--mut); letter-spacing: .08em; white-space: nowrap; }
+.dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px #fff; z-index: 25; pointer-events: none; }
+
+/* concept: big time */
+.c-big .big { position: absolute; left: 18px; top: 70px; transform-origin: 0 0; }
+.c-big .big div { font-weight: 300; font-size: 230px; line-height: .84; letter-spacing: -.07em; color: transparent; -webkit-text-stroke: 1px #5a5a5a; }
+.c-big .meta { position: absolute; left: 24px; right: 24px; top: 60%; display: flex; flex-direction: column; gap: 8px; }
+.c-big .meta .d { font: 400 11px var(--mono); color: var(--mut); letter-spacing: .14em; }
+.c-big .meta .n { font-size: 20px; color: var(--fg); }
+.c-big .meta .n i { font-style: normal; color: var(--mut); }
+
+/* concept: words asleep */
+.home.asleep .w span { color: transparent; -webkit-text-stroke: 1px #3d3d3d; }
+.home.asleep .ph, .home.asleep .tm { opacity: 0; }
+.home.asleep .now .acts, .home.asleep .bars { opacity: 0; }
+.home.asleep .nh { color: transparent; -webkit-text-stroke: 1px #7a7a7a; }
+.home.asleep .w em { opacity: .35; }
+.home .ph, .home .tm, .home .acts, .home .bars, .home .nh, .home .w em { transition: opacity .4s, color .5s, -webkit-text-stroke-color .5s; }
+.c-asleep .ltime { position: absolute; left: 92px; top: 16px; min-height: 30px; display: flex; align-items: center; font: 400 22px var(--display); color: var(--fg); }
+.c-asleep .ltime i { font: 400 11px var(--mono); color: var(--mut); font-style: normal; margin-left: 12px; letter-spacing: .1em; }
+
+/* concept: day line */
+.c-line .ln { position: absolute; left: 0; right: 0; height: 1px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.35); transform-origin: left; }
+.c-line .ln.past { background: #fff; }
+.c-line .lt { position: absolute; left: 24px; font-weight: 300; font-size: 64px; letter-spacing: -.04em; }
+.c-line .ld { position: absolute; left: 24px; font: 400 11px var(--mono); color: var(--mut); letter-spacing: .14em; }
+.c-line .pt { position: absolute; width: 7px; height: 7px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; }
+.c-line .pl { position: absolute; font: 400 10px var(--mono); color: var(--mut); white-space: nowrap; transform: translateX(-50%); letter-spacing: .06em; }
+.c-line .hours { position: absolute; left: 24px; right: 24px; display: flex; justify-content: space-between; font: 400 9px var(--mono); color: #333; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <h1>Every letter, into the camera</h1>
+  <div class="tabs" id="tabs" role="group" aria-label="Concept"></div>
+  <div class="phone" id="phone"></div>
+  <div class="ctl"><button id="again">lock again</button><button id="auto">play unlock</button></div>
+  <p class="blurb" id="blurb"></p>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const buzz = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const HOME = `
+  <div class="home pre" id="home">
+    <div class="prompt st"><span class="car">›</span><span class="ph">say it</span><span class="tm">22:14 · 84%</span></div>
+    <div class="hr st"></div>
+    <div class="now st"><div class="bars"><i class="on"></i><i></i><i></i><i></i></div>
+      <div class="k">MISSED CALL · 21:40</div><div class="nh">Maya called</div><div class="acts"><b>CALL</b><b>TEXT</b></div></div>
+    <div class="words">${[['phone', 'maya'], ['messages', '1 new'], ['camera', '1x'], ['notes', '4 lines'], ['maps', 'home']].map(w => `<div class="w st"><span>${w[0]}</span><em>${w[1]}</em></div>`).join('')}</div>
+  </div>`;
+
+function rect(el, phone) { const a = el.getBoundingClientRect(), p = phone.getBoundingClientRect(); return { x: a.left - p.left, y: a.top - p.top, w: a.width, h: a.height }; }
+
+/* ---------- halo (the camera hole) ---------- */
+function makeHalo(phone) {
+  phone.insertAdjacentHTML('beforeend', `<svg class="halo" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="12" style="stroke:#161616;stroke-width:1.5"/><g class="fx"></g><circle class="arc" cx="80" cy="80" r="12"/></svg>`);
+  const arc = $('.halo .arc', phone), fx = $('.halo .fx', phone);
+  let breath;
+  const ripple = (ms, to) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', 80); c.setAttribute('cy', 80); c.setAttribute('r', 12); c.style.transformOrigin = '80px 80px'; fx.append(c);
+    c.animate([{ transform: 'scale(1)', opacity: .9 }, { transform: `scale(${to})`, opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.15,.7,.3,1)' }).onfinish = () => c.remove(); };
+  return {
+    breathe() { breath = arc.animate([{ opacity: .08 }, { opacity: .55 }, { opacity: .08 }], { duration: 3600, iterations: Infinity, easing: 'ease-in-out' }); },
+    open() { breath && breath.cancel(); ripple(700, 3.4); arc.animate([{ opacity: 0, transform: 'rotate(-90deg) scale(.6)' }, { opacity: 1, transform: 'rotate(-90deg) scale(1)', offset: .35 }, { opacity: 0, transform: 'rotate(-90deg) scale(1)' }], { duration: 650, easing: 'ease-out' }); },
+    calm() { breath && breath.cancel(); },
+    // each ember that lands makes the hole flicker brighter for a moment
+    absorb() { breath && breath.cancel(); arc.animate([{ opacity: .95 }, { opacity: .25 }], { duration: 260, easing: 'ease-out' }); },
+    swallow() { breath && breath.cancel(); ripple(500, 2.2); arc.animate([{ opacity: 1, transform: 'rotate(-90deg) scale(1.15)' }, { opacity: 0, transform: 'rotate(-90deg) scale(1)' }], { duration: 700, easing: 'ease-out' }); },
+  };
+}
+
+/* ---------- the fingerprint ring ---------- */
+function makeSensor(phone, onUnlock) {
+  const C = 2 * Math.PI * 34;
+  phone.insertAdjacentHTML('beforeend', `<div class="sensor" id="sensor"><svg viewBox="0 0 120 120" aria-label="Fingerprint: press and hold" role="button" tabindex="0">
+    <circle class="glow" cx="60" cy="60" r="30"/><circle class="base" cx="60" cy="60" r="34"/>
+    <circle class="fill" cx="60" cy="60" r="34" stroke-dasharray="${C}" stroke-dashoffset="${C}"/><circle class="hit" cx="60" cy="60" r="52"/></svg></div>
+    <button class="pin" id="pin">PIN</button>`);
+  const s = $('#sensor', phone), fill = $('.fill', s), svg = $('svg', s);
+  let arming = null, done = false;
+  const start = e => {
+    if (done) return; e.preventDefault(); s.classList.add('arming'); buzz(6);
+    arming = fill.animate([{ strokeDashoffset: C }, { strokeDashoffset: 0 }], { duration: reduced ? 1 : 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    arming.onfinish = () => { done = true; buzz(18); onUnlock(); };
+  };
+  const stop = () => { if (done || !arming) return; arming.cancel(); arming = null; s.classList.remove('arming'); };
+  svg.addEventListener('pointerdown', start);
+  window.addEventListener('pointerup', stop);
+  svg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { done = true; onUnlock(); } });
+  $('#pin', phone).addEventListener('click', () => { if (!done) { done = true; onUnlock(); } });
+  return {
+    succeed() { // ring flashes full, ripples once, then fades
+      fill.style.strokeDashoffset = 0;
+      const r = document.createElementNS(NS, 'circle'); r.setAttribute('cx', 60); r.setAttribute('cy', 60); r.setAttribute('r', 34); r.style.cssText = 'fill:none;stroke:#fff;stroke-width:1.4;transform-origin:60px 60px';
+      svg.append(r); r.animate([{ transform: 'scale(1)', opacity: .9 }, { transform: 'scale(2.6)', opacity: 0 }], { duration: 600, easing: 'cubic-bezier(.15,.7,.3,1)' }).onfinish = () => r.remove();
+      s.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: 650, fill: 'forwards' });
+      $('#pin', phone).classList.add('gone');
+    },
+    trigger() { if (!done) { done = true; onUnlock(); } },
+  };
+}
+
+/* The home arrives top to bottom, a beat apart. */
+async function arrive(phone, delay = 0, step = 55) {
+  const home = $('#home', phone);
+  home.querySelectorAll('.st').forEach((el, i) => el.style.transitionDelay = `${delay + i * step}ms`);
+  home.classList.remove('pre');
+  await wait(delay + 9 * step + 650);
+  home.querySelectorAll('.st').forEach(el => el.style.transitionDelay = '');
+}
+
+/* ---------- concepts ---------- */
+const RINGS = (extra = '') => `<div class="lock c-rings"><div class="time">22:14</div><div class="date">SUNDAY 6 DECEMBER</div>
+  <div class="one"><div class="a">Maya called</div><div class="b">AND 1 NEW MESSAGE</div></div>${extra}</div>`;
+const SENSOR = el => ({ x: el.clientWidth / 2, y: el.clientHeight * .88 });
+const CAM = { x: 30.5, y: 27.5 };
+
+/* the spark: a bright dot with a short trail, from one point to another */
+async function spark(phone, from, to, ms = 520) {
+  const dots = [0, 1, 2, 3].map(i => { const d = document.createElement('div'); d.className = 'dot'; d.style.left = from.x + 'px'; d.style.top = from.y + 'px'; d.style.opacity = 1 - i * .25; d.style.transform = `scale(${1 - i * .18})`; phone.append(d); return d; });
+  dots.forEach((d, i) => d.animate([{ left: from.x + 'px', top: from.y + 'px' }, { left: to.x + 'px', top: to.y + 'px' }], { duration: ms, delay: i * 35, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' }));
+  await wait(ms + 100); dots.forEach(d => d.remove());
+}
+/* the headline glides up into the Now card */
+function glide(phone, lock, delay = 180) {
+  const a = $('.one .a', lock), t = $('#home .nh', phone); if (!a || !t) return;
+  const ra = rect(a, phone), rt = rect(t, phone), sc = 42 / 30, dx = rt.x - ra.x, dy = rt.y - ra.y + 2;
+  a.style.transformOrigin = '0 0';
+  a.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) scale(${sc})`, opacity: 1, offset: .88 }, { transform: `translate(${dx}px, ${dy}px) scale(${sc})`, opacity: 0 }], { duration: 760, delay, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+}
+/* the home revealed through a growing circle from a point */
+async function reveal(phone, at, ms) {
+  const home = $('#home', phone);
+  home.querySelectorAll('.st').forEach(el => { el.style.transition = 'none'; });
+  home.classList.remove('pre'); home.offsetHeight;
+  home.style.zIndex = 15; home.style.background = '#000';
+  await home.animate([{ clipPath: `circle(0px at ${at.x}px ${at.y}px)` }, { clipPath: `circle(1100px at ${at.x}px ${at.y}px)` }], { duration: ms, easing: 'cubic-bezier(.65,0,.25,1)' }).finished;
+  home.style.zIndex = ''; home.style.background = ''; home.querySelectorAll('.st').forEach(el => { el.style.transition = ''; });
+}
+/* an outline ring that grows with the reveal, so the edge reads as a lit ring */
+function edgeRing(phone, at, ms) {
+  const r = document.createElement('div');
+  r.style.cssText = `position:absolute;left:${at.x}px;top:${at.y}px;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 12px rgba(255,255,255,.6);z-index:16;pointer-events:none`;
+  phone.append(r);
+  r.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(32)', opacity: .0 }], { duration: ms, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' }).onfinish = () => r.remove();
+}
+
+/*
+ * Dissolve: the lock is painted onto a canvas, then broken into small cells that vanish in a
+ * random order, weighted by distance from an origin. Cells about to go flash as faint lit specks.
+ */
+async function dissolve(phone, { origin = null, weight = .6, ms = 1100, cell = 4, embers = false, rate = .035, swirl = 0, onAbsorb = null, onPass = null, passAt = .5 } = {}) {
+  const lock = $('.lock', phone), home = $('#home', phone);
+  const W = phone.clientWidth, H = phone.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  // 1. paint the lock's text onto an offscreen canvas, at the same places
+  const off = document.createElement('canvas'); off.width = W * dpr; off.height = H * dpr;
+  const o = off.getContext('2d'); o.scale(dpr, dpr); o.fillStyle = '#000'; o.fillRect(0, 0, W, H);
+  lock.querySelectorAll('.time, .date, .one .a, .one .b').forEach(el => {
+    if (getComputedStyle(el).opacity === '0') return;
+    const cs = getComputedStyle(el), r = rect(el, phone);
+    o.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; o.fillStyle = cs.color; o.textBaseline = 'top';
+    try { o.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing; } catch (e) {}
+    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+    o.fillText(el.textContent, r.x, r.y + (lh - parseFloat(cs.fontSize)) / 2);
+  });
+  // 2. the home is ready underneath; the canvas takes the lock's place
+  home.querySelectorAll('.st').forEach(el => { el.style.transition = 'none'; });
+  home.classList.remove('pre');
+  const cv = document.createElement('canvas'); cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.cssText = `position:absolute;inset:0;width:${W}px;height:${H}px;z-index:12;pointer-events:none`;
+  phone.append(cv); lock.style.visibility = 'hidden';
+  const c = cv.getContext('2d'); c.scale(dpr, dpr);
+  // 3. each cell gets a moment to vanish
+  const cols = Math.ceil(W / cell), rows = Math.ceil(H / cell), n = cols * rows, v = new Float32Array(n);
+  const maxD = origin ? Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => Math.hypot(x - origin.x, y - origin.y))) : 1;
+  for (let i = 0; i < n; i++) {
+    const x = (i % cols + .5) * cell, y = (Math.floor(i / cols) + .5) * cell;
+    const d = origin ? Math.hypot(x - origin.x, y - origin.y) / maxD : 0;
+    // clumpy noise: mix a coarse random field with fine grain, so it breaks up in patches, not salt
+    const coarse = hash(Math.floor(x / 22), Math.floor(y / 22)), fine = Math.random();
+    v[i] = weight * d + (1 - weight) * (.55 * coarse + .45 * fine);
+  }
+  const edge = .05, sparks = [];
+  let passed = false;
+  const t0 = performance.now();
+  await new Promise(done => {
+    const frame = now => {
+      const p = Math.min(1, (now - t0) / ms), t = easeInOut(p) * (1 + edge) ;
+      c.clearRect(0, 0, W, H);
+      if (p < 1) c.drawImage(off, 0, 0, W, H);
+      c.fillStyle = '#fff';
+      if (p < 1) for (let i = 0; i < n; i++) {
+        const x = (i % cols) * cell, y = Math.floor(i / cols) * cell;
+        if (v[i] <= t - edge) { c.clearRect(x, y, cell, cell); continue; }
+        if (v[i] <= t) {
+          c.clearRect(x, y, cell, cell);
+          const k = 1 - (t - v[i]) / edge;  // just went: a lit speck that fades
+          c.globalAlpha = k * .85; c.fillRect(x + cell * .25, y + cell * .25, cell * .5, cell * .5); c.globalAlpha = 1;
+          if (embers && k > .92 && Math.random() < rate) sparks.push({ x, y, vx: (Math.random() - .5) * .8, vy: -(.3 + Math.random() * .9), life: 1, size: 1.4 + Math.random() * 1.6 });
+        }
+      }
+      // Embers are pulled into the camera hole: gentle at first, then hard as they get close,
+      // curving in (and, with swirl, spiralling), shrinking and brightening as they go in.
+      for (const s of sparks) {
+        if (s.life <= 0) continue;
+        const dx = 30.5 - s.x, dy = 27.5 - s.y, d = Math.max(4, Math.hypot(dx, dy));
+        const pull = 4.5 / Math.sqrt(d) + 120 / (d * d);
+        s.vx += dx / d * pull - dy / d * swirl * pull * 1.4;
+        s.vy += dy / d * pull + dx / d * swirl * pull * 1.4;
+        s.vx *= .9; s.vy *= .9;
+        s.x += s.vx; s.y += s.vy;
+        if (d < 9) { s.life = 0; onAbsorb && onAbsorb(); continue; }
+        const near = Math.min(1, 60 / d);
+        c.globalAlpha = Math.min(1, .55 + near * .45);
+        c.shadowColor = '#fff'; c.shadowBlur = 4 * near;
+        const sz = s.size * (1 - near * .55);
+        c.fillRect(s.x - sz / 2, s.y - sz / 2, sz, sz);
+        c.shadowBlur = 0; c.globalAlpha = 1;
+      }
+      if (!passed && p >= passAt) { passed = true; onPass && onPass(); }
+      if (p < 1 || sparks.some(s => s.life > 0) && p < 2.6) requestAnimationFrame(frame); else done();
+    };
+    requestAnimationFrame(frame);
+  });
+  cv.remove(); lock.remove();
+  home.querySelectorAll('.st').forEach(el => { el.style.transition = ''; });
+}
+
+/*
+ * Wormhole: the lock is painted onto a texture and a shader pulls it into the camera hole.
+ * Each pixel looks further out the more time passes, so the picture streams inward and
+ * collapses into the hole; the twist is tighter close to the hole. Past the picture's edge
+ * there is nothing, so the home appears from the edges in.
+ */
+function paintLock(phone, W, H, dpr, textOnly = false) {
+  const lock = $('.lock', phone);
+  const off = document.createElement('canvas'); off.width = W * dpr; off.height = H * dpr;
+  const o = off.getContext('2d'); o.scale(dpr, dpr); if (!textOnly) { o.fillStyle = '#000'; o.fillRect(0, 0, W, H); }
+  lock.querySelectorAll('.time, .date, .one .a, .one .b').forEach(el => {
+    const cs = getComputedStyle(el), r = rect(el, phone);
+    o.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; o.fillStyle = cs.color; o.textBaseline = 'top';
+    try { o.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing; } catch (e) {}
+    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+    o.fillText(el.textContent, r.x, r.y + (lh - parseFloat(cs.fontSize)) / 2);
+  });
+  if (textOnly) return off;
+  // the fingerprint ring goes in too, lit
+  const sn = SENSOR(phone);
+  o.strokeStyle = '#fff'; o.lineWidth = 2; o.shadowColor = '#fff'; o.shadowBlur = 6;
+  o.beginPath(); o.arc(sn.x, sn.y, 34, 0, Math.PI * 2); o.stroke(); o.shadowBlur = 0;
+  return off;
+}
+async function wormhole(phone, { ms = 1150, swirl = 0, onNear = null, textOnly = false, onDrained = null } = {}) {
+  const W = phone.clientWidth, H = phone.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  const off = paintLock(phone, W, H, dpr, textOnly);
+  const cv = document.createElement('canvas'); cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.cssText = `position:absolute;inset:0;width:${W}px;height:${H}px;z-index:22;pointer-events:none`;
+  const gl = cv.getContext('webgl', { premultipliedAlpha: false, alpha: true });
+  if (!gl) return dissolve(phone, { origin: SENSOR(phone), weight: .55, ms, embers: true, rate: .07 });
+  const home = $('#home', phone);
+  if (!textOnly) {
+    home.querySelectorAll('.st').forEach(el => { el.style.transition = 'none'; });
+    home.classList.remove('pre');
+    $('#sensor', phone).style.visibility = 'hidden'; $('#pin', phone).style.visibility = 'hidden';
+  }
+  phone.append(cv);
+  $('.lock', phone).style.visibility = 'hidden';
+  const vs = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }`;
+  const fs = `precision highp float;
+    uniform sampler2D tex; uniform vec2 res; uniform vec2 hole; uniform float t; uniform float swirl; uniform float textOnly; varying vec2 uv;
+    void main(){
+      vec2 px = uv * res; vec2 d = px - hole; float r = length(d); float a = atan(d.y, d.x);
+      float maxR = length(res);
+      float g = pow(t, 2.8) * maxR * 1.12;                 // the pull: everything slides inward, faster and faster
+      float R = r * (1.0 + 1.3 * t * t * t) + g;                // and stretches towards the hole
+      float ang = a + swirl * t * t * 1400.0 / (r + 36.0);  // the twist, tight near the hole
+      vec2 src = hole + vec2(cos(ang), sin(ang)) * R;
+      vec2 s = src / res;
+      float horizon = smoothstep(26., 9., r) * smoothstep(0., .25, t) * (1. - smoothstep(.8, 1., t));
+      if (s.x < 0. || s.y < 0. || s.x > 1. || s.y > 1.) { gl_FragColor = textOnly > .5 ? vec4(1., 1., 1., horizon * .22) : vec4(0.); return; }
+      vec4 c = texture2D(tex, s);
+      if (textOnly > .5) { float a = max(c.a, horizon * .22); gl_FragColor = vec4(min(vec3(1.), c.rgb / max(c.a, .001) * c.a + horizon), a); return; }
+      gl_FragColor = vec4(min(vec3(1.), c.rgb + horizon * .55), 1.);
+    }`;
+  const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+  const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog); gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, off);
+  gl.viewport(0, 0, cv.width, cv.height);
+  const U = n => gl.getUniformLocation(prog, n);
+  gl.uniform2f(U('res'), W, H); gl.uniform2f(U('hole'), 30.5, 27.5); gl.uniform1f(U('swirl'), swirl); gl.uniform1f(U('textOnly'), textOnly ? 1 : 0); gl.uniform1i(U('tex'), 0);
+  const t0 = performance.now(); let near = false;
+  await new Promise(done => {
+    const frame = now => {
+      const p = Math.min(1, (now - t0) / ms);
+      gl.uniform1f(U('t'), p); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (!near && p > .55) { near = true; onNear && onNear(); }
+      if (onDrained && p > .62) { const f = onDrained; onDrained = null; f(); }
+      if (p < 1) requestAnimationFrame(frame); else done();
+    };
+    requestAnimationFrame(frame);
+  });
+  cv.remove(); $('.lock', phone).remove();
+  if (!textOnly) home.querySelectorAll('.st').forEach(el => { el.style.transition = ''; });
+}
+
+/*
+ * Each letter and number goes into the camera hole on its own: a random start, a random curved
+ * path, a random spin, accelerating and stretching as it nears the hole, shrinking to nothing at
+ * the dot. New random choices every unlock.
+ */
+async function lettersIn(phone, { loosen = false, onEach = null, onMost = null } = {}) {
+  const lock = $('.lock', phone), P = phone.getBoundingClientRect();
+  const layer = document.createElement('div');
+  layer.style.cssText = 'position:absolute;inset:0;z-index:21;pointer-events:none';
+  phone.append(layer);
+  const glyphs = [];
+  lock.querySelectorAll('.time, .date, .one .a, .one .b').forEach(el => {
+    if (getComputedStyle(el).opacity === '0') return;
+    const cs = getComputedStyle(el), text = el.textContent;
+    // measure each character where it sits, using a range over the text node
+    const node = el.firstChild; if (!node) return;
+    const range = document.createRange();
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === ' ') continue;
+      range.setStart(node, i); range.setEnd(node, i + 1);
+      const r = range.getBoundingClientRect();
+      const g = document.createElement('span');
+      g.textContent = text[i];
+      g.style.cssText = `position:absolute;left:${r.left - P.left}px;top:${r.top - P.top}px;width:${r.width}px;height:${r.height}px;line-height:${r.height}px;text-align:center;font:${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily};color:${cs.color};will-change:transform`;
+      layer.append(g);
+      glyphs.push({ g, x: r.left - P.left + r.width / 2, y: r.top - P.top + r.height / 2 });
+    }
+  });
+  lock.style.visibility = 'hidden';
+  const H = { x: 30.5, y: 27.5 }, rnd = (a, b) => a + Math.random() * (b - a);
+  const maxD = Math.max(...glyphs.map(q => Math.hypot(q.x - H.x, q.y - H.y)), 1);
+  let landed = 0, mostFired = false;
+  const runs = glyphs.map(q => {
+    const dx = H.x - q.x, dy = H.y - q.y, d = Math.hypot(dx, dy), nx = -dy / d, ny = dx / d;
+    const bend = rnd(-1, 1) * rnd(40, 190);                       // which way and how far it curves
+    const c = { x: q.x + dx * rnd(.25, .6) + nx * bend, y: q.y + dy * rnd(.25, .6) + ny * bend - rnd(0, 60) };
+    const spin = rnd(-1, 1) * rnd(90, 620), dur = rnd(520, 980);
+    const delay = (loosen ? 380 : 0) + rnd(0, 520) + (d / maxD) * 180;
+    const frames = [];
+    if (loosen) frames.push({ offset: 0, transform: 'none' });
+    const N = 16;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, e = Math.pow(u, 2.1);                        // slow to leave, fast at the end
+      const bx = (1 - e) * (1 - e) * q.x + 2 * (1 - e) * e * c.x + e * e * H.x;
+      const by = (1 - e) * (1 - e) * q.y + 2 * (1 - e) * e * c.y + e * e * H.y;
+      const tx = 2 * (1 - e) * (c.x - q.x) + 2 * e * (H.x - c.x), ty = 2 * (1 - e) * (c.y - q.y) + 2 * e * (H.y - c.y);
+      const dir = Math.atan2(ty, tx) * 180 / Math.PI, st = 1 + 1.6 * e * e;
+      const sc = Math.max(.04, 1 - .96 * Math.pow(e, 1.3));
+      frames.push({
+        transform: `translate(${bx - q.x}px, ${by - q.y}px) rotate(${dir}deg) scale(${st}, ${1 / Math.sqrt(st)}) rotate(${-dir}deg) rotate(${spin * e}deg) scale(${sc})`,
+        opacity: e > .88 ? 1 - (e - .88) / .12 : 1,
+        filter: `brightness(${1 + e * .6})`,
+      });
+    }
+    if (loosen) {
+      // first every glyph comes loose: a small random jitter in place
+      const j = () => `translate(${rnd(-3, 3)}px, ${rnd(-3, 3)}px) rotate(${rnd(-8, 8)}deg)`;
+      q.g.animate([{ transform: 'none' }, { transform: j() }, { transform: j() }, { transform: j() }, { transform: 'none' }], { duration: 360, delay: rnd(0, 60), easing: 'ease-in-out' });
+      frames.shift();
+    }
+    const a = q.g.animate(frames, { duration: dur, delay, easing: 'linear', fill: 'forwards' });
+    return a.finished.then(() => {
+      landed++; onEach && onEach();
+      if (!mostFired && landed > glyphs.length * .7) { mostFired = true; onMost && onMost(); }
+    });
+  });
+  await Promise.all(runs);
+  layer.remove(); lock.remove();
+}
+
+function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+function easeInOut(p) { return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
+
+const flicker = halo => { let n = 0; const id = setInterval(() => { halo.absorb(); if (++n > 4) clearInterval(id); }, 90); };
+const CONCEPTS = [
+  {
+    n: 'random',
+    b: '<b>Random.</b> Every letter and number goes into the camera hole on its own: each leaves at a random moment, on its own curved path, spinning its own way, speeding up and stretching as it nears the dot, then gone. The hole flickers as each one lands, and the home arrives as the last few go in. It is different every time you unlock.',
+    lock: () => RINGS(),
+    async unlock(phone, halo, sensor) {
+      sensor.succeed();
+      let last = 0;
+      await lettersIn(phone, { onEach: () => { const t = performance.now(); if (t - last > 70) { last = t; halo.absorb(); } }, onMost: () => arrive(phone, 0, 50) });
+      halo.swallow();
+    },
+  },
+  {
+    n: 'loosen, then go',
+    b: '<b>Loosen, then go.</b> The same random pull, but first every letter comes loose: a small shiver in place as your fingerprint lands, then they are taken one by one.',
+    lock: () => RINGS(),
+    async unlock(phone, halo, sensor) {
+      sensor.succeed();
+      let last = 0;
+      await lettersIn(phone, { loosen: true, onEach: () => { const t = performance.now(); if (t - last > 70) { last = t; halo.absorb(); } }, onMost: () => arrive(phone, 0, 50) });
+      halo.swallow();
+    },
+  },
+];
+
+const tabs = $('#tabs'), blurb = $('#blurb');
+let current = 0, api = null;
+CONCEPTS.forEach((c, i) => { const b = document.createElement('button'); b.textContent = c.n; b.onclick = () => build(i); tabs.append(b); });
+
+function build(i) {
+  current = i;
+  const c = CONCEPTS[i];
+  const phone = $('#phone');
+  phone.innerHTML = `<div class="punch" aria-hidden="true"></div>` + HOME + c.lock();
+  c.pre && c.pre(phone);
+  const halo = makeHalo(phone);
+  halo.breathe();
+  let busy = false;
+  const sensor = makeSensor(phone, async () => { if (busy) return; busy = true; await c.unlock(phone, halo, sensor); });
+  api = sensor;
+  tabs.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  blurb.innerHTML = c.b + ' <br><br>Press and hold the ring at the bottom to use your fingerprint.';
+}
+$('#again').onclick = () => build(current);
+$('#auto').onclick = () => api && api.trigger();
+build(0);
+</script>

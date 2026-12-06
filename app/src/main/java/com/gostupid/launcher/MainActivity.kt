@@ -90,7 +90,8 @@ class MainActivity : ComponentActivity() {
         Lockdown.enforce(this)
         SystemTheme.apply(this)
         // Started while Android's lock was still up (e.g. right after the boot PIN)? Catch up once it's gone.
-        if (LockState.locked && !getSystemService(KeyguardManager::class.java).isKeyguardLocked) LockState.unlocked()
+        if (LockState.locked && !getSystemService(KeyguardManager::class.java).isKeyguardLocked) LockState.release()
+        LockState.wakes++
     }
 
     /** Dial and message requests from Android or notifications. */
@@ -110,11 +111,11 @@ class MainActivity : ComponentActivity() {
     private fun unlock() {
         val keyguard = getSystemService(KeyguardManager::class.java)
         if (!keyguard.isKeyguardLocked) {
-            LockState.unlocked()
+            LockState.release()
             return
         }
         keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
-            override fun onDismissSucceeded() { LockState.unlocked() }
+            override fun onDismissSucceeded() { LockState.release() }
         })
     }
 }
@@ -136,6 +137,11 @@ private fun App(onUnlock: () -> Unit) {
     val status = rememberStatus()
     LaunchedEffect(Unit) { com.gostupid.launcher.together.TogetherLayout.load(context) }
     val togetherHome = com.gostupid.launcher.together.TogetherLayout.on
+    LockState.animateExit = togetherHome
+    LaunchedEffect(togetherHome, LockState.locked, LockState.wakes) {
+        val interactive = context.getSystemService(android.os.PowerManager::class.java).isInteractive
+        if (togetherHome && interactive && LockState.locked && !LockState.leaving && !LockState.camera) onUnlock()
+    }
     var immersive by remember { mutableStateOf(false) }
     val chrome = remember { ScreenChrome() }
 
@@ -262,15 +268,25 @@ private fun App(onUnlock: () -> Unit) {
                 )
             }
 
-            if (togetherHome && !LockState.locked) {
-                com.gostupid.launcher.together.HaloOverlay(
-                    breathing = screen == Screen.Home && com.gostupid.launcher.together.TogetherLayout.needsYou && !com.gostupid.launcher.together.TogetherLayout.focused && !showApps,
-                )
+            if (LockState.locked || LockState.leaving) {
+                when {
+                    LockState.camera -> CameraScreen(secure = true, onExit = { LockState.camera = false })
+                    togetherHome -> com.gostupid.launcher.lock.RingsLock(
+                        status = status,
+                        leaving = LockState.leaving,
+                        onUnlock = onUnlock,
+                        onHomeReady = { LockState.unlocked() },
+                        onDone = { LockState.left() },
+                    )
+                    else -> LockScreen(status, onUnlock)
+                }
             }
 
-            if (LockState.locked) {
-                if (LockState.camera) CameraScreen(secure = true, onExit = { LockState.camera = false })
-                else LockScreen(status, onUnlock)
+            if (togetherHome && !LockState.camera) {
+                com.gostupid.launcher.together.HaloOverlay(
+                    breathing = (LockState.locked && !LockState.leaving) ||
+                        (!LockState.locked && screen == Screen.Home && com.gostupid.launcher.together.TogetherLayout.needsYou && !com.gostupid.launcher.together.TogetherLayout.focused && !showApps),
+                )
             }
             NoticeHost()
         }
