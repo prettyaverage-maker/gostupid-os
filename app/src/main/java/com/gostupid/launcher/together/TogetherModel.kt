@@ -42,7 +42,10 @@ data class Person(val name: String, val number: String) {
     val first get() = name.trim().substringBefore(' ').lowercase()
 }
 
-data class Thread(val address: String, val name: String, val snippet: String, val time: String, val date: Long, val unread: Boolean)
+data class Thread(val address: String, val name: String, val snippet: String, val time: String, val date: Long, val unread: Boolean, val threadId: Long = -1)
+
+/** Another app installed on the phone, reachable from the say-it line. */
+data class AppEntry(val label: String, val packageName: String)
 
 data class HomeData(
     val recents: List<RecentCall> = emptyList(),
@@ -51,13 +54,17 @@ data class HomeData(
     val places: List<String> = emptyList(),
     val homeAddress: String? = null,
     val people: List<Person> = emptyList(),
+    val apps: List<AppEntry> = emptyList(),
+    /** Calls and texts older than these have been looked at, so they no longer ask for attention. */
+    val seenCalls: Long = 0,
+    val seenMessages: Long = 0,
 )
 
 /** What a say-it line resolves to: open a word, open another screen, or call/text a person. */
-data class Match(val label: String, val word: Word? = null, val screen: Screen? = null, val person: Person? = null, val verb: String? = null)
+data class Match(val label: String, val word: Word? = null, val screen: Screen? = null, val person: Person? = null, val verb: String? = null, val app: AppEntry? = null)
 
 /** Best guesses for what's typed, most likely first: "ca" → camera, call; "call m" → call maya. */
-fun matches(text: String, people: List<Person>): List<Match> {
+fun matches(text: String, people: List<Person>, apps: List<AppEntry> = emptyList()): List<Match> {
     val q = text.trim().lowercase()
     if (q.isEmpty()) return emptyList()
     val head = q.substringBefore(' ')
@@ -77,14 +84,17 @@ fun matches(text: String, people: List<Person>): List<Match> {
         OtherScreens.filter { (_, a) -> a.any { it.startsWith(q) } }.forEach { (s, _) -> out += Match(s.title.lowercase(), screen = s) }
         if (head.length >= 2) people.filter { it.first.startsWith(head) }.distinctBy { it.number }.take(2)
             .forEach { out += Match("call ${it.first}", word = Word.Phone, person = it, verb = "call") }
+        // Anything else installed on the phone.
+        if (q.length >= 2) apps.filter { a -> a.label.lowercase().let { it.startsWith(q) || it.split(' ').any { w -> w.startsWith(q) } } }.take(3)
+            .forEach { out += Match(it.label.lowercase(), app = it) }
     }
-    return out.distinctBy { it.label }.take(5)
+    return out.distinctBy { it.label }.take(6)
 }
 
 /** Whether something is waiting in a tool: shown as a dot beside its name. The card above says what. */
 fun waiting(word: Word, data: HomeData, now: Long = System.currentTimeMillis()): Boolean = when (word) {
-    Word.Phone -> data.recents.firstOrNull()?.let { it.kind == CallKind.Missed && now - it.date < 24 * 3_600_000L } == true
-    Word.Messages -> data.threads.any { it.unread }
+    Word.Phone -> data.recents.firstOrNull()?.let { it.kind == CallKind.Missed && now - it.date < 24 * 3_600_000L && it.date > data.seenCalls } == true
+    Word.Messages -> data.threads.any { it.unread && it.date > data.seenMessages }
     else -> false
 }
 
@@ -105,9 +115,9 @@ sealed class Now(val kicker: String, val headline: String, val detail: String) {
 
 /** What needs you, most urgent first: a recent missed call, unread texts, your note, the way home. */
 fun nowItems(data: HomeData, now: Long = System.currentTimeMillis()): List<Now> = buildList {
-    data.recents.firstOrNull()?.takeIf { it.kind == CallKind.Missed && now - it.date < 24 * 3_600_000L }
+    data.recents.firstOrNull()?.takeIf { it.kind == CallKind.Missed && now - it.date < 24 * 3_600_000L && it.date > data.seenCalls }
         ?.let { add(Now.Missed(it, shortTime(it.date, now))) }
-    data.threads.filter { it.unread }.take(2).forEach { add(Now.Unread(it)) }
+    data.threads.filter { it.unread && it.date > data.seenMessages }.take(2).forEach { add(Now.Unread(it)) }
     if (data.note.isNotBlank()) add(Now.Note(data.note))
     data.homeAddress?.let { add(Now.Home(it)) }
 }
@@ -116,7 +126,7 @@ internal fun loadHomeData(context: Context): HomeData {
     val contacts = runCatching { ContactsRepository(context) }.getOrNull()
     val threads = runCatching { SmsRepository(context).conversations() }.getOrDefault(emptyList()).take(20).map {
         val name = runCatching { contacts?.nameFor(it.address) }.getOrNull() ?: it.address
-        Thread(it.address, name, (if (it.fromMe) "You: " else "") + it.snippet, shortTime(it.date), it.date, it.unread > 0)
+        Thread(it.address, name, (if (it.fromMe) "You: " else "") + it.snippet, shortTime(it.date), it.date, it.unread > 0, it.threadId)
     }
     val saved = runCatching { SavedPlaces(context) }.getOrNull()
     val places = runCatching { listOfNotNull(saved?.home?.let { "Home" }, saved?.work?.let { "Work" }) + saved?.recents.orEmpty().map { it.title } }.getOrDefault(emptyList())
@@ -126,11 +136,48 @@ internal fun loadHomeData(context: Context): HomeData {
     return HomeData(
         recents = recents,
         threads = threads,
-        note = context.getSharedPreferences("notes", Context.MODE_PRIVATE).getString("text", "") ?: "",
+        note = runCatching { NotesStore(context).all().firstOrNull()?.asText() }.getOrNull().orEmpty(),
         places = places,
         homeAddress = runCatching { saved?.home?.let { it.address.ifBlank { it.title } } }.getOrNull(),
         people = people.distinctBy { it.number },
+        apps = installedApps(context),
+        seenCalls = Seen.calls(context),
+        seenMessages = Seen.messages(context),
     )
+}
+
+/** Every other app with a launcher icon, for the say-it line. */
+internal fun installedApps(context: Context): List<AppEntry> = runCatching {
+    val pm = context.packageManager
+    pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0)
+        .filter { it.activityInfo.packageName != context.packageName }
+        .map { AppEntry(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
+        .distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
+}.getOrDefault(emptyList())
+
+/**
+ * What you've already looked at. Opening Phone clears the missed-call dot and card; opening
+ * Messages clears the new-message ones. Anything that arrives afterwards shows again.
+ */
+object Seen {
+    private fun prefs(context: Context) = context.getSharedPreferences("seen", Context.MODE_PRIVATE)
+    fun calls(context: Context) = prefs(context).getLong("calls", 0)
+    fun messages(context: Context) = prefs(context).getLong("messages", 0)
+
+    fun markCalls(context: Context) {
+        prefs(context).edit().putLong("calls", System.currentTimeMillis()).apply()
+        // Also tell Android's call log, so its own missed-call notice goes away.
+        runCatching {
+            context.contentResolver.update(
+                android.provider.CallLog.Calls.CONTENT_URI,
+                android.content.ContentValues().apply { put(android.provider.CallLog.Calls.NEW, 0); put(android.provider.CallLog.Calls.IS_READ, 1) },
+                "${android.provider.CallLog.Calls.TYPE} = ? AND ${android.provider.CallLog.Calls.NEW} = 1",
+                arrayOf(android.provider.CallLog.Calls.MISSED_TYPE.toString()),
+            )
+        }
+    }
+
+    fun markMessages(context: Context) = prefs(context).edit().putLong("messages", System.currentTimeMillis()).apply()
 }
 
 /** Classic home or the Together prototype, switched in Settings → Layout. */

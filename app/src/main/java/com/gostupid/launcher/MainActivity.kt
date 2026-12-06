@@ -139,6 +139,12 @@ private fun App(onUnlock: () -> Unit) {
     val togetherHome = com.gostupid.launcher.together.TogetherLayout.on
     LockState.animateExit = togetherHome
     // The lock waits for you: Android is only asked for a fingerprint or PIN when you touch the ring.
+    // Locking puts the keyboard away, whatever was being typed.
+    val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    LaunchedEffect(LockState.locked) {
+        if (LockState.locked) { keyboardController?.hide(); focusManager.clearFocus(force = true) }
+    }
     var immersive by remember { mutableStateOf(false) }
     val chrome = remember { ScreenChrome() }
 

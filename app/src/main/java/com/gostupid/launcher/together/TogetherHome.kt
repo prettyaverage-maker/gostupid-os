@@ -97,8 +97,17 @@ private val RowName = TextStyle(fontFamily = Geist, fontSize = 20.sp, color = In
 fun TogetherHome(status: Status, open: (Screen) -> Unit) {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
-    val data by produceState(HomeData(), SmsEvents.version, refresh) {
+    val data by produceState(HomeData(), SmsEvents.version, refresh, com.gostupid.launcher.lock.LockState.unlocks) {
         value = withContext(Dispatchers.IO) { loadHomeData(context) }
+    }
+    // Stay current: a call or text arriving (or being read elsewhere) updates the card and dots at once.
+    DisposableEffect(Unit) {
+        val observer = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) { refresh++ }
+        }
+        runCatching { context.contentResolver.registerContentObserver(android.provider.CallLog.Calls.CONTENT_URI, true, observer) }
+        runCatching { context.contentResolver.registerContentObserver(android.provider.Telephony.Sms.CONTENT_URI, true, observer) }
+        onDispose { runCatching { context.contentResolver.unregisterContentObserver(observer) } }
     }
     TogetherScreen(status = status, data = data, open = open, onChanged = { refresh++ })
 }
@@ -112,14 +121,20 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     var word by rememberSaveable { mutableStateOf(startWith) }
     var text by rememberSaveable { mutableStateOf("") }
     var target by remember { mutableStateOf<Thread?>(null) }
-    var noteEditing by remember { mutableStateOf(false) }
+    var notesStart by remember { mutableStateOf(NotesStart.List) }
     val now = remember(data) { nowItems(data) }
-    val found = remember(text, data.people) { matches(text, data.people) }
+    val found = remember(text, data.people, data.apps) { matches(text, data.people, data.apps) }
 
     fun dismissKeyboard() { keyboard?.hide(); focus.clearFocus() }
-    fun close() { if (word != null) Halo.emit(HaloEvent.Close); word = null; text = ""; target = null; noteEditing = false; onChanged() }
+    fun close() { if (word != null) Halo.emit(HaloEvent.Close); word = null; text = ""; target = null; notesStart = NotesStart.List; onChanged() }
     fun openWord(w: Word, label: String = w.label) {
         dismissKeyboard(); word = w; text = label; Halo.emit(HaloEvent.Open)
+        // Looking is enough: opening a tool clears its dot and its card.
+        when (w) {
+            Word.Phone -> { Seen.markCalls(context); onChanged() }
+            Word.Messages -> { Seen.markMessages(context); onChanged() }
+            else -> Unit
+        }
     }
     fun threadFor(number: String, name: String) = data.threads.firstOrNull { it.address.filter(Char::isDigit).takeLast(8) == number.filter(Char::isDigit).takeLast(8) }
         ?: Thread(number, name, "", "", 0, false)
@@ -130,6 +145,11 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             p != null -> { target = threadFor(p.number, p.name); openWord(Word.Messages, m.label) }
             m.word != null -> openWord(m.word, m.label)
             m.screen != null -> { dismissKeyboard(); text = ""; open(m.screen) }
+            m.app != null -> {
+                dismissKeyboard(); text = ""
+                runCatching { context.startActivity(context.packageManager.getLaunchIntentForPackage(m.app.packageName)!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    .onFailure { com.gostupid.launcher.ui.Notice.show("Can't open ${m.app.label} here") }
+            }
         }
     }
 
@@ -175,7 +195,8 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                 Text("›", style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = Muted))
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.weight(1f)) {
-                    if (text.isEmpty()) Text("say it", style = TextStyle(fontFamily = Grotesk, fontSize = 22.sp, color = Color(0xFF3A3A3A)))
+                    // Empty line: the open tool's name, or the invitation to say something.
+                    if (text.isEmpty()) Text(word?.label ?: "say it", style = TextStyle(fontFamily = Grotesk, fontSize = 22.sp, color = if (word != null) Ink else Color(0xFF3A3A3A)))
                     BasicTextField(
                         value = text,
                         onValueChange = { v ->
@@ -203,11 +224,11 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                 exit = shrinkVertically(tween(400, easing = Snappy)) + fadeOut(tween(200)),
             ) {
                 Box(Modifier.arrive(2)) { NowPager(now, status,
-                    onCall = { placeCall(context, it) },
+                    onCall = { placeCall(context, it); Seen.markCalls(context); onChanged() },
                     onText = { number, name -> target = threadFor(number, name); openWord(Word.Messages) },
                     onReply = { target = it; openWord(Word.Messages) },
                     onThread = { Router.go(Route.Conversation(it.address)) },
-                    onNote = { edit -> noteEditing = edit; openWord(Word.Notes) },
+                    onNote = { how -> notesStart = how; openWord(Word.Notes) },
                     onMaps = { open(Screen.Maps) },
                 ) }
             }
@@ -239,12 +260,12 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                             word = w, state = when { word == null -> 0; w == word -> 1; else -> -1 },
                             waiting = waiting(w, data),
                             modifier = Modifier.height(h).alpha(dim).arrive(3 + w.ordinal),
-                            onToggle = { if (word == w) close() else { target = null; noteEditing = false; openWord(w) } },
+                            onToggle = { if (word == w) close() else { target = null; notesStart = NotesStart.List; openWord(w) } },
                         ) {
                             when (w) {
                                 Word.Phone -> PhoneStage(data, open)
                                 Word.Messages -> MessagesStage(data, target)
-                                Word.Notes -> NotesStage(noteEditing, onChanged)
+                                Word.Notes -> NotesStage(notesStart, onChanged)
                                 Word.Maps -> MapsStage(data) { open(Screen.Maps) }
                                 Word.Camera -> CardCamera { open(Screen.Camera) }
                             }
@@ -261,7 +282,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
 private fun NowPager(
     items: List<Now>, status: Status,
     onCall: (String) -> Unit, onText: (String, String) -> Unit, onReply: (Thread) -> Unit,
-    onThread: (Thread) -> Unit, onNote: (Boolean) -> Unit, onMaps: () -> Unit,
+    onThread: (Thread) -> Unit, onNote: (NotesStart) -> Unit, onMaps: () -> Unit,
 ) {
     val count = items.size.coerceAtLeast(1)
     val pager = rememberPagerState { count }
@@ -293,7 +314,7 @@ private fun NowPager(
                     when (item) {
                         is Now.Missed -> { Underlined("CALL") { onCall(item.call.number) }; Underlined("TEXT") { onText(item.call.number, item.call.name ?: item.call.number) } }
                         is Now.Unread -> { Underlined("REPLY") { onReply(item.thread) }; Underlined("OPEN") { onThread(item.thread) } }
-                        is Now.Note -> { Underlined("OPEN") { onNote(false) }; Underlined("NEW LINE +") { onNote(true) } }
+                        is Now.Note -> { Underlined("OPEN") { onNote(NotesStart.Latest) }; Underlined("NEW NOTE +") { onNote(NotesStart.New) } }
                         is Now.Home -> Underlined("GO →", onMaps)
                     }
                 }
@@ -322,7 +343,7 @@ private fun Suggestions(found: List<Match>, run: (Match) -> Unit) {
                 Text(m.label, style = TextStyle(fontFamily = Grotesk, fontSize = 24.sp, color = Ink))
                 if (i == 0) Text("  ↵", style = Meta)
                 Spacer(Modifier.weight(1f))
-                Text(m.person?.name ?: if (m.screen != null) "open" else "", style = Meta)
+                Text(m.person?.name ?: if (m.app != null) "app" else if (m.screen != null) "open" else "", style = Meta)
             }
         }
     }
@@ -334,9 +355,9 @@ private fun WordSection(
     word: Word, state: Int, waiting: Boolean, modifier: Modifier,
     onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit,
 ) {
-    val size by animateFloatAsState(when (state) { 1 -> 30f; -1 -> 19f; else -> 34f }, tween(420, easing = Snappy), label = "word-size")
+    val size = 34f
     Column(modifier.fillMaxWidth()) {
-        Row(
+        if (state != 1) Row(
             Modifier.fillMaxWidth()
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggle)
                 .padding(vertical = 4.dp),
@@ -349,7 +370,7 @@ private fun WordSection(
             )
             Spacer(Modifier.weight(1f))
             // One red dot: something is waiting in this tool.
-            if (state != 1 && waiting) androidx.compose.foundation.Canvas(Modifier.width(20.dp).height(20.dp).testTag("dot-${word.label}")) {
+            if (waiting) androidx.compose.foundation.Canvas(Modifier.width(20.dp).height(20.dp).testTag("dot-${word.label}")) {
                 drawCircle(Alert.copy(alpha = .28f), 8.dp.toPx())
                 drawCircle(Alert, 4.dp.toPx())
             }
@@ -425,6 +446,12 @@ private fun ColumnScope.PhoneStage(data: HomeData, open: (Screen) -> Unit) {
 private fun ColumnScope.MessagesStage(data: HomeData, start: Thread?) {
     val context = LocalContext.current
     var replyTo by remember(start) { mutableStateOf(start) }
+    // Reading a conversation marks it read and clears its notification.
+    LaunchedEffect(replyTo) {
+        val t = replyTo ?: return@LaunchedEffect
+        withContext(Dispatchers.IO) { if (t.threadId >= 0) SmsRepository(context).markRead(t.threadId) }
+        runCatching { context.getSystemService(android.app.NotificationManager::class.java).cancel(t.address.hashCode()) }
+    }
     var composing by remember { mutableStateOf(false) }
     var to by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
@@ -460,26 +487,6 @@ private fun InlineField(value: String, hint: String, onChange: (String) -> Unit)
         BasicTextField(value, onChange, textStyle = RowName, cursorBrush = SolidColor(Ink), modifier = Modifier.fillMaxWidth())
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(Faint))
-}
-
-@Composable
-private fun ColumnScope.NotesStage(startEditing: Boolean, onChanged: () -> Unit) {
-    val prefs = LocalContext.current.getSharedPreferences("notes", Context.MODE_PRIVATE)
-    var text by remember { mutableStateOf(prefs.getString("text", "") ?: "") }
-    var editing by remember(startEditing) { mutableStateOf(startEditing) }
-    fun save(v: String) { text = v; prefs.edit().putString("text", v).apply() }
-    if (editing) {
-        LaunchedEffect(Unit) { if (text.isNotEmpty() && !text.endsWith("\n")) save(text + "\n") }
-        BasicTextField(text, ::save, textStyle = RowName, cursorBrush = SolidColor(Ink), modifier = Modifier.weight(1f).fillMaxWidth())
-        StageAction("DONE") { editing = false; onChanged() }
-    } else {
-        Text(noteTitle(text), style = TextStyle(fontFamily = Grotesk, fontSize = 30.sp, color = Ink), modifier = Modifier.padding(bottom = 6.dp))
-        LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth()) {
-            items(noteLines(text)) { line -> Text(line, style = RowName, modifier = Modifier.fillMaxWidth().clickable { editing = true }.padding(vertical = 8.dp)) }
-        }
-        if (text.isBlank()) Text("Tap to write", style = Meta, modifier = Modifier.clickable { editing = true }.padding(vertical = 8.dp))
-        StageAction("NEW LINE +") { editing = true }
-    }
 }
 
 @Composable

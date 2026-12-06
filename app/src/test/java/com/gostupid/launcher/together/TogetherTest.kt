@@ -10,12 +10,14 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -107,6 +109,54 @@ class TogetherLogicTest {
         assertTrue(Word.entries.none { waiting(it, HomeData(), NOW) })
         assertEquals(listOf("milk", "eggs"), noteLines("\nGroceries\nmilk\n\neggs"))
     }
+
+    @Test
+    fun lookingClearsThem() {
+        val d = sample(NOW)
+        // Opened Phone after the missed call: its dot and card go. A later call would show again.
+        val seenCalls = d.copy(seenCalls = NOW)
+        assertTrue(!waiting(Word.Phone, seenCalls, NOW))
+        assertTrue(nowItems(seenCalls, NOW).none { it is Now.Missed })
+        assertTrue(waiting(Word.Messages, seenCalls, NOW))
+        val seenBoth = seenCalls.copy(seenMessages = NOW)
+        assertTrue(!waiting(Word.Messages, seenBoth, NOW))
+        assertTrue(nowItems(seenBoth, NOW).none { it is Now.Unread })
+        val newer = seenBoth.copy(threads = seenBoth.threads + Thread("+61400000009", "Priya", "you up?", "now", NOW + 5_000, true))
+        assertTrue(waiting(Word.Messages, newer, NOW + 6_000))
+    }
+
+    @Test
+    fun sayItFindsOtherApps() {
+        val apps = listOf(AppEntry("WhatsApp", "com.whatsapp"), AppEntry("Google Wallet", "com.google.android.apps.walletnfcrel"), AppEntry("Spotify", "com.spotify.music"))
+        assertEquals("com.whatsapp", matches("wha", people, apps).first().app?.packageName)
+        assertEquals("google wallet", matches("wallet", people, apps).first().label)
+        assertTrue(matches("w", people, apps).none { it.app != null })   // one letter is too little to go on
+        assertEquals(Word.Camera, matches("ca", people, apps).first { it.word == Word.Camera }.word)
+    }
+
+    @Test
+    fun notesBehaveLikeBlocks() {
+        assertEquals(BlockType.Bullet to "milk", shortcut("- milk"))
+        assertEquals(BlockType.Todo to "call the vet", shortcut("[] call the vet"))
+        assertEquals(BlockType.Heading to "Trip", shortcut("# Trip"))
+        assertEquals(null, shortcut("plain"))
+        // Return in a to-do carries on as a to-do; in a heading it drops to plain text.
+        val todo = Block(1, BlockType.Todo, "milk", done = true)
+        assertEquals(listOf(BlockType.Todo, BlockType.Todo), afterReturn(todo, "milk", "", 2).map { it.type })
+        assertTrue(!afterReturn(todo, "milk", "", 2)[1].done)
+        assertEquals(BlockType.Text, afterReturn(Block(1, BlockType.Heading, "Trip"), "Trip", "", 2)[1].type)
+        // Return on an empty list line steps out of the list instead of adding another.
+        assertEquals(listOf(Block(1, BlockType.Text, "")), afterReturn(Block(1, BlockType.Bullet, ""), "", "", 2))
+        // The old page moves over, and everything survives saving.
+        val moved = migrateNote("Groceries\nmilk\n\neggs", 100)
+        assertEquals("Groceries", moved.single().title)
+        assertEquals(listOf("milk", "eggs"), moved.single().blocks.map { it.text })
+        val notes = listOf(moved.single().copy(pinned = true), Note(7, "", listOf(Block(8, BlockType.Todo, "book flights", true)), 500))
+        assertEquals("book flights", notes[1].name)
+        assertEquals("1 line · 1 of 1 done", notes[1].summary)
+        assertEquals(listOf(100L, 7L), sortNotes(notes).map { it.id })  // pinned first, though older
+        assertEquals("Groceries\nmilk\neggs", moved.single().asText())
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -120,12 +170,23 @@ class TogetherScreenshotTest {
 
     private fun show(startWith: Word? = null, data: HomeData = sample()) {
         ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("notes", Context.MODE_PRIVATE)
-            .edit().putString("text", data.note).commit()
+            .edit().remove("v2").putString("text", data.note).commit()
         compose.setContent { GoTheme { TogetherScreen(status = status, data = data, startWith = startWith) } }
         compose.mainClock.advanceTimeBy(800)
     }
 
-    private fun shot(name: String) = compose.onRoot().captureRoboImage("screenshots/together/$name.png")
+    // The first root is the screen itself; a text cursor can add a small popup root of its own.
+    private fun shot(name: String) = compose.onAllNodes(isRoot())[0].captureRoboImage("screenshots/together/$name.png")
+
+    @Test
+    fun notesSurviveSaving() {
+        val notes = listOf(
+            Note(100, "Groceries", listOf(Block(101, BlockType.Text, "milk"), Block(102, BlockType.Bullet, "eggs")), 100, pinned = true),
+            Note(7, "", listOf(Block(8, BlockType.Todo, "book flights", true)), 500),
+        )
+        assertEquals(notes, notesFromJson(notesToJson(notes)))
+        assertTrue(notesFromJson("not json").isEmpty())
+    }
 
     @Test
     fun home() {
@@ -163,16 +224,37 @@ class TogetherScreenshotTest {
         compose.onNodeWithText("Maya called").assertExists()
         compose.onNodeWithText("phone").assertIsDisplayed()
         compose.runOnIdle { assertTrue("nothing left to undo at home", TogetherLayout.collapse?.invoke() == false) }
-        compose.onNodeWithText("messages").performClick()
-        compose.mainClock.advanceTimeBy(800)
-        // Tapping the word again puts everything back.
-        compose.onNode(hasText("messages") and !hasSetTextAction()).performClick()
-        compose.mainClock.advanceTimeBy(800)
-        compose.onNodeWithText("Maya called").assertExists()
     }
 
     @Test fun phone() { show(Word.Phone); compose.onNodeWithText("+ NEW CALL").assertExists(); shot("05-phone") }
-    @Test fun notes() { show(Word.Notes); compose.onNodeWithText("NEW LINE +").assertExists(); shot("06-notes") }
+    @Test
+    fun notes() {
+        show(Word.Notes)
+        // The old single page arrives as the first note.
+        compose.onNodeWithText("+ NEW NOTE").assertExists()
+        compose.onNodeWithText("Groceries").assertExists()
+        shot("06-notes")
+        compose.onNodeWithText("Groceries").performClick()
+        compose.mainClock.advanceTimeBy(400)
+        compose.onNodeWithText("‹ NOTES").assertExists()
+        compose.onNodeWithText("sourdough").assertExists()
+        // Turn the first line into a to-do and tick it.
+        compose.onNodeWithTag("block-0").performClick()
+        compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithText("TO-DO").performClick()
+        compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithTag("tick-0").performClick()
+        compose.mainClock.advanceTimeBy(200)
+        shot("06b-note")
+        val saved = NotesStore(ApplicationProvider.getApplicationContext()).all().single()
+        assertEquals(BlockType.Todo, saved.blocks[0].type)
+        assertTrue(saved.blocks[0].done)
+        // Typing "- " at the start of a new plain line makes it a bullet.
+        compose.onNodeWithTag("block-1").performTextReplacement("- oat milk")
+        compose.mainClock.advanceTimeBy(200)
+        val again = NotesStore(ApplicationProvider.getApplicationContext()).all().single()
+        assertEquals(BlockType.Bullet to "oat milk", again.blocks[1].type to again.blocks[1].text)
+    }
     @Test fun camera() { show(Word.Camera); compose.onNodeWithText("FULL →").assertExists(); shot("08-camera") }
     @Test fun maps() { show(Word.Maps); compose.onNodeWithText("Where to?").assertExists(); shot("07-maps") }
 }

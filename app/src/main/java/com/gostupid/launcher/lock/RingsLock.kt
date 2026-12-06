@@ -137,7 +137,7 @@ private class GlyphLine(val text: String, val style: TextStyle) {
 @Composable
 fun RingsLock(status: Status, leaving: Boolean, onUnlock: () -> Unit, onHomeReady: () -> Unit, onDone: () -> Unit, data: HomeData? = null) {
     val context = LocalContext.current
-    val loaded by produceState(data ?: HomeData(), data) { if (data == null) value = withContext(Dispatchers.IO) { loadHomeData(context) } }
+    val loaded by produceState(data ?: HomeData(), data, LockState.wakes, com.gostupid.launcher.messages.SmsEvents.version) { if (data == null) value = withContext(Dispatchers.IO) { loadHomeData(context) } }
     val (head, sub) = remember(loaded) { lockLines(nowItems(loaded)) }
     val hole = rememberHole()
     val scope = rememberCoroutineScope()
