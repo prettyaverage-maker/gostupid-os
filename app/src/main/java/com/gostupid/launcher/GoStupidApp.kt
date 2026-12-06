@@ -24,5 +24,10 @@ class GoStupidApp : Application() {
                 }
             }
         }, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+        // Android's own lock is the real one. Once you've unlocked it (the PIN after boot, or a fingerprint),
+        // GoStupid's lock steps aside too, so you never unlock twice.
+        ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) { LockState.unlocked() }
+        }, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 }

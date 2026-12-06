@@ -21,6 +21,14 @@ object LockState {
     var locked by mutableStateOf(false)
     /** Camera opened from the lock screen: usable without unlocking, but the photo roll stays hidden. */
     var camera by mutableStateOf(false)
+    /** Bumped on every unlock so the home screen can play its arrival animation. */
+    var unlocks by mutableStateOf(0)
+
+    fun unlocked() {
+        if (locked) unlocks++
+        locked = false
+        camera = false
+    }
 }
 
 data class Weather(val celsius: Int, val code: Int) {

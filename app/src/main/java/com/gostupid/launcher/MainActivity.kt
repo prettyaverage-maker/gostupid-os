@@ -89,6 +89,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         Lockdown.enforce(this)
         SystemTheme.apply(this)
+        // Started while Android's lock was still up (e.g. right after the boot PIN)? Catch up once it's gone.
+        if (LockState.locked && !getSystemService(KeyguardManager::class.java).isKeyguardLocked) LockState.unlocked()
     }
 
     /** Dial and message requests from Android or notifications. */
@@ -108,11 +110,11 @@ class MainActivity : ComponentActivity() {
     private fun unlock() {
         val keyguard = getSystemService(KeyguardManager::class.java)
         if (!keyguard.isKeyguardLocked) {
-            LockState.locked = false
+            LockState.unlocked()
             return
         }
         keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
-            override fun onDismissSucceeded() { LockState.locked = false }
+            override fun onDismissSucceeded() { LockState.unlocked() }
         })
     }
 }
