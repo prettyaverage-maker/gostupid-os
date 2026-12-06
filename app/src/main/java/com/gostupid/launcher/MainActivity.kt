@@ -138,10 +138,7 @@ private fun App(onUnlock: () -> Unit) {
     LaunchedEffect(Unit) { com.gostupid.launcher.together.TogetherLayout.load(context) }
     val togetherHome = com.gostupid.launcher.together.TogetherLayout.on
     LockState.animateExit = togetherHome
-    LaunchedEffect(togetherHome, LockState.locked, LockState.wakes) {
-        val interactive = context.getSystemService(android.os.PowerManager::class.java).isInteractive
-        if (togetherHome && interactive && LockState.locked && !LockState.leaving && !LockState.camera) onUnlock()
-    }
+    // The lock waits for you: Android is only asked for a fingerprint or PIN when you touch the ring.
     var immersive by remember { mutableStateOf(false) }
     val chrome = remember { ScreenChrome() }
 

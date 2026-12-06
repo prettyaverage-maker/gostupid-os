@@ -1,0 +1,131 @@
+<title>Together Refinements</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500&family=Inter:wght@300;400;500&family=Manrope:wght@300;400;500&family=DM+Sans:wght@300;400;500&family=Instrument+Sans:wght@400;500&family=Outfit:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500&family=Hanken+Grotesk:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: one phone showing the Together home, with rows of switches under it for font, name size, weight, spacing and dots. */
+:root {
+  --page: #0d0d0d; --bg: #000; --fg: #f4f4f4; --mut: #8c8c8c; --faint: #2b2b2b; --line: #1c1c1c;
+  --face: "Space Grotesk"; --size: 34px; --weight: 400; --track: -.02em;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --red: #ff453a; --blue: #4aa3ff; --amber: #ffb340; --green: #32d74b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--fg); font-family: Inter, system-ui, sans-serif; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; justify-content: center; }
+.side { flex: 1 1 300px; min-width: 0; max-width: 420px; display: flex; flex-direction: column; gap: 18px; }
+h1 { font-weight: 400; font-size: 15px; color: var(--mut); margin: 0; }
+.grp { display: flex; flex-direction: column; gap: 8px; }
+.grp > span { font: 400 11px var(--mono); letter-spacing: .12em; color: var(--mut); text-transform: uppercase; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opts button { font: 400 12px var(--mono); color: var(--mut); background: none; border: 1px solid var(--faint); border-radius: 999px; padding: 8px 13px; cursor: pointer; }
+.opts button[aria-pressed="true"] { color: #000; background: var(--fg); border-color: var(--fg); }
+.opts button:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
+.pick { font: 400 12px var(--mono); color: var(--fg); background: #141414; border-radius: 12px; padding: 12px 14px; line-height: 1.6; user-select: all; }
+p.note { font-size: 13px; line-height: 1.55; color: var(--mut); margin: 0; }
+
+.phone { position: relative; flex: 0 0 auto; width: 390px; max-width: 100%; height: 780px; background: var(--bg); border: 1px solid #262626; border-radius: 44px; overflow: hidden; font-family: var(--face), "Helvetica Neue", Arial, sans-serif; }
+.punch { position: absolute; left: 22px; top: 19px; width: 17px; height: 17px; border-radius: 50%; background: #000; box-shadow: 0 0 0 1px #202020, inset 0 0 0 4px #050505; }
+.ring { position: absolute; left: 15.5px; top: 12.5px; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #161616; }
+.home { position: absolute; inset: 0; padding: 16px 24px 22px; display: flex; flex-direction: column; }
+.prompt { display: flex; align-items: center; gap: 12px; padding-left: 42px; min-height: 30px; }
+.prompt .car { font: 400 20px var(--mono); color: var(--mut); }
+.prompt .ph { font-size: 22px; color: #3a3a3a; flex: 1; }
+.prompt .tm { font: 400 11px var(--mono); color: var(--mut); }
+.phone.nomono .prompt .tm, .phone.nomono .k, .phone.nomono .acts b, .phone.nomono .prompt .car { font-family: inherit; }
+.hr { height: 1px; background: var(--faint); margin-top: 12px; }
+.bars { display: flex; gap: 6px; margin-top: 14px; }
+.bars i { flex: 1; height: 2px; background: var(--faint); border-radius: 2px; }
+.bars i.on { background: var(--fg); }
+.k { font: 400 11px var(--mono); letter-spacing: .14em; color: var(--mut); margin-top: 16px; }
+.nh { font-weight: var(--weight); font-size: calc(var(--size) * .95 + 6px); letter-spacing: var(--track); line-height: 1.08; margin: 8px 0 12px; }
+.acts { display: flex; gap: 26px; padding-bottom: 16px; }
+.acts b { font: 400 13px var(--mono); letter-spacing: .1em; border-bottom: 1px solid var(--fg); padding: 5px 0; }
+.words { flex: 1; display: flex; flex-direction: column; }
+.phone.tight .words { flex: 0 0 auto; margin-top: auto; }
+.w { flex: 1; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); }
+.phone.tight .w { flex: 0 0 auto; padding: 16px 0; }
+.w span { font-weight: var(--weight); font-size: var(--size); letter-spacing: var(--track); }
+.phone.caps .w span { text-transform: capitalize; }
+.w em { font: normal 400 11px var(--mono); color: var(--mut); }
+.w .dot { width: 8px; height: 8px; border-radius: 50%; }
+.phone[data-dots="text"] .dot, .phone:not([data-dots="text"]) em { display: none; }
+.phone[data-dots="meaning"] .dot.c { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.phone[data-dots="meaning"] .dot.m { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+.phone[data-dots="meaning"] .dot.n { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.phone[data-dots="one"] .dot.on { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.phone[data-dots="white"] .dot.on { background: #fff; box-shadow: 0 0 8px #fff; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font: 400 11px var(--mono); color: var(--mut); }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+</style>
+
+<div class="wrap">
+  <div class="phone" id="phone" data-dots="meaning">
+    <div class="ring"></div><div class="punch"></div>
+    <div class="home">
+      <div class="prompt"><span class="car">›</span><span class="ph">say it</span><span class="tm">22:14 · 84%</span></div>
+      <div class="hr"></div>
+      <div class="bars"><i class="on"></i><i></i><i></i><i></i></div>
+      <div class="k">MISSED CALL · 21:40</div><div class="nh">Maya called</div><div class="acts"><b>CALL</b><b>TEXT</b></div>
+      <div class="words">
+        <div class="w"><span>phone</span><em>maya</em><i class="dot on c"></i></div>
+        <div class="w"><span>messages</span><em>1 new</em><i class="dot on m"></i></div>
+        <div class="w"><span>camera</span><em>1x</em><i class="dot"></i></div>
+        <div class="w"><span>notes</span><em>4 lines</em><i class="dot on n"></i></div>
+        <div class="w"><span>maps</span><em>home</em><i class="dot"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="side">
+    <h1>Pick the look, then tell me the line at the bottom</h1>
+    <div class="grp"><span>Font</span><div class="opts" id="font"></div></div>
+    <div class="grp"><span>Tool name size</span><div class="opts" id="size"></div></div>
+    <div class="grp"><span>Weight</span><div class="opts" id="weight"></div></div>
+    <div class="grp"><span>Lettering</span><div class="opts" id="caps"></div></div>
+    <div class="grp"><span>Rows</span><div class="opts" id="rows"></div></div>
+    <div class="grp"><span>Small labels (time, CALL, MISSED CALL)</span><div class="opts" id="mono"></div></div>
+    <div class="grp"><span>Notification on a tool</span><div class="opts" id="dots"></div>
+      <div class="legend" id="legend"></div></div>
+    <div class="grp"><span>Your pick</span><div class="pick" id="pick"></div></div>
+    <p class="note">A dot means something is waiting in that tool; no dot means nothing is. The card above the tools still says what it is.</p>
+  </div>
+</div>
+
+<script>
+const phone = document.getElementById('phone');
+const state = { font: 'Inter', size: 34, weight: 400, caps: 'lower', rows: 'even', mono: 'mono', dots: 'meaning' };
+const TRACK = { 'Space Grotesk': '-.035em', 'Inter': '-.03em', 'Manrope': '-.03em', 'DM Sans': '-.03em', 'Instrument Sans': '-.02em', 'Outfit': '-.015em', 'IBM Plex Sans': '-.025em', 'Hanken Grotesk': '-.025em' };
+const GROUPS = {
+  font: Object.keys(TRACK).map(f => [f, f === 'Space Grotesk' ? 'Space Grotesk (now)' : f]),
+  size: [[54, 'now'], [42, 'large'], [34, 'medium'], [28, 'small'], [22, 'list']],
+  weight: [[300, 'light'], [400, 'regular'], [500, 'medium']],
+  caps: [['lower', 'phone'], ['cap', 'Phone']],
+  rows: [['even', 'fill the screen'], ['tight', 'packed at the bottom']],
+  mono: [['mono', 'typewriter'], ['same', 'same font']],
+  dots: [['meaning', 'colour by kind'], ['one', 'one colour'], ['white', 'white'], ['text', 'text (now)']],
+};
+function apply() {
+  phone.style.setProperty('--face', `"${state.font}"`);
+  phone.style.setProperty('--size', state.size + 'px');
+  phone.style.setProperty('--weight', state.weight);
+  phone.style.setProperty('--track', TRACK[state.font]);
+  phone.classList.toggle('caps', state.caps === 'cap');
+  phone.classList.toggle('tight', state.rows === 'tight');
+  phone.classList.toggle('nomono', state.mono === 'same');
+  phone.dataset.dots = state.dots;
+  document.getElementById('legend').innerHTML = state.dots === 'meaning'
+    ? '<span><i style="background:var(--red)"></i>missed call</span><span><i style="background:var(--blue)"></i>message</span><span><i style="background:var(--amber)"></i>reminder or note</span>' : '';
+  for (const g in GROUPS) document.querySelectorAll(`#${g} button`).forEach(b => b.setAttribute('aria-pressed', String(state[g]) === b.dataset.v));
+  const label = (g) => GROUPS[g].find(o => String(o[0]) === String(state[g]))[1];
+  document.getElementById('pick').textContent = `${state.font} · ${label('size')} · ${label('weight')} · ${label('caps')} · ${label('rows')} · labels ${label('mono')} · dots ${label('dots')}`;
+  try { localStorage.setItem('refine', JSON.stringify(state)); } catch (e) {}
+}
+try { Object.assign(state, JSON.parse(localStorage.getItem('refine') || '{}')); } catch (e) {}
+for (const g in GROUPS) {
+  const el = document.getElementById(g);
+  GROUPS[g].forEach(([v, text]) => { const b = document.createElement('button'); b.textContent = text; b.dataset.v = v; b.id = `${g}-${String(v).replace(/\s/g, '-')}`; b.onclick = () => { state[g] = typeof GROUPS[g][0][0] === 'number' ? Number(v) : v; apply(); }; el.append(b); });
+}
+apply();
+</script>
