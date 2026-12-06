@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -208,17 +209,44 @@ fun NewMessage(contacts: List<Contact>, onPick: (String) -> Unit) {
 private val stamp = SimpleDateFormat("MMM d HH:mm", Locale.getDefault())
 
 /** A conversation, laid out like the LightOS thread: your messages on the right, theirs on the left. */
+/**
+ * The stored conversation plus anything just sent that the phone hasn't stored yet. Once a stored
+ * message matches one you sent (same words, same moment), the stored one takes its place.
+ */
+fun withPending(messages: List<Message>, pending: List<Message>): List<Message> =
+    messages + pending.filter { p -> messages.none { it.fromMe && it.body == p.body && it.date >= p.date - 10_000 } }
+
 @Composable
 fun Thread(messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit) {
     var draft by remember { mutableStateOf("") }
     val list = rememberLazyListState()
-    LaunchedEffect(messages.size) { if (messages.isNotEmpty()) list.scrollToItem(messages.lastIndex) }
+    // What you've just sent shows at once, before the phone has stored it, and rises into place.
+    var pending by remember { mutableStateOf(emptyList<Message>()) }
+    val shown = remember(messages, pending) { withPending(messages, pending) }
+    LaunchedEffect(messages) { pending = pending.filter { p -> messages.none { it.fromMe && it.body == p.body && it.date >= p.date - 10_000 } } }
+    LaunchedEffect(shown.size) { if (shown.isNotEmpty()) list.animateScrollToItem(shown.lastIndex + 1) }
+    val send = { text: String ->
+        pending = pending + Message(id = -System.nanoTime(), body = text, date = System.currentTimeMillis(), fromMe = true, delivery = Delivery.Sending)
+        onSend(text)
+    }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, verticalArrangement = Arrangement.spacedBy(18.dp)) {
             item { Spacer(Modifier.height(8.dp)) }
-            items(messages, key = { it.id }) { m ->
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = if (m.fromMe) Alignment.End else Alignment.Start) {
+            items(shown, key = { it.id }) { m ->
+                // A message you just sent starts down by the writing field and settles up into the thread.
+                val rise = remember(m.id) { androidx.compose.animation.core.Animatable(if (m.id < 0) 0f else 1f) }
+                LaunchedEffect(m.id) { rise.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = .82f, stiffness = 260f)) }
+                Column(
+                    Modifier.fillMaxWidth().animateItem().graphicsLayer {
+                        alpha = rise.value.coerceIn(0f, 1f)
+                        translationY = (1f - rise.value) * 64.dp.toPx()
+                        val sc = .94f + .06f * rise.value
+                        scaleX = sc; scaleY = sc
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 1f)
+                    },
+                    horizontalAlignment = if (m.fromMe) Alignment.End else Alignment.Start,
+                ) {
                     Text(
                         when (m.delivery) {
                             Delivery.Sending -> "SENDING…"
@@ -255,7 +283,7 @@ fun Thread(messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit
             Icon(
                 Icons.AutoMirrored.Filled.Send, "Send",
                 tint = if (draft.isBlank()) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.clickable(enabled = draft.isNotBlank()) { onSend(draft.trim()); draft = "" }.padding(10.dp).size(22.dp),
+                modifier = Modifier.clickable(enabled = draft.isNotBlank()) { send(draft.trim()); draft = "" }.padding(10.dp).size(22.dp),
             )
         }
     }

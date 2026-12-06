@@ -81,6 +81,8 @@ class MainActivity : ComponentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         handle(intent)
+        // A cold start (not a rotation or a return): the home screen plays its arrival.
+        if (savedInstanceState == null && !LockState.locked) TogetherLayout.freshStart = true
         setContent { GoTheme { App(onUnlock = ::unlock) } }
     }
 

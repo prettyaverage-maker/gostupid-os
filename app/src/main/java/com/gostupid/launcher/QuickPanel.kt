@@ -53,6 +53,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -113,19 +115,35 @@ fun QuickPanelHost(
             androidx.compose.animation.core.animate(progress, target, velocity / travel, spring(dampingRatio = 1f, stiffness = 280f)) { v, _ -> progress = v }
         }
     }
-    fun settle(velocity: Float) = glide(
-        when {
-            velocity > 900 -> if (progress < -.05f) 0f else 1f
-            velocity < -900 -> if (progress > .05f) 0f else -1f
-            progress > 0.33f -> 1f
-            progress < -0.33f -> -1f
-            else -> 0f
-        },
-        velocity,
-    )
-    val drag = rememberDraggableState { delta ->
+    // Where the current drag began: -1 in the other tools, 0 on home, +1 in the controls. A drag that
+    // begins in a panel can only take you back to home, never straight through into the other panel.
+    var origin by remember { mutableFloatStateOf(0f) }
+    fun dragBy(delta: Float) {
         settling?.cancel()
-        progress = (progress + delta / travel).coerceIn(-1f, 1f)
+        if (progress == 0f || kotlin.math.abs(progress) == 1f) origin = progress
+        val (low, high) = panelRange(origin)
+        progress = (progress + delta / travel).coerceIn(low, high)
+    }
+    fun settle(velocity: Float) = glide(panelTarget(origin, progress, velocity), velocity)
+    val drag = rememberDraggableState { delta -> dragBy(delta) }
+    // The panels hold scrolling lists. Whatever part of a swipe a list can't use (it's already at its
+    // end) moves the panel instead, and once the panel is moving it keeps the swipe.
+    val handOff = remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                val moving = progress != 0f && kotlin.math.abs(progress) != 1f
+                if (source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput || !moving) return androidx.compose.ui.geometry.Offset.Zero
+                dragBy(available.y); return available
+            }
+            override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                if (source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput || available.y == 0f) return androidx.compose.ui.geometry.Offset.Zero
+                dragBy(available.y); return available
+            }
+            override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+                if (progress == 0f || kotlin.math.abs(progress) == 1f) return androidx.compose.ui.unit.Velocity.Zero
+                settle(available.y); return available
+            }
+        }
     }
     val close = { glide(0f) }
 
@@ -161,6 +179,7 @@ fun QuickPanelHost(
                 alpha = ((amount - .15f) / .85f).coerceIn(0f, 1f)
                 translationY = (if (down) -1f else 1f) * (1f - amount) * 90.dp.toPx()
             }
+            .nestedScroll(handOff)
             .draggable(drag, Orientation.Vertical, onDragStopped = { settle(it) })
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .testTag(if (down) "controls" else "more-tools")
@@ -168,6 +187,31 @@ fun QuickPanelHost(
         if (down) QuickPanel(status, onClose = close, open = open)
         else MoreTools(onClose = close, open = { close(); open(it) })
     }
+}
+
+/** How far a drag may take the panels, given where it began (-1 other tools, 0 home, +1 controls). */
+fun panelRange(origin: Float): Pair<Float, Float> = when {
+    origin <= -.5f -> -1f to 0f
+    origin >= .5f -> 0f to 1f
+    else -> -1f to 1f
+}
+
+/**
+ * Where the panels come to rest when you let go. A flick wins; otherwise it's a third of the way.
+ * From a panel the only places to rest are that panel or home.
+ */
+fun panelTarget(origin: Float, progress: Float, velocity: Float): Float {
+    val (low, high) = panelRange(origin)
+    val target = when {
+        origin <= -.5f -> if (velocity > 900 || (velocity > -900 && progress > -.67f)) 0f else -1f
+        origin >= .5f -> if (velocity < -900 || (velocity < 900 && progress < .67f)) 0f else 1f
+        velocity > 900 -> 1f
+        velocity < -900 -> -1f
+        progress > .33f -> 1f
+        progress < -.33f -> -1f
+        else -> 0f
+    }
+    return target.coerceIn(low, high)
 }
 
 /** Everything that isn't one of the home screen's tools: the built-in extras, then any other apps on the phone. */
@@ -178,24 +222,29 @@ fun MoreTools(onClose: () -> Unit, open: (Screen) -> Unit, apps: List<com.gostup
     val plain = remember { MutableInteractionSource() }
     Column(Modifier.fillMaxSize().background(Color.Black).underTopLine()) {
         TopLine("more", onClose)
-        // Packed at the bottom like the home screen's names, with other apps above, nearest the thumb last.
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState(), reverseScrolling = true).padding(horizontal = 24.dp), verticalArrangement = Arrangement.Bottom) {
-            if (installed.isNotEmpty()) {
-                Text("APPS", style = Label, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-                installed.forEach { app ->
-                    Text(app.label.lowercase(), style = TextStyle(fontFamily = Outfit, fontSize = 22.sp, color = Muted), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().clickable(interactionSource = plain, indication = null) {
-                            onClose()
-                            runCatching { context.startActivity(context.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                                .onFailure { Notice.show("Can't open ${app.label} here") }
-                        }.padding(vertical = 9.dp))
+        // The built-in extras first, starting part-way down where a thumb reaches, then other apps
+        // below; the list scrolls up. At rest a downward swipe has nothing to scroll, so it goes back.
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val lead = maxHeight * .28f
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+                Spacer(Modifier.height(lead))
+                listOf(Screen.Contacts, Screen.Clock, Screen.Calculator, Screen.Markets, Screen.Settings).forEach { s ->
+                    Row(Modifier.fillMaxWidth().height(66.dp).clickable(interactionSource = plain, indication = null) { open(s) }, verticalAlignment = Alignment.CenterVertically) {
+                        Text(s.title.lowercase(), style = TextStyle(fontFamily = Outfit, fontSize = 34.sp, letterSpacing = (-.5).sp, color = Ink))
+                    }
                 }
-                Spacer(Modifier.height(18.dp))
-            }
-            listOf(Screen.Contacts, Screen.Clock, Screen.Calculator, Screen.Markets, Screen.Settings).forEach { s ->
-                Row(Modifier.fillMaxWidth().height(66.dp).clickable(interactionSource = plain, indication = null) { open(s) }, verticalAlignment = Alignment.CenterVertically) {
-                    Text(s.title.lowercase(), style = TextStyle(fontFamily = Outfit, fontSize = 34.sp, letterSpacing = (-.5).sp, color = Ink))
+                if (installed.isNotEmpty()) {
+                    Text("APPS", style = Label, modifier = Modifier.padding(top = 22.dp, bottom = 4.dp))
+                    installed.forEach { app ->
+                        Text(app.label.lowercase(), style = TextStyle(fontFamily = Outfit, fontSize = 22.sp, color = Muted), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth().clickable(interactionSource = plain, indication = null) {
+                                onClose()
+                                runCatching { context.startActivity(context.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                                    .onFailure { Notice.show("Can't open ${app.label} here") }
+                            }.padding(vertical = 9.dp))
+                    }
                 }
+                Spacer(Modifier.height(24.dp))
             }
         }
     }

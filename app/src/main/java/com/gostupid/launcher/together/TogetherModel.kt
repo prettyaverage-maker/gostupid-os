@@ -191,6 +191,8 @@ object TogetherLayout {
     var openDrawer: (() -> Unit)? = null
     /** A tool something outside the home screen wants opened; the home screen opens it in place. */
     var wanted by mutableStateOf<Word?>(null)
+    /** Set when the app has just started, so the home screen plays its arrival once. */
+    var freshStart = false
 }
 
 /** The tools that open in place on the home screen, by the screen name the rest of the app knows them by. */

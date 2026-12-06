@@ -107,6 +107,16 @@ fun SettingsScreen(
                         ) { com.gostupid.launcher.lock.LiftToWake.setEnabled(context, !com.gostupid.launcher.lock.LiftToWake.enabled) }
                     }
 
+                    SettingsSection("Keyboard") {
+                        val keys = com.gostupid.launcher.keyboard.KeyboardSetup
+                        val mine = keys.isCurrent(context)
+                        SettingRow(
+                            "Keyboard",
+                            if (mine) "GoStupid" else "Android",
+                            detail = if (mine) "Round keys, no suggestions. Tap for Android's keyboard" else "Tap for GoStupid's round keys",
+                        ) { keys.apply(context, !mine); refresh() }
+                    }
+
                     SettingsSection("Display & Sound") {
                         SettingRow("Display & Brightness", if (Brightness.auto(context)) "Auto" else "${Brightness.percent(context)}%") {
                             open(Screen.Display)

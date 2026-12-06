@@ -13,6 +13,8 @@ class GoStupidApp : Application() {
     override fun onCreate() {
         super.onCreate()
         com.gostupid.launcher.lock.DirectUnlock.setup(this)
+        // GoStupid's keyboard is the phone's keyboard unless it's been switched off in Settings.
+        if (com.gostupid.launcher.keyboard.KeyboardSetup.wanted(this)) com.gostupid.launcher.keyboard.KeyboardSetup.apply(this, true)
         // Screen-off is only delivered to receivers registered at runtime, so the app process holds this one.
         ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {

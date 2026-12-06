@@ -67,6 +67,7 @@
         android:name=".GoStupidApp"
         android:label="GoStupid"
         android:testOnly="true"
+        android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.GoStupid">
 
         <receiver
@@ -143,6 +144,18 @@
             android:turnScreenOn="true"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.GoStupid" />
+
+        <!-- GoStupid's own keyboard. Only Android can bind it. -->
+        <service
+            android:name=".keyboard.GoKeyboard"
+            android:exported="true"
+            android:label="GoStupid keyboard"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/method" />
+        </service>
 
         <!-- Lets a fingerprint read on GoStupid's lock screen unlock the phone. Only Android itself can bind it. -->
         <service

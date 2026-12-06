@@ -206,6 +206,18 @@ git clone -b prototype/together https://github.com/prettyaverage-maker/gostupid-
 
 The no-wipe update only works if the new build uses the same keys and the same or a newer LineageOS version. Without the keys file, the phone needs a full wipe.
 
+## The boot screen
+
+The GoStupid boot animation is `os/vendor_extra/bootanimation/bootanimation.zip`, drawn by a script so it can be changed and regenerated:
+
+```
+python3 os/scripts/make-bootanimation.py
+```
+
+It needs Pillow (`pip install pillow`). A new animation only appears after the OS is rebuilt and flashed.
+
+The **NOTHING** screen that shows first, with the unlocked-bootloader warning, comes from the phone's firmware before any operating system loads. GoStupidOS doesn't change it: there's no supported way to, and writing to that part of the phone risks one that won't start.
+
 ## Setting a PIN (factory reset protection)
 
 The Nothing firmware leaves a factory-reset-protection (FRP) record on the phone. On a self-signed build that record blocks you from setting a screen-lock PIN, with "Cannot change credential while factory reset protection is active", and without a PIN you can't enrol a fingerprint either. The build turns FRP enforcement off by emptying `ro.frp.pst`, which is normal for a personal ROM, so after flashing a build from this kit you can set a PIN and fingerprint normally. This only affects your own phone; there is no Google account tied to it.

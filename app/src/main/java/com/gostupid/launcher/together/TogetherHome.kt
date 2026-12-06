@@ -203,7 +203,15 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     val hole = rememberHole()
     val density = LocalDensity.current
     // Arriving from the lock screen: everything fades and rises in, top to bottom, a beat apart.
-    val arrival = remember { androidx.compose.animation.core.Animatable(1f) }
+    val arrival = remember { androidx.compose.animation.core.Animatable(if (TogetherLayout.freshStart) 0f else 1f) }
+    // Starting up: after Android's plain black start-up screen, the halo opens and everything arrives.
+    LaunchedEffect(Unit) {
+        if (TogetherLayout.freshStart) {
+            TogetherLayout.freshStart = false
+            Halo.emit(HaloEvent.Open)
+            arrival.animateTo(1f, tween(700, delayMillis = 120, easing = androidx.compose.animation.core.LinearEasing))
+        }
+    }
     LaunchedEffect(com.gostupid.launcher.lock.LockState.unlocks) {
         if (com.gostupid.launcher.lock.LockState.unlocks > 0) { arrival.snapTo(0f); arrival.animateTo(1f, tween(560, easing = androidx.compose.animation.core.LinearEasing)) }
     }
