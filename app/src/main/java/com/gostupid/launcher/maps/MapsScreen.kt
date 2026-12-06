@@ -65,6 +65,13 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+/** Somewhere the say-it line asked the map to go: "home", "work", or anything to search for. Read once. */
+object MapsLaunch {
+    private var pending: String? = null
+    fun ask(destination: String) { pending = destination }
+    fun take(): String? = pending.also { pending = null }
+}
+
 private sealed interface MapState {
     data object Explore : MapState
     data object Search : MapState
@@ -337,6 +344,13 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
     fun open(place: Place, back: MapState) {
         saved.remember(place)
         state = MapState.Viewing(place, back)
+    }
+
+    // Arriving with somewhere in mind: a saved place opens straight away; anything else is searched for.
+    LaunchedEffect(Unit) {
+        val wanted = MapsLaunch.take() ?: return@LaunchedEffect
+        val place = when (wanted.lowercase()) { "home" -> saved.home; "work", "the office", "office" -> saved.work; else -> null }
+        if (place != null) open(place, MapState.Explore) else { query = wanted; state = MapState.Search }
     }
 
     LaunchedEffect(query, state is MapState.Search, near != null) {

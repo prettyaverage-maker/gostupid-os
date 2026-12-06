@@ -71,7 +71,7 @@ import java.util.Locale
 private sealed interface MessagesView {
     data object Inbox : MessagesView
     data object New : MessagesView
-    data class Thread(val address: String) : MessagesView
+    data class Thread(val address: String, val draft: String = "") : MessagesView
 }
 
 @Composable
@@ -82,7 +82,7 @@ fun MessagesScreen() {
     var view by remember { mutableStateOf<MessagesView>(MessagesView.Inbox) }
     val events = SmsEvents.version
 
-    LaunchedEffect(Router.pending) { Router.take<Route.Conversation>()?.let { view = MessagesView.Thread(it.address) } }
+    LaunchedEffect(Router.pending) { Router.take<Route.Conversation>()?.let { view = MessagesView.Thread(it.address, it.draft) } }
     InnerBack(view != MessagesView.Inbox) { view = MessagesView.Inbox }
 
     when (val v = view) {
@@ -131,6 +131,7 @@ fun MessagesScreen() {
                         onSend = { text -> if (!repo.send(v.address, text)) Notice.show("Couldn't send. Check the SMS permission and signal.") },
                         onSendTracked = { text, token -> if (!repo.send(v.address, text, token)) Notice.show("Couldn't send. Check the SMS permission and signal.") },
                         onCall = { placeCall(context, v.address) },
+                        startDraft = v.draft,
                     )
                 },
             )
@@ -230,8 +231,8 @@ fun withPending(messages: List<Message>, pending: List<Message>): List<Message> 
     (messages + pending.filter { p -> messages.none { it.fromMe && it.body == p.body && it.date >= p.date - 10_000 } }).sortedBy { it.date }
 
 @Composable
-fun Thread(messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit, onSendTracked: ((String, Long) -> Unit)? = null) {
-    var draft by remember { mutableStateOf("") }
+fun Thread(messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit, onSendTracked: ((String, Long) -> Unit)? = null, startDraft: String = "") {
+    var draft by remember(startDraft) { mutableStateOf(startDraft) }
     val list = rememberLazyListState()
     // What you've just sent shows at once, before the phone has stored it, and rises into place.
     var pending by remember { mutableStateOf(emptyList<Message>()) }

@@ -53,18 +53,26 @@ data class HomeData(
     val homeAddress: String? = null,
     val people: List<Person> = emptyList(),
     val apps: List<AppEntry> = emptyList(),
+    /** The names of your notes, so "add milk to groceries" knows where to put it. */
+    val notes: List<String> = emptyList(),
     /** Calls and texts older than these have been looked at, so they no longer ask for attention. */
     val seenCalls: Long = 0,
     val seenMessages: Long = 0,
 )
 
 /** What a say-it line resolves to: open a word, open another screen, or call/text a person. */
-data class Match(val label: String, val word: Word? = null, val screen: Screen? = null, val person: Person? = null, val verb: String? = null, val app: AppEntry? = null)
+data class Match(
+    val label: String, val word: Word? = null, val screen: Screen? = null, val person: Person? = null, val verb: String? = null, val app: AppEntry? = null,
+    /** A whole sentence understood ("timer 10 min"): the thing to do, and a few words about it. */
+    val act: Act? = null, val hint: String = "",
+)
 
 /** Best guesses for what's typed, most likely first: "ca" → camera, call; "call m" → call maya. */
-fun matches(text: String, people: List<Person>, apps: List<AppEntry> = emptyList()): List<Match> {
+fun matches(text: String, people: List<Person>, apps: List<AppEntry> = emptyList(), notes: List<String> = emptyList(), now: Long = System.currentTimeMillis()): List<Match> {
     val q = text.trim().lowercase()
     if (q.isEmpty()) return emptyList()
+    // A sentence the phone can simply do comes first; the tool and name matches follow as before.
+    val understood = understand(q, people, notes, now)?.let { Match(it.label, act = it.act, hint = it.hint) }
     val head = q.substringBefore(' ')
     val arg = q.substringAfter(' ', "").trim()
     val out = mutableListOf<Match>()
@@ -86,7 +94,7 @@ fun matches(text: String, people: List<Person>, apps: List<AppEntry> = emptyList
         if (q.length >= 2) apps.filter { a -> a.label.lowercase().let { it.startsWith(q) || it.split(' ').any { w -> w.startsWith(q) } } }.take(3)
             .forEach { out += Match(it.label.lowercase(), app = it) }
     }
-    return out.distinctBy { it.label }.take(6)
+    return (listOfNotNull(understood) + out).distinctBy { it.label }.take(6)
 }
 
 /** Whether something is waiting in a tool: shown as a dot beside its name. The card above says what. */
@@ -139,6 +147,7 @@ internal fun loadHomeData(context: Context): HomeData {
         homeAddress = runCatching { saved?.home?.let { it.address.ifBlank { it.title } } }.getOrNull(),
         people = people.distinctBy { it.number },
         apps = installedApps(context),
+        notes = runCatching { NotesStore(context).all().map { it.name } }.getOrDefault(emptyList()),
         seenCalls = Seen.calls(context),
         seenMessages = Seen.messages(context),
     )

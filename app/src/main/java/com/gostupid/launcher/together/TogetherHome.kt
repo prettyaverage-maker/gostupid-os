@@ -136,7 +136,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     var text by rememberSaveable { mutableStateOf("") }
     var notesStart by remember { mutableStateOf(NotesStart.List) }
     val now = remember(data) { nowItems(data) }
-    val found = remember(text, data.people, data.apps) { matches(text, data.people, data.apps) }
+    val found = remember(text, data.people, data.apps, data.notes) { matches(text, data.people, data.apps, data.notes) }
 
     // One motion. [openness] runs 0 → 1 as a tool opens and back as it closes, and the card, the gap,
     // every name, the travelling name and the tool itself are all placed from it, so they move together.
@@ -169,6 +169,14 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     fun run(m: Match) {
         val p = m.person
         when {
+            // A sentence understood: do it, say so, and open a tool only if there's something to see.
+            m.act != null -> {
+                if (m.act is Act.Answer) return
+                val done = runCatching { perform(context, m.act) }.getOrElse { Done("Couldn't do that") }
+                Halo.emit(HaloEvent.Sent)
+                done.notice?.let { com.gostupid.launcher.ui.Notice.show(it) }
+                if (done.open != null) openWord(done.open) else { dismissKeyboard(); text = ""; onChanged() }
+            }
             p != null && m.verb == "call" -> { placeCall(context, p.number); openWord(Word.Phone) }
             p != null -> { Router.go(Route.Conversation(p.number)); openWord(Word.Messages) }
             m.word != null -> openWord(m.word)
@@ -465,7 +473,7 @@ private fun Suggestions(found: List<Match>, run: (Match) -> Unit) {
                 Text(m.label, style = TextStyle(fontFamily = Grotesk, fontSize = 24.sp, color = Ink))
                 if (i == 0) Text("  ↵", style = Meta)
                 Spacer(Modifier.weight(1f))
-                Text(m.person?.name ?: if (m.app != null) "app" else if (m.screen != null) "open" else "", style = Meta)
+                Text(m.hint.ifEmpty { m.person?.name ?: if (m.app != null) "app" else if (m.screen != null) "open" else "" }, style = Meta)
             }
         }
     }

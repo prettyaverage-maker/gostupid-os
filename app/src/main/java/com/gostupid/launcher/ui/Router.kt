@@ -6,7 +6,8 @@ import androidx.compose.runtime.setValue
 
 /** Cross-app jumps: "message this contact", "open this conversation", a dial request from another app. */
 sealed interface Route {
-    data class Conversation(val address: String) : Route
+    /** Open a conversation; [draft] is text to put in the writing field, unsent. */
+    data class Conversation(val address: String, val draft: String = "") : Route
     data class Dial(val number: String) : Route
     data object Camera : Route
 }

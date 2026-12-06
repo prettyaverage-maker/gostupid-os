@@ -189,6 +189,20 @@ object Sound {
         }
     }
 
+    /** Sets the ringer. Silent needs do-not-disturb access; without it the phone goes to vibrate instead. */
+    fun set(context: Context, mode: SoundMode): SoundMode {
+        val audio = context.getSystemService(AudioManager::class.java)
+        val canSilence = context.getSystemService(android.app.NotificationManager::class.java).isNotificationPolicyAccessGranted
+        runCatching {
+            audio.ringerMode = when (mode) {
+                SoundMode.Ring -> AudioManager.RINGER_MODE_NORMAL
+                SoundMode.Vibrate -> AudioManager.RINGER_MODE_VIBRATE
+                SoundMode.Silent -> if (canSilence) AudioManager.RINGER_MODE_SILENT else AudioManager.RINGER_MODE_VIBRATE
+            }
+        }
+        return mode(context)
+    }
+
     /** True while a call or ringtone has the audio, so the lock screen shouldn't jump in. */
     fun inCall(context: Context): Boolean = context.getSystemService(AudioManager::class.java).mode in
         setOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION, AudioManager.MODE_RINGTONE)
