@@ -12,11 +12,13 @@ import com.gostupid.launcher.system.Sound
 class GoStupidApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        com.gostupid.launcher.lock.DirectUnlock.setup(this)
         // Screen-off is only delivered to receivers registered at runtime, so the app process holds this one.
         ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (Sound.inCall(context)) return
                 LockState.lock()
+                com.gostupid.launcher.lock.DirectUnlock.onScreenOff(context)
                 // Device owners may start activities from the background, so the lock screen is ready on wake.
                 runCatching {
                     context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -29,7 +31,10 @@ class GoStupidApp : Application() {
             override fun onReceive(context: Context, intent: Intent) { LockState.release() }
         }, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
         ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) { LockState.wakes++ }
+            override fun onReceive(context: Context, intent: Intent) {
+                com.gostupid.launcher.lock.DirectUnlock.onScreenOn(context)
+                LockState.wakes++
+            }
         }, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 }

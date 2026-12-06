@@ -155,6 +155,28 @@ fun RingsLock(status: Status, leaving: Boolean, onUnlock: () -> Unit, onHomeRead
     val ringFlash = remember { Animatable(0f) }
     val ringRipple = remember { Animatable(0f) }
     var started by remember { mutableStateOf(false) }
+    val ringMiss = remember { Animatable(0f) }
+
+    // Direct unlock: read the fingerprint right here on the ring. A match asks Android to unlock;
+    // if Android won't take it (after a reboot it wants the PIN), fall back to its own prompt.
+    val wakes = LockState.wakes
+    LaunchedEffect(leaving, wakes) {
+        if (leaving) { DirectUnlock.stopListening(); return@LaunchedEffect }
+        val awake = context.getSystemService(android.os.PowerManager::class.java).isInteractive
+        if (!awake || !DirectUnlock.ready(context)) return@LaunchedEffect
+        DirectUnlock.listen(
+            context,
+            onMatch = {
+                scope.launch {
+                    if (!DirectUnlock.unlock()) onUnlock()
+                    else { delay(1500); if (LockState.locked && !LockState.leaving) onUnlock() }
+                }
+            },
+            onMiss = { scope.launch { ringMiss.snapTo(1f); ringMiss.animateTo(0f, tween(450)) } },
+            onStopped = {},
+        )
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { DirectUnlock.stopListening() } }
 
     LaunchedEffect(leaving) {
         if (!leaving || started) return@LaunchedEffect
@@ -231,7 +253,10 @@ fun RingsLock(status: Status, leaving: Boolean, onUnlock: () -> Unit, onHomeRead
             val r = sensor.radius.coerceAtLeast(30.dp.toPx())
             val flash = ringFlash.value
             val gone = if (leaving && flash == 0f) 0f else 1f
-            drawCircle(lerp(Color(0xFF2A2A2A), Color.White, flash).copy(alpha = gone), r, sensor.center, style = Stroke((1.5f + flash).dp.toPx()))
+            val miss = ringMiss.value
+            val shake = kotlin.math.sin(miss * 6 * Math.PI).toFloat() * 7.dp.toPx() * miss
+            val ringCenter = Offset(sensor.center.x + shake, sensor.center.y)
+            drawCircle(lerp(Color(0xFF2A2A2A), Color.White, maxOf(flash, miss * .5f)).copy(alpha = gone), r, ringCenter, style = Stroke((1.5f + flash).dp.toPx()))
             if (ringRipple.value in 0.001f..0.999f) {
                 val p = ringRipple.value
                 drawCircle(Color.White.copy(alpha = .9f * (1 - p)), r * (1 + 1.6f * p), sensor.center, style = Stroke(1.4.dp.toPx()))

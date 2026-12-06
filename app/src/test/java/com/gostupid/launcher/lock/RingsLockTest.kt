@@ -34,6 +34,22 @@ private val sample = HomeData(
     threads = listOf(Thread("+61400000002", "Dad", "on my way", "21:40", now - 1_000_000, true)),
 )
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class DirectUnlockTest {
+    @Test
+    fun staysOffWithoutAndroidsAgent() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        // Android hasn't bound the trust agent (as on any phone that isn't GoStupidOS): never ready, never unlocks.
+        assertTrue(!DirectUnlock.ready(context))
+        assertTrue(!DirectUnlock.unlock())
+        DirectUnlock.setEnabled(context, false)
+        assertTrue(!DirectUnlock.active)
+        DirectUnlock.setEnabled(context, true)
+        assertTrue(DirectUnlock.active)
+    }
+}
+
 class RingsLockLogicTest {
     @Test
     fun oneLine() {

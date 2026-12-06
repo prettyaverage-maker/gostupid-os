@@ -32,6 +32,13 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!-- Direct fingerprint unlock on the lock screen's ring. The last three are system-only: they are
+         granted because GoStupid is signed with GoStupidOS's own key, and ignored on any other phone. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+    <uses-permission android:name="android.permission.PROVIDE_TRUST_AGENT" />
+    <uses-permission android:name="android.permission.ACCESS_KEYGUARD_SECURE_STORAGE" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC_INTERNAL" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -136,6 +143,18 @@
             android:turnScreenOn="true"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.GoStupid" />
+
+        <!-- Lets a fingerprint read on GoStupid's lock screen unlock the phone. Only Android itself can bind it. -->
+        <service
+            android:name=".lock.GoTrustAgent"
+            android:exported="true"
+            android:label="GoStupid"
+            android:permission="android.permission.BIND_TRUST_AGENT">
+            <intent-filter>
+                <action android:name="android.service.trust.TrustAgentService" />
+            </intent-filter>
+            <meta-data android:name="android.service.trust.trustagent" android:resource="@xml/trust_agent" />
+        </service>
 
         <service
             android:name="com.android.incallui.InCallServiceImpl"

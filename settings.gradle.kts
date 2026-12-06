@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "GoStupid"
 include(":app")
+include(":stubs")

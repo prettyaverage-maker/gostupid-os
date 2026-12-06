@@ -13,8 +13,8 @@ android {
         applicationId = "com.gostupid.launcher"
         minSdk = 31
         targetSdk = 35
-        versionCode = 29
-        versionName = "0.20.1-together"
+        versionCode = 30
+        versionName = "0.21.0-together"
         // The Nothing Phone (1) is arm64; skipping other ABIs keeps MapLibre's native code small.
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -80,6 +80,8 @@ dependencies {
     // Spotify App Remote (Apache 2.0, from github.com/spotify/android-sdk) drives playback in the Spotify app.
     implementation(files("libs/spotify-app-remote-release-0.8.0.aar"))
     implementation("com.google.code.gson:gson:2.10.1")
+    // System-only Android classes (the trust agent), needed to compile but supplied by the phone.
+    compileOnly(project(":stubs"))
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

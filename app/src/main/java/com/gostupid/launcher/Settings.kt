@@ -99,6 +99,20 @@ fun SettingsScreen(
                         }
                     }
 
+                    if (com.gostupid.launcher.together.TogetherLayout.on) SettingsSection("Unlock") {
+                        com.gostupid.launcher.lock.DirectUnlock.load(context)
+                        val direct = com.gostupid.launcher.lock.DirectUnlock
+                        SettingRow(
+                            "Fingerprint on the ring",
+                            when { direct.unsafe -> "Off (safety)"; direct.enabled -> "Direct"; else -> "Android prompt" },
+                            detail = when {
+                                direct.unsafe -> "Turned itself off because the phone didn't lock. Tap to try again"
+                                direct.enabled -> "Your finger on the ring unlocks straight away. Tap for Android's prompt instead"
+                                else -> "Touching the ring brings up Android's fingerprint and PIN. Tap for direct"
+                            },
+                        ) { direct.setEnabled(context, direct.unsafe || !direct.enabled) }
+                    }
+
                     SettingsSection("Display & Sound") {
                         SettingRow("Display & Brightness", if (Brightness.auto(context)) "Auto" else "${Brightness.percent(context)}%") {
                             open(Screen.Display)
