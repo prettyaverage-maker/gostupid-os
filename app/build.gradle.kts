@@ -13,8 +13,8 @@ android {
         applicationId = "com.gostupid.launcher"
         minSdk = 31
         targetSdk = 35
-        versionCode = 34
-        versionName = "0.24.0-together"
+        versionCode = 35
+        versionName = "0.24.1-together"
         // The Nothing Phone (1) is arm64; skipping other ABIs keeps MapLibre's native code small.
         ndk { abiFilters += "arm64-v8a" }
     }

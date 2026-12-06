@@ -76,6 +76,7 @@ object DirectUnlock {
             when (listed) { true -> "service allowed"; false -> "service not allowed"; null -> "can't read system list" },
             when { agent == null -> "service not started"; agent.canRenew -> "service running"; else -> "service running, but this Android can't renew trust" },
             "last: $last",
+            permissions(context).replace("=yes", " ✓").replace("=NO", " ✗").replace("_", " ").lowercase(),
         ).joinToString(" · ")
     }
 
@@ -115,7 +116,33 @@ object DirectUnlock {
                 val tm = context.getSystemService("trust")
                 tm?.javaClass?.getMethod("reportEnabledTrustAgentsChanged", Int::class.javaPrimitiveType)?.invoke(tm, userId)
             }
-        }.onFailure { note("Couldn't allow the unlock service: ${it.cause?.javaClass?.simpleName ?: it.javaClass.simpleName}") }
+        }.onFailure {
+            val why = it.cause ?: it
+            Log.w(TAG, "Direct route refused: ${why.javaClass.simpleName}: ${why.message}; permissions: ${permissions(context)}")
+            reinitialise(context)
+        }
+    }
+
+    private val NEEDED = listOf("PROVIDE_TRUST_AGENT", "ACCESS_KEYGUARD_SECURE_STORAGE", "USE_BIOMETRIC_INTERNAL", "WRITE_SECURE_SETTINGS", "USE_BIOMETRIC")
+
+    /** Which of the system permissions this phone has actually granted, e.g. "PROVIDE_TRUST_AGENT=yes". */
+    fun permissions(context: Context) = NEEDED.joinToString(" ") { p ->
+        "$p=" + if (context.checkSelfPermission("android.permission.$p") == android.content.pm.PackageManager.PERMISSION_GRANTED) "yes" else "NO"
+    }
+
+    /**
+     * The second route. When Android sets up trust agents for the first time it switches on every
+     * one that is part of the system, which GoStupid is on GoStupidOS. Clearing its "already set
+     * up" marker makes it do that again at the next restart. Done once; after that we just wait.
+     */
+    private fun reinitialise(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean("trust_reinit_asked", false)) { note("Waiting for a restart so Android starts the unlock service"); return }
+        runCatching {
+            Settings.Secure.putInt(context.contentResolver, "trust_agents_initialized", 0)
+            prefs.edit().putBoolean("trust_reinit_asked", true).apply()
+            note("Asked Android to set up unlock services again: restart the phone once")
+        }.onFailure { note("Couldn't ask Android to set up unlock services: ${it.javaClass.simpleName}: ${it.message}") }
     }
 
     /** Listens for a finger on the sensor. One result per call: start again after each. */
@@ -198,6 +225,7 @@ class GoTrustAgent : TrustAgentService() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        DirectUnlock.note("Android started the unlock service (renewable trust: ${renewable != null})")
         runCatching { setManagingTrust(true) }
         if (!getSystemService(KeyguardManager::class.java).isDeviceLocked) hold()
     }
