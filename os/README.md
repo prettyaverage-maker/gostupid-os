@@ -181,6 +181,14 @@ It stays a built-in system app with its system rights, because it's signed with 
 
 **The whole OS** only needs rebuilding for a newer LineageOS base (security fixes), a new boot screen, or system-level changes. It costs about US$3 each time:
 
+One kind of app change also needs it: when GoStupid starts using a **new system-level permission**. Android only gives an updated system app those if the copy built into the OS already asked for them (or `os/vendor_extra/permissions/signature-permissions-gostupid.xml` lists them). Direct fingerprint unlock on the lock screen is the first feature like this.
+
+To build from a branch other than `main`, clone that branch in step 3, for example:
+
+```
+git clone -b prototype/together https://github.com/prettyaverage-maker/gostupid-os.git
+```
+
 1. Create a server again and follow steps 2–6. Upload **both** the keystore and `KEEP-PRIVATE-gostupidos-keys.tar.gz` in step 4.
 2. On the phone, reboot to recovery:
 

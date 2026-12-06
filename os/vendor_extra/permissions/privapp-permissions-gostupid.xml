@@ -14,5 +14,7 @@
         <permission name="android.permission.MANAGE_ROLE_HOLDERS" />
         <!-- Monochrome system theme, ADB on first boot -->
         <permission name="android.permission.WRITE_SECURE_SETTINGS" />
+        <!-- Direct fingerprint unlock on the lock screen's ring -->
+        <permission name="android.permission.PROVIDE_TRUST_AGENT" />
     </privapp-permissions>
 </permissions>

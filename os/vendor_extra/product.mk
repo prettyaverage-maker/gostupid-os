@@ -15,7 +15,8 @@ PRODUCT_PACKAGES += \
     GoStupid \
     GoStupidFrameworkOverlay \
     privapp-permissions-gostupid.xml \
-    gostupid-sysconfig.xml
+    gostupid-sysconfig.xml \
+    signature-permissions-gostupid.xml
 
 PRODUCT_SYSTEM_EXT_PROPERTIES += \
     ro.gostupid.version=$(GOSTUPIDOS_VERSION)

@@ -19,6 +19,7 @@ android_app_import {
     required: [
         "privapp-permissions-gostupid.xml",
         "gostupid-sysconfig.xml",
+        "signature-permissions-gostupid.xml",
     ],
     // LineageOS and AOSP apps GoStupid replaces. They're left out of the image entirely.
     overrides: [
@@ -64,6 +65,13 @@ android_app_import {
 prebuilt_etc {
     name: "privapp-permissions-gostupid.xml",
     src: "permissions/privapp-permissions-gostupid.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}
+
+prebuilt_etc {
+    name: "signature-permissions-gostupid.xml",
+    src: "permissions/signature-permissions-gostupid.xml",
     sub_dir: "permissions",
     system_ext_specific: true,
 }
