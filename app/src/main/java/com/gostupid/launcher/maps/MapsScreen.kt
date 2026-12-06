@@ -419,8 +419,8 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
         c.fit(ready.flatMap { it.path }, dp(30), dp(30), dp(40))
     }
 
-    // --- Back button ---
-    BackHandler {
+    // --- Back: steps back inside the map first (search to the map, a place to its results), then leaves ---
+    val stepBack: () -> Unit = {
         when {
             showSteps -> showSteps = false
             alongResults != null -> alongResults = null
@@ -433,6 +433,17 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
             }
         }
     }
+    com.gostupid.launcher.ui.InnerBack(state != MapState.Explore || showSteps || alongResults != null, stepBack)
+
+    // How long the drive home and to work is from here, for the chips on the map.
+    var driveTimes by remember { mutableStateOf(emptyMap<String, Int>()) }
+    LaunchedEffect(near != null, savedVersion) {
+        val from = near ?: return@LaunchedEffect
+        listOf("Home" to saved.home, "Work" to saved.work).forEach { (label, place) ->
+            if (place != null) runCatching { client.routes(from, place.position, Mode.Drive).first().durationSeconds }
+                .onSuccess { driveTimes = driveTimes + (label to it) }
+        }
+    }
 
     MobileBlankShell(
         immersive = true,
@@ -442,18 +453,16 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
 
                 when (val s = state) {
                     MapState.Explore -> ExploreOverlay(
-                        status = status,
-                        chips = exploreChips,
+                        places = remember(savedVersion, driveTimes) {
+                            listOf("Home" to saved.home, "Work" to saved.work).map { (label, place) ->
+                                PlaceChip(label, if (place == null) "set" else driveTimes[label]?.let { "${(it + 30) / 60} min" })
+                            }
+                        },
                         bearing = cameraBearing,
                         following = following,
-                        onBack = onExit,
                         onSearch = { query = ""; state = MapState.Search },
-                        onChip = { chip ->
-                            when {
-                                chip.query != null -> runQuery(chip.query)
-                                chip.label == "Home" -> saved.home?.let { open(it, MapState.Explore) } ?: run { state = MapState.Search }
-                                else -> saved.work?.let { open(it, MapState.Explore) } ?: run { state = MapState.Search }
-                            }
+                        onPlace = { label ->
+                            (if (label == "Home") saved.home else saved.work)?.let { open(it, MapState.Explore) } ?: run { query = ""; state = MapState.Search }
                         },
                         onCompass = { controller?.northUp() },
                         onMyLocation = {
@@ -474,6 +483,7 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
                         distanceTo = ::distanceTo,
                         onPick = { open(it, MapState.Explore) },
                         onQueryPick = ::runQuery,
+                        nearby = exploreChips.filter { it.query != null },
                     )
                     is MapState.Results -> {
                         LaunchedEffect(controller, s) { controller?.onPinTap = { i -> s.places.getOrNull(i)?.let { open(it, s) } } }

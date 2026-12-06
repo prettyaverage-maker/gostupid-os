@@ -80,6 +80,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -119,9 +120,13 @@ data class CameraUi(
     val zoomStops: List<Float> = listOf(1f, 2f),
 )
 
-/** Full-screen camera. In [secure] mode (opened from the lock screen) the roll stays hidden. */
+/**
+ * The camera. As a [card] it sits inside its tool: a rounded viewfinder with the controls as words
+ * under it, and the roll opening in the same place. Full-screen it is the lock screen's camera, where
+ * in [secure] mode the roll stays hidden.
+ */
 @Composable
-fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
+fun CameraScreen(secure: Boolean, onExit: () -> Unit, card: Boolean = false) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -232,13 +237,45 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
         }
     }
 
+    val ui = CameraUi(lens, flash, mode, mono, exposure, range, roll.size, thumb, busy, countdown, secure, battery, zoom, zoomStops)
+    val focusAt = { x: Float, y: Float ->
+        val point = previewView.meteringPointFactory.createPoint(x, y)
+        camera?.cameraControl?.startFocusAndMetering(FocusMeteringAction.Builder(point).build())
+        Unit
+    }
+    val delete = { uri: Uri ->
+        Photos.delete(context, uri)
+        scope.launch { reloadRoll(); if (roll.isEmpty()) viewingRoll = false }
+        Unit
+    }
+
+    if (card) {
+        // In the tool: back steps out of the roll; leaving the tool itself is the home gesture.
+        com.gostupid.launcher.ui.InnerBack(viewingRoll) { viewingRoll = false }
+        LaunchedEffect(Unit) { previewView.scaleType = PreviewView.ScaleType.FILL_CENTER }
+        com.gostupid.launcher.together.Flow(viewingRoll, forward = viewingRoll, modifier = Modifier.fillMaxSize()) { rolling ->
+            if (rolling) CardRoll(roll, onDelete = delete, onClose = { viewingRoll = false })
+            else CameraCard(
+                ui = ui,
+                shutterFlash = shutterFlash.value,
+                viewfinder = { AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize()) },
+                onFocus = focusAt,
+                onFlash = { flash = FlashMode.entries[(flash.ordinal + 1) % FlashMode.entries.size] },
+                onMono = { mono = !mono },
+                onShutter = ::onShutter,
+                onRoll = { if (roll.isNotEmpty()) viewingRoll = true },
+                onFlip = { front = !front; zoom = 1f },
+                onZoom = { zoom = it.coerceIn(zoomMin, zoomMax) },
+                onPinch = { scale -> zoom = (zoom * scale).coerceIn(zoomMin, zoomMax) },
+            )
+        }
+        return
+    }
+
     BackHandler { if (viewingRoll) viewingRoll = false else onExit() }
 
     if (viewingRoll && !secure) {
-        PhotoRoll(roll, onDelete = { uri ->
-            Photos.delete(context, uri)
-            scope.launch { reloadRoll(); if (roll.isEmpty()) viewingRoll = false }
-        }, onClose = { viewingRoll = false })
+        PhotoRoll(roll, onDelete = delete, onClose = { viewingRoll = false })
         return
     }
 
@@ -246,15 +283,12 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
         immersive = true,
         content = {
             CameraChrome(
-                ui = CameraUi(lens, flash, mode, mono, exposure, range, roll.size, thumb, busy, countdown, secure, battery, zoom, zoomStops),
+                ui = ui,
                 shutterFlash = shutterFlash.value,
                 viewfinder = {
                     AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
                 },
-                onFocus = { x, y ->
-                    val point = previewView.meteringPointFactory.createPoint(x, y)
-                    camera?.cameraControl?.startFocusAndMetering(FocusMeteringAction.Builder(point).build())
-                },
+                onFocus = focusAt,
                 onFlash = { flash = FlashMode.entries[(flash.ordinal + 1) % FlashMode.entries.size] },
                 onMono = { mono = !mono },
                 onShutter = ::onShutter,
@@ -386,6 +420,104 @@ fun CameraChrome(
                     Modifier.size(48.dp).clip(CircleShape).background(glass).border(1.dp, white.copy(alpha = 0.2f), CircleShape).clickable(onClick = onFlip),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Filled.Sync, "Flip camera", tint = white.copy(alpha = 0.9f), modifier = Modifier.size(22.dp)) }
+            }
+        }
+    }
+}
+
+/**
+ * The camera inside its tool: a rounded viewfinder, then two rows of controls. FLASH and MONO flank
+ * the zoom stops; the last photo and FLIP flank the shutter. Tap the picture to focus, pinch to zoom.
+ */
+@Composable
+fun CameraCard(
+    ui: CameraUi,
+    shutterFlash: Float,
+    viewfinder: @Composable () -> Unit,
+    onFocus: (Float, Float) -> Unit,
+    onFlash: () -> Unit,
+    onMono: () -> Unit,
+    onShutter: () -> Unit,
+    onRoll: () -> Unit,
+    onFlip: () -> Unit = {},
+    onZoom: (Float) -> Unit = {},
+    onPinch: (Float) -> Unit = {},
+) {
+    val ink = com.gostupid.launcher.together.Look.Ink
+    val muted = com.gostupid.launcher.together.Look.Muted
+    val word = com.gostupid.launcher.together.Look.Action
+    Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = 6.dp)) {
+        Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFF0C0C0C))) {
+            viewfinder()
+            FocusTapLayer(onFocus, onPinch)
+            Box(Modifier.fillMaxSize().alpha(shutterFlash).background(Color.White))
+        }
+
+        // Flash · zoom stops · mono
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                Text("FLASH ${ui.flash.label}", style = word.copy(fontSize = 11.sp, color = if (ui.flash == FlashMode.Off) muted else ink),
+                    modifier = Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onFlash).padding(vertical = 10.dp).testTag("flash"))
+            }
+            val current = ui.zoomStops.minByOrNull { kotlin.math.abs(it - ui.zoom) } ?: 1f
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ui.zoomStops.forEach { stop ->
+                    val on = stop == current
+                    Text((if (on) zoomLabel(ui.zoom) else zoomLabel(stop)) + "x",
+                        style = androidx.compose.ui.text.TextStyle(fontFamily = com.gostupid.launcher.Mono, fontSize = 13.sp, color = if (on) ink else muted),
+                        modifier = Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
+                            onZoom(stop); com.gostupid.launcher.together.Halo.emit(com.gostupid.launcher.together.HaloEvent.Tick)
+                        }.padding(horizontal = 6.dp, vertical = 10.dp))
+                }
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                Text(if (ui.mono) "MONO" else "COLOUR", style = word.copy(fontSize = 11.sp, color = if (ui.mono) ink else muted),
+                    modifier = Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onMono).padding(vertical = 10.dp).testTag("mono"))
+            }
+        }
+
+        // Last photo · shutter · flip
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF141414)).clickable(onClick = onRoll).testTag("last-photo")) {
+                    ui.rollThumb?.let { Image(it.asImageBitmap(), "Last photo", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                }
+            }
+            Box(
+                Modifier.size(66.dp).border(2.dp, ink, CircleShape).padding(6.dp).clip(CircleShape)
+                    .background(if (ui.busy) muted else ink).clickable(onClick = onShutter).testTag("shutter"),
+            )
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                Text("FLIP", style = word.copy(color = muted),
+                    modifier = Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onFlip).padding(vertical = 12.dp).testTag("flip"))
+            }
+        }
+    }
+}
+
+/** Your photos, in the same card the viewfinder was in. Swipe across them; back returns to the camera. */
+@Composable
+fun CardRoll(photos: List<Uri>, onDelete: (Uri) -> Unit, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val pager = rememberPagerState { photos.size }
+    var confirm by remember { mutableStateOf(false) }
+    val look = com.gostupid.launcher.together.Look
+    LaunchedEffect(pager.currentPage) { confirm = false }
+    Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = 6.dp)) {
+        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFF0C0C0C)), pageSpacing = 12.dp) { page ->
+            var bitmap by remember(page) { mutableStateOf<Bitmap?>(null) }
+            LaunchedEffect(photos.getOrNull(page)) { bitmap = photos.getOrNull(page)?.let { withContext(Dispatchers.IO) { Photos.load(context, it) } } }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                bitmap?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.gostupid.launcher.together.WordAction("‹ CAMERA", onClick = onClose)
+            Spacer(Modifier.weight(1f))
+            Text("${(pager.currentPage + 1).coerceAtMost(photos.size)} OF ${photos.size}", style = look.Meta)
+            Spacer(Modifier.weight(1f))
+            com.gostupid.launcher.together.WordAction(if (confirm) "SURE?" else "DELETE", color = if (confirm) look.Alert else look.Muted) {
+                if (confirm) { photos.getOrNull(pager.currentPage)?.let(onDelete); confirm = false } else confirm = true
             }
         }
     }

@@ -1,32 +1,29 @@
 package com.gostupid.launcher.messages
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,30 +34,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.Toggle
-import com.gostupid.launcher.ToggleStyle
-import com.gostupid.launcher.MobileBlankShell
-import com.gostupid.launcher.MobileStackShell
-import com.gostupid.launcher.ui.ScreenTitle
-import com.gostupid.launcher.ui.InnerBack
+import com.gostupid.launcher.Outfit
 import com.gostupid.launcher.contacts.Contact
 import com.gostupid.launcher.contacts.ContactsRepository
 import com.gostupid.launcher.phone.DefaultAppHint
 import com.gostupid.launcher.phone.placeCall
+import com.gostupid.launcher.together.Flow
+import com.gostupid.launcher.together.ListRow
+import com.gostupid.launcher.together.Look
+import com.gostupid.launcher.together.WordAction
+import com.gostupid.launcher.ui.InnerBack
 import com.gostupid.launcher.ui.Notice
 import com.gostupid.launcher.ui.Route
 import com.gostupid.launcher.ui.Router
-import com.gostupid.launcher.ui.SearchField
+import com.gostupid.launcher.ui.ScreenTitle
 import com.gostupid.launcher.ui.shortTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -74,6 +74,10 @@ private sealed interface MessagesView {
     data class Thread(val address: String, val draft: String = "") : MessagesView
 }
 
+/**
+ * Messages: a plain inbox, unread marked with a dot. Tap someone for the whole conversation, with
+ * the reply at the bottom. The inbox and a conversation trade places with a slide, in the same card.
+ */
 @Composable
 fun MessagesScreen() {
     val context = LocalContext.current
@@ -85,38 +89,26 @@ fun MessagesScreen() {
     LaunchedEffect(Router.pending) { Router.take<Route.Conversation>()?.let { view = MessagesView.Thread(it.address, it.draft) } }
     InnerBack(view != MessagesView.Inbox) { view = MessagesView.Inbox }
 
-    when (val v = view) {
-        MessagesView.Inbox -> {
-            var conversations by remember { mutableStateOf(emptyList<Pair<Conversation, String>>()) }
-            LaunchedEffect(events) {
-                conversations = withContext(Dispatchers.IO) { repo.conversations().map { it to (contacts.nameFor(it.address) ?: it.address) } }
-            }
-            MobileStackShell(
-                title = "Messages",
-                onBack = { },
-                content = {
+    Flow(view, forward = view != MessagesView.Inbox, modifier = Modifier.fillMaxSize()) { v ->
+        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+            when (v) {
+                MessagesView.Inbox -> {
+                    var conversations by remember { mutableStateOf(emptyList<Pair<Conversation, String>>()) }
+                    LaunchedEffect(events) {
+                        conversations = withContext(Dispatchers.IO) { repo.conversations().map { it to (contacts.nameFor(it.address) ?: it.address) } }
+                    }
                     if (!remember { repo.isDefault }) DefaultAppHint("messaging", "android.app.role.SMS")
                     Inbox(conversations, onOpen = { view = MessagesView.Thread(it.address) }, onNew = { view = MessagesView.New })
-                },
-            )
-        }
-        MessagesView.New -> {
-            MobileStackShell(
-                title = "New message",
-                onBack = { view = MessagesView.Inbox },
-                content = {
+                }
+                MessagesView.New -> {
+                    ScreenTitle("new message")
                     var all by remember { mutableStateOf(emptyList<Contact>()) }
                     LaunchedEffect(Unit) { all = withContext(Dispatchers.IO) { contacts.all() } }
-                    NewMessage(all) { view = MessagesView.Thread(it) }
-                },
-            )
-        }
-        is MessagesView.Thread -> {
-            val name = remember(v.address) { contacts.nameFor(v.address) ?: v.address }
-            MobileStackShell(
-                title = name,
-                onBack = { view = MessagesView.Inbox },
-                content = {
+                    NewMessage(all, onBack = { view = MessagesView.Inbox }) { view = MessagesView.Thread(it) }
+                }
+                is MessagesView.Thread -> {
+                    val name = remember(v.address) { contacts.nameFor(v.address) ?: v.address }
+                    ScreenTitle(name)
                     var threadId by remember(v.address) { mutableStateOf(-1L) }
                     var messages by remember(v.address) { mutableStateOf(emptyList<Message>()) }
                     LaunchedEffect(v.address, events) {
@@ -132,9 +124,11 @@ fun MessagesScreen() {
                         onSendTracked = { text, token -> if (!repo.send(v.address, text, token)) Notice.show("Couldn't send. Check the SMS permission and signal.") },
                         onCall = { placeCall(context, v.address) },
                         startDraft = v.draft,
+                        name = name,
+                        onBack = { view = MessagesView.Inbox },
                     )
-                },
-            )
+                }
+            }
         }
     }
 }
@@ -142,75 +136,45 @@ fun MessagesScreen() {
 @Composable
 fun Inbox(conversations: List<Pair<Conversation, String>>, onOpen: (Conversation) -> Unit, onNew: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("MESSAGES", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), modifier = Modifier.weight(1f))
-            Box(
-                Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onNew).padding(8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Edit, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("NEW", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface))
-                }
-            }
-        }
-        if (conversations.isEmpty()) Text("No messages yet", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 16.dp))
-        LazyColumn(Modifier.fillMaxSize()) {
+        WordAction("+ NEW MESSAGE", onClick = onNew)
+        if (conversations.isEmpty()) Text("No messages yet", style = Look.Meta, modifier = Modifier.padding(top = 12.dp))
+        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             items(conversations, key = { it.first.threadId }) { (c, name) ->
-                Row(Modifier.fillMaxWidth().clickable { onOpen(c) }.padding(vertical = 12.dp), verticalAlignment = Alignment.Top) {
-                    Column(Modifier.weight(1f)) {
-                        Text(name, style = MaterialTheme.typography.bodyLarge.copy(
-                            fontSize = 19.sp,
-                            fontWeight = if (c.unread > 0) FontWeight.Bold else FontWeight.Normal,
-                        ), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(3.dp))
-                        Text((if (c.fromMe) "You: " else "") + c.snippet, style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 12.sp,
-                            color = if (c.unread > 0) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        ), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(shortTime(c.date), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp))
-                        if (c.unread > 0) {
-                            Spacer(Modifier.height(6.dp))
-                            Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface))
-                        }
-                    }
-                }
+                ListRow(name, (if (c.fromMe) "You: " else "") + c.snippet, trailing = shortTime(c.date), dot = c.unread > 0) { onOpen(c) }
             }
         }
     }
 }
 
 @Composable
-fun NewMessage(contacts: List<Contact>, onPick: (String) -> Unit) {
+fun NewMessage(contacts: List<Contact>, onBack: () -> Unit = {}, onPick: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Column(Modifier.fillMaxSize()) {
-        SearchField(query, { query = it }, "Name or number")
-        val digits = query.filter { it.isDigit() || it == '+' }
-        if (digits.length >= 3 && digits.length == query.trim().length) {
-            Text("Send to $query", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().clickable { onPick(digits) }.padding(vertical = 14.dp))
+        WordAction("‹ MESSAGES", onClick = onBack)
+        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            if (query.isEmpty()) Text("Name or number", style = Look.Field20.copy(color = Look.Ghost))
+            BasicTextField(
+                query, { query = it }, singleLine = true, textStyle = Look.Field20, cursorBrush = SolidColor(Look.Ink),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("to"),
+            )
         }
-        LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp)) {
+        val digits = query.filter { it.isDigit() || it == '+' }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            if (digits.length >= 3 && digits.length == query.filterNot { it == ' ' }.length) item {
+                ListRow("Send to $query", "A NEW NUMBER") { onPick(digits) }
+            }
             ContactsRepository.filter(contacts, query).forEach { c ->
-                c.numbers.forEach { n ->
-                    item {
-                        Column(Modifier.fillMaxWidth().clickable { onPick(n.number) }.padding(vertical = 10.dp)) {
-                            Text(c.name, style = MaterialTheme.typography.bodyMedium)
-                            Text("${n.label} · ${n.number}".uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
-                        }
-                    }
-                }
+                c.numbers.forEach { n -> item { ListRow(c.name, "${n.label} · ${n.number}".uppercase()) { onPick(n.number) } } }
             }
         }
     }
 }
 
-private val stamp = SimpleDateFormat("MMM d HH:mm", Locale.getDefault())
+private val stamp = SimpleDateFormat("EEE d MMM · HH:mm", Locale.getDefault())
 
-/** A conversation, laid out like the LightOS thread: your messages on the right, theirs on the left. */
 /**
  * What to say about a message's delivery. A bubble you just sent takes the network's answer as soon
  * as it comes. A stored message still marked as sending long after the fact is shown with its time:
@@ -230,8 +194,18 @@ fun withPending(messages: List<Message>, pending: List<Message>): List<Message> 
     // In time order, so a reply that arrives after your text sits below it, not above.
     (messages + pending.filter { p -> messages.none { it.fromMe && it.body == p.body && it.date >= p.date - 10_000 } }).sortedBy { it.date }
 
+/** Whether a time belongs above this message: the first one, and after any quiet quarter of an hour. */
+fun startsNewStretch(previous: Message?, m: Message): Boolean = previous == null || m.date - previous.date > 15 * 60_000
+
+/**
+ * A conversation. Theirs are outlined on the left, yours filled on the right; the time is said once
+ * per stretch rather than on every bubble. The reply field sits at the bottom, by the keyboard.
+ */
 @Composable
-fun Thread(messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit, onSendTracked: ((String, Long) -> Unit)? = null, startDraft: String = "") {
+fun Thread(
+    messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit, onSendTracked: ((String, Long) -> Unit)? = null,
+    startDraft: String = "", name: String = "", onBack: () -> Unit = {},
+) {
     var draft by remember(startDraft) { mutableStateOf(startDraft) }
     val list = rememberLazyListState()
     // What you've just sent shows at once, before the phone has stored it, and rises into place.
@@ -246,62 +220,69 @@ fun Thread(messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit
         onSendTracked?.invoke(text, token) ?: onSend(text)
     }
 
-    Column(Modifier.fillMaxSize().imePadding()) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            item { Spacer(Modifier.height(8.dp)) }
-            items(shown, key = { it.id }) { m ->
-                // A message you just sent starts down by the writing field and settles up into the thread.
-                val rise = remember(m.id) { androidx.compose.animation.core.Animatable(if (m.id < 0) 0f else 1f) }
-                LaunchedEffect(m.id) { rise.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = .82f, stiffness = 260f)) }
-                Column(
-                    Modifier.fillMaxWidth().animateItem().graphicsLayer {
-                        alpha = rise.value.coerceIn(0f, 1f)
-                        translationY = (1f - rise.value) * 64.dp.toPx()
-                        val sc = .94f + .06f * rise.value
-                        scaleX = sc; scaleY = sc
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 1f)
-                    },
-                    horizontalAlignment = if (m.fromMe) Alignment.End else Alignment.Start,
-                ) {
-                    val delivery = deliveryShown(m, Outgoing.status[-m.id])
-                    Text(
-                        when (delivery) {
-                            Delivery.Sending -> "SENDING…"
-                            Delivery.Failed -> "NOT SENT · TAP TO RETRY"
-                            else -> stamp.format(Date(m.date)).uppercase()
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            WordAction("‹ MESSAGES", onClick = onBack)
+            Spacer(Modifier.weight(1f))
+            WordAction("CALL", color = Look.Muted, onClick = onCall)
+        }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val widest = maxWidth * .8f
+            LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom)) {
+                items(shown.size, key = { shown[it].id }) { i ->
+                    val m = shown[i]
+                    // A message you just sent starts down by the writing field and settles up into the thread.
+                    val rise = remember(m.id) { Animatable(if (m.id < 0) 0f else 1f) }
+                    LaunchedEffect(m.id) { rise.animateTo(1f, spring(dampingRatio = .82f, stiffness = 260f)) }
+                    Column(
+                        Modifier.fillMaxWidth().animateItem().graphicsLayer {
+                            alpha = rise.value.coerceIn(0f, 1f)
+                            translationY = (1f - rise.value) * 64.dp.toPx()
+                            val sc = .94f + .06f * rise.value
+                            scaleX = sc; scaleY = sc
+                            transformOrigin = TransformOrigin(1f, 1f)
                         },
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, color = if (delivery == Delivery.Failed) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant),
-                        modifier = if (delivery == Delivery.Failed) Modifier.clickable { send(m.body) } else Modifier,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        m.body,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp, lineHeight = 22.sp, color = if (m.fromMe) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.secondary),
-                        textAlign = if (m.fromMe) TextAlign.End else TextAlign.Start,
-                        modifier = Modifier.fillMaxWidth(0.85f),
-                    )
+                        horizontalAlignment = if (m.fromMe) Alignment.End else Alignment.Start,
+                    ) {
+                        if (startsNewStretch(shown.getOrNull(i - 1), m)) Text(
+                            stamp.format(Date(m.date)).uppercase(), style = Look.Meta.copy(fontSize = 10.sp, color = Look.Ghost),
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp).align(Alignment.CenterHorizontally),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                        val shape = RoundedCornerShape(18.dp)
+                        Box(
+                            Modifier.widthIn(max = widest).clip(shape)
+                                .then(if (m.fromMe) Modifier.background(Look.Ink) else Modifier.border(1.dp, Look.Faint, shape))
+                                .padding(horizontal = 13.dp, vertical = 9.dp),
+                        ) { Text(m.body, style = TextStyle(fontFamily = Outfit, fontSize = 17.sp, lineHeight = 23.sp, color = if (m.fromMe) Color.Black else Look.Ink)) }
+                        when (deliveryShown(m, Outgoing.status[-m.id])) {
+                            Delivery.Sending -> Text("SENDING…", style = Look.Meta.copy(fontSize = 10.sp), modifier = Modifier.padding(top = 4.dp))
+                            Delivery.Failed -> Text("NOT SENT · TAP TO RETRY", style = Look.Meta.copy(fontSize = 10.sp, color = Look.Alert),
+                                modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { send(m.body) }.padding(top = 4.dp, bottom = 4.dp))
+                            else -> Unit
+                        }
+                    }
                 }
+                item { Spacer(Modifier.height(4.dp)) }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Call, "Call", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.clickable(onClick = onCall).padding(10.dp).size(22.dp))
-            Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(Color(0xFF111111)).padding(horizontal = 16.dp, vertical = 11.dp)) {
-                if (draft.isEmpty()) Text("Message", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, color = MaterialTheme.colorScheme.outlineVariant))
+        Row(
+            Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp).clip(RoundedCornerShape(22.dp)).background(Look.Field).padding(start = 16.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f).padding(vertical = 11.dp)) {
+                if (draft.isEmpty()) Text(if (name.isBlank()) "Reply" else "Reply to ${name.substringBefore(' ')}", style = Look.Field20.copy(fontSize = 18.sp, color = Look.Ghost), maxLines = 1)
                 BasicTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-                    maxLines = 5,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxWidth(),
+                    value = draft, onValueChange = { draft = it },
+                    textStyle = Look.Field20.copy(fontSize = 18.sp), cursorBrush = SolidColor(Look.Ink), maxLines = 5,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default),
+                    keyboardActions = KeyboardActions.Default,
+                    modifier = Modifier.fillMaxWidth().testTag("reply"),
                 )
             }
-            Icon(
-                Icons.AutoMirrored.Filled.Send, "Send",
-                tint = if (draft.isBlank()) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.clickable(enabled = draft.isNotBlank()) { send(draft.trim()); draft = "" }.padding(10.dp).size(22.dp),
-            )
+            WordAction("SEND →", color = if (draft.isBlank()) Look.Ghost else Look.Ink, enabled = draft.isNotBlank(), modifier = Modifier.padding(start = 12.dp).testTag("send")) {
+                send(draft.trim()); draft = ""
+            }
         }
     }
 }

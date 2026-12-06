@@ -4,30 +4,20 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material.icons.automirrored.filled.CallMade
-import androidx.compose.material.icons.automirrored.filled.CallMissed
-import androidx.compose.material.icons.automirrored.filled.CallReceived
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Dialpad
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.gostupid.launcher.ui.PillButton
@@ -41,156 +31,53 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.Chip
-import com.gostupid.launcher.KeypadKey
-import com.gostupid.launcher.KeypadKeyStyle
-import com.gostupid.launcher.ToolCard
-import com.gostupid.launcher.MobileBlankShell
-import com.gostupid.launcher.contacts.ContactsBrowser
+import com.gostupid.launcher.Mono
+import com.gostupid.launcher.Outfit
+import com.gostupid.launcher.contacts.Contact
+import com.gostupid.launcher.contacts.ContactsRepository
+import com.gostupid.launcher.together.ListRow
+import com.gostupid.launcher.together.Look
+import com.gostupid.launcher.together.TogetherLayout
+import com.gostupid.launcher.together.Word
+import com.gostupid.launcher.together.WordAction
 import com.gostupid.launcher.ui.Route
 import com.gostupid.launcher.ui.Router
-import com.gostupid.launcher.ui.shortTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-enum class PhoneTab(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    Recents("Recents", Icons.Filled.History),
-    Contacts("Contacts", Icons.Filled.Person),
-    Keypad("Keypad", Icons.Filled.Dialpad),
-}
-
+/**
+ * Phone, keypad first. The pad dials and searches at once: digits also spell names, so 6-2-9 finds
+ * Maya. The best matches sit just above the pad; with nothing typed they are your recent calls.
+ */
 @Composable
-fun PhoneScreen(startTab: PhoneTab = PhoneTab.Recents) {
+fun PhoneScreen() {
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableStateOf(startTab) }
     var number by rememberSaveable { mutableStateOf("") }
     var recents by remember { mutableStateOf(emptyList<RecentCall>()) }
-    val call = { n: String -> placeCall(context, n) }
+    var contacts by remember { mutableStateOf(emptyList<Contact>()) }
 
-    LaunchedEffect(Router.pending) {
-        Router.take<Route.Dial>()?.let { number = it.number; tab = PhoneTab.Keypad }
-    }
-    LaunchedEffect(tab) { if (tab == PhoneTab.Recents) recents = withContext(Dispatchers.IO) { recentCalls(context) } }
+    LaunchedEffect(Router.pending) { Router.take<Route.Dial>()?.let { number = it.number } }
+    // Again whenever a call starts or ends, so the one you just made is on top.
+    LaunchedEffect(CallManager.version) { recents = withContext(Dispatchers.IO) { runCatching { recentCalls(context, 60) }.getOrDefault(emptyList()) } }
+    LaunchedEffect(Unit) { contacts = withContext(Dispatchers.IO) { runCatching { ContactsRepository(context).all() }.getOrDefault(emptyList()) } }
 
-    MobileBlankShell(
-        immersive = true,
-        content = {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                if (!remember { isDefaultDialer(context) }) DefaultAppHint("phone", "android.app.role.DIALER")
-
-                // Tab bar using Chip component
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    PhoneTab.entries.forEach { t ->
-                        Chip(
-                            label = t.label,
-                            icon = t.icon,
-                            selected = t == tab,
-                            onClick = { tab = t },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-
-                // Tab content
-                Box(Modifier.weight(1f)) {
-                    when (tab) {
-                        PhoneTab.Recents -> RecentsList(recents, call, onMessage = { Router.go(Route.Conversation(it)) })
-                        PhoneTab.Contacts -> ContactsBrowser(onCall = call, onMessage = { Router.go(Route.Conversation(it)) })
-                        PhoneTab.Keypad -> Keypad(number, { number = it }, { call(number) })
-                    }
-                }
-            }
-        },
+    PhonePad(
+        number = number,
+        onNumber = { number = it },
+        matches = remember(number, recents, contacts) { dialMatches(number, contacts, recents) },
+        onCall = { placeCall(context, it); number = "" },
+        onText = { Router.go(Route.Conversation(it)); TogetherLayout.wanted = Word.Messages },
+        hint = { if (!remember { isDefaultDialer(context) }) DefaultAppHint("phone", "android.app.role.DIALER") },
     )
-}
-
-@Composable
-fun DefaultAppHint(what: String, role: String) {
-    val colors = MaterialTheme.colorScheme
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var held by remember { androidx.compose.runtime.mutableStateOf(com.gostupid.launcher.system.Roles.held(context, role)) }
-    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) {
-        held = com.gostupid.launcher.system.Roles.held(context, role)
-    }
-    if (held) return
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 12.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .background(colors.surfaceContainer)
-            .padding(16.dp)
-    ) {
-        Text(
-            "GoStupid isn't your $what app yet, so calls and texts can't show their screens.",
-            style = MaterialTheme.typography.bodySmall.copy(color = colors.onSurfaceVariant, fontSize = 13.sp),
-        )
-        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
-        PillButton("Make default", null, {
-            runCatching {
-                val rm = context.getSystemService(android.app.role.RoleManager::class.java)
-                ask.launch(rm.createRequestRoleIntent(role))
-            }
-        }, filled = true, modifier = Modifier.fillMaxWidth())
-    }
-}
-
-@Composable
-fun RecentsList(recents: List<RecentCall>, onCall: (String) -> Unit, onMessage: (String) -> Unit = {}) {
-    val colors = MaterialTheme.colorScheme
-    var asking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<RecentCall?>(null) }
-
-    if (recents.isEmpty()) {
-        Text("No recent calls", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 16.dp))
-        return
-    }
-
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(recents) { r ->
-            ToolCard(
-                label = r.name ?: r.number.ifBlank { "Unknown" },
-                trailing = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            when (r.kind) {
-                                CallKind.Incoming -> Icons.AutoMirrored.Filled.CallReceived
-                                CallKind.Outgoing -> Icons.AutoMirrored.Filled.CallMade
-                                CallKind.Missed -> Icons.AutoMirrored.Filled.CallMissed
-                            },
-                            r.kind.name,
-                            tint = if (r.kind == CallKind.Missed) colors.onSurface else colors.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-                        Text(shortTime(r.date), style = MaterialTheme.typography.bodySmall)
-                    }
-                },
-                onClick = { if (r.number.isNotBlank()) asking = r },
-            )
-        }
-    }
-    asking?.let { r ->
-        com.gostupid.launcher.ui.ContactActionSheet(
-            name = r.name ?: r.number, number = r.number,
-            onCall = { onCall(r.number) }, onMessage = { onMessage(r.number) },
-            onDismiss = { asking = null },
-        )
-    }
 }
 
 private val keys = listOf(
@@ -200,77 +87,88 @@ private val keys = listOf(
     listOf('*' to "", '0' to "+", '#' to ""),
 )
 
-@OptIn(ExperimentalFoundationApi::class)
+/** The keypad and what it has found, without the phone behind it, so tests can show it. */
 @Composable
-fun Keypad(number: String, onNumber: (String) -> Unit, onCall: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-
-        // Number display
+fun PhonePad(
+    number: String, onNumber: (String) -> Unit, matches: List<DialMatch>,
+    onCall: (String) -> Unit, onText: (String) -> Unit = {}, hint: @Composable () -> Unit = {},
+) {
+    val haptic = LocalHapticFeedback.current
+    val target = callTarget(number, matches)
+    Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = 6.dp)) {
+        hint()
+        // Nearest the pad is the best match, so it's the shortest reach.
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true) {
+            items(matches, key = { it.number + it.name }) { m ->
+                ListRow(m.name, m.meta, dot = m.missed, onHold = { onText(m.number) }, modifier = Modifier.testTag("match-${m.name}")) { onCall(m.number) }
+            }
+            if (matches.isEmpty() && number.isEmpty()) item { Text("No calls yet", style = Look.Meta, modifier = Modifier.padding(vertical = 12.dp)) }
+        }
         Text(
-            text = number.ifEmpty { " " },
-            style = MaterialTheme.typography.displayLarge.copy(
-                fontSize = if (number.length > 11) 36.sp else 48.sp,
-            ),
-            maxLines = 1,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            number.ifEmpty { " " }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Light, fontSize = if (number.length > 14) 26.sp else 34.sp, letterSpacing = .6.sp, color = Look.Ink),
+            modifier = Modifier.fillMaxWidth().height(52.dp).padding(top = 6.dp).testTag("dialled"),
         )
-
-        // Keypad grid
         keys.forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
+            Row(Modifier.fillMaxWidth()) {
                 row.forEach { (digit, letters) ->
-                    KeypadKey(
-                        digit = digit,
-                        letters = letters,
-                        onClick = { onNumber(number + digit) },
-                        onLongClick = { onNumber(number + if (digit == '0') '+' else digit) },
-                        style = KeypadKeyStyle.Default,
-                        size = 72.dp,
-                    )
+                    PadKey(digit, letters, Modifier.weight(1f),
+                        onHold = { if (digit == '0') { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onNumber("$number+") } },
+                    ) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onNumber(number + digit) }
                 }
             }
         }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            DeleteWord(enabled = number.isNotEmpty(), onDelete = { onNumber(number.dropLast(1)) }, onClear = { onNumber("") })
+            Spacer(Modifier.weight(1f))
+            val label = when {
+                target != null && target.byName -> "CALL ${target.name.substringBefore(' ').uppercase()} →"
+                else -> "CALL →"
+            }
+            WordAction(label, color = if (target == null) Look.Ghost else Look.Ink, underlined = target != null, enabled = target != null, modifier = Modifier.testTag("call")) {
+                target?.let { onCall(it.number) }
+            }
+        }
+    }
+}
 
-        // Call / Delete row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 24.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Empty spacer
-            Box(Modifier.size(72.dp))
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PadKey(digit: Char, letters: String, modifier: Modifier, onHold: () -> Unit, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    Column(
+        modifier.height(60.dp).combinedClickable(interactionSource = source, indication = null, onLongClick = onHold, onClick = onClick).testTag("key-$digit"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("$digit", style = TextStyle(fontFamily = Outfit, fontSize = 28.sp, color = if (pressed) Look.Muted else Look.Ink), modifier = Modifier.padding(top = 5.dp))
+        Text(letters, style = TextStyle(fontFamily = Mono, fontSize = 9.sp, letterSpacing = 1.8.sp, color = Look.Muted))
+    }
+}
 
-            // Call button
-            KeypadKey(
-                digit = '☎',
-                onClick = onCall,
-                style = KeypadKeyStyle.Accent,
-                size = 72.dp,
-            )
+/** DELETE takes one digit; held, it clears the lot. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DeleteWord(enabled: Boolean, onDelete: () -> Unit, onClear: () -> Unit) {
+    Box(
+        Modifier.combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, onLongClick = onClear, onClick = onDelete)
+            .padding(vertical = 10.dp).testTag("delete"),
+    ) { Text("DELETE", style = Look.Action.copy(color = if (enabled) Look.Muted else Look.Ghost)) }
+}
 
-            // Delete button
-            KeypadKey(
-                digit = '⌫',
-                onClick = { onNumber(number.dropLast(1)) },
-                onLongClick = { onNumber("") },
-                style = KeypadKeyStyle.Delete,
-                size = 60.dp,
-            )
+/** One quiet line, shown only until GoStupid is the phone's phone (or messaging) app. */
+@Composable
+fun DefaultAppHint(what: String, role: String) {
+    val context = LocalContext.current
+    var held by remember { mutableStateOf(com.gostupid.launcher.system.Roles.held(context, role)) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) {
+        held = com.gostupid.launcher.system.Roles.held(context, role)
+    }
+    if (held) return
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        Text("GoStupid isn't your $what app yet, so it can't show everything here.", style = Look.Meta.copy(fontSize = 12.sp, lineHeight = 17.sp))
+        WordAction("MAKE IT THE $what APP →".uppercase(), underlined = true) {
+            runCatching { ask.launch(context.getSystemService(android.app.role.RoleManager::class.java).createRequestRoleIntent(role)) }
         }
     }
 }

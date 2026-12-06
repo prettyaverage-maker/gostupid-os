@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.gostupid.launcher.camera.CameraCard
 import com.gostupid.launcher.camera.CameraChrome
 import com.gostupid.launcher.camera.CameraUi
 import com.gostupid.launcher.camera.FlashMode
@@ -33,9 +34,9 @@ import com.gostupid.launcher.messages.Message
 import com.gostupid.launcher.messages.Thread
 import com.gostupid.launcher.phone.CallKind
 import com.gostupid.launcher.phone.CallScreen
-import com.gostupid.launcher.phone.Keypad
+import com.gostupid.launcher.phone.PhonePad
+import com.gostupid.launcher.phone.dialMatches
 import com.gostupid.launcher.phone.RecentCall
-import com.gostupid.launcher.phone.RecentsList
 import com.gostupid.launcher.GoTheme
 import org.junit.Rule
 import org.junit.Test
@@ -65,19 +66,27 @@ class AppsScreenshotTest {
         compose.onRoot().captureRoboImage("screenshots/$name.png")
     }
 
-    @Test
-    fun keypad() = render("30-phone-keypad") { Keypad("0412 555 019", {}, {}) }
+    private val people = listOf(
+        Contact(1, "Maya Chen", listOf(PhoneNumber("+61 412 555 019", "Mobile"))),
+        Contact(2, "Mum", listOf(PhoneNumber("+61 412 000 111", "Mobile"))),
+        Contact(3, "Dad", listOf(PhoneNumber("+61 400 000 002", "Mobile"))),
+    )
+    private val calls get() = listOf(
+        RecentCall("+61412555019", "Maya Chen", CallKind.Missed, now - hour, 0),
+        RecentCall("+61400000002", "Dad", CallKind.Outgoing, now - 30 * hour, 610),
+        RecentCall("+61298765432", null, CallKind.Incoming, now - 50 * hour, 252),
+    )
 
+    /** Phone C, nothing typed: recent calls sit above the pad, the missed one marked. */
     @Test
-    fun recents() = render("31-phone-recents") {
-        RecentsList(
-            listOf(
-                RecentCall("+61412555019", "Toni McNally", CallKind.Incoming, now - hour, 252),
-                RecentCall("+61298765432", null, CallKind.Missed, now - 3 * hour, 0),
-                RecentCall("+61412000111", "Mum", CallKind.Outgoing, now - 30 * hour, 610),
-            ),
-            onCall = {},
-        )
+    fun keypad() = render("30-phone-keypad", padded = false) {
+        PhonePad("", {}, dialMatches("", people, calls, now), onCall = {})
+    }
+
+    /** Phone C, 6-2 typed: the digits spell Maya, and CALL names who it will ring. */
+    @Test
+    fun recents() = render("31-phone-recents", padded = false) {
+        PhonePad("62", {}, dialMatches("62", people, calls, now), onCall = {})
     }
 
     @Test
@@ -124,7 +133,7 @@ class AppsScreenshotTest {
                 Message(2, "I'd love that! Last night was soooo fun! I'm free Tuesday. Let me know where and when you have in mind", now - hour, false, Delivery.Received),
                 Message(3, "The Loft at 7?", now - 10 * 60_000, true, Delivery.Failed),
             ),
-            {}, {},
+            {}, {}, name = "Toni McNally",
         )
     }
 
@@ -150,6 +159,23 @@ class AppsScreenshotTest {
             },
             onFocus = { _, _ -> }, onFlash = {}, onMono = {},
             onShutter = {}, onRoll = {}, onExit = {}, onFlip = {},
+        )
+    }
+
+    /** Camera A: the viewfinder in the card, FLASH · zoom stops · MONO, last photo · shutter · FLIP. */
+    @Test
+    fun cameraCard() = render("39-camera-card", padded = false) {
+        CameraCard(
+            ui = CameraUi(Lens.Normal, FlashMode.Off, ShotMode.Still, mono = true, exposure = 0, exposureRange = -4..4,
+                rollCount = 12, rollThumb = null, busy = false, countdown = null, secure = false, battery = "84%",
+                zoom = 1f, zoomStops = listOf(0.6f, 1f, 2f, 5f)),
+            shutterFlash = 0f,
+            viewfinder = {
+                val bitmap = javaClass.classLoader!!.getResourceAsStream("maps/bg-explore.png").use(BitmapFactory::decodeStream)
+                Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                    colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }))
+            },
+            onFocus = { _, _ -> }, onFlash = {}, onMono = {}, onShutter = {}, onRoll = {},
         )
     }
 }

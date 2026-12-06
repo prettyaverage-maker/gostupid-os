@@ -46,7 +46,7 @@ class MapsScreenshotTest {
 
     @Test
     fun explore() = render("10-maps-explore", "explore") {
-        ExploreOverlay(status, exploreChips, bearing = 0f, following = true, {}, {}, {}, {}, {})
+        ExploreOverlay(listOf(PlaceChip("Home", "12 min"), PlaceChip("Work", "31 min")), bearing = 0f, following = true, {}, {}, {}, {})
     }
 
     @Test

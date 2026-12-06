@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -387,22 +389,24 @@ private fun ToolSection(
 }
 
 /**
- * The tool itself: the whole thing, in place. Nothing here opens a second screen. Camera and maps
- * run nearly edge to edge with rounded corners; the rest keep the page margin.
+ * The tool itself: the whole thing, in place. Nothing here opens a second screen. The map runs nearly
+ * edge to edge with rounded corners; the rest keep the page margin. The top line has already cleared
+ * the status bar and the camera hole, so nothing inside needs to again.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun ToolContent(word: Word, notesStart: NotesStart, onClose: () -> Unit, onChanged: () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(com.gostupid.launcher.LocalAppBar provides true) {
-        when (word) {
-            Word.Phone -> com.gostupid.launcher.phone.PhoneScreen()
-            Word.Messages -> com.gostupid.launcher.messages.MessagesScreen()
-            Word.Music -> com.gostupid.launcher.music.MusicScreen()
-            Word.Notes -> Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) { NotesStage(notesStart, onChanged) }
-            Word.Camera -> Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, bottom = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp))) {
-                com.gostupid.launcher.camera.CameraScreen(secure = false, onExit = onClose)
-            }
-            Word.Maps -> Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, bottom = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp))) {
-                com.gostupid.launcher.maps.MapsScreen(onExit = onClose)
+        Box(Modifier.fillMaxSize().consumeWindowInsets(androidx.compose.foundation.layout.WindowInsets.safeDrawing)) {
+            when (word) {
+                Word.Phone -> com.gostupid.launcher.phone.PhoneScreen()
+                Word.Messages -> com.gostupid.launcher.messages.MessagesScreen()
+                Word.Music -> com.gostupid.launcher.music.MusicScreen()
+                Word.Notes -> Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) { NotesStage(notesStart, onChanged) }
+                Word.Camera -> com.gostupid.launcher.camera.CameraScreen(secure = false, onExit = onClose, card = true)
+                Word.Maps -> Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, bottom = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp))) {
+                    com.gostupid.launcher.maps.MapsScreen(onExit = onClose)
+                }
             }
         }
     }
