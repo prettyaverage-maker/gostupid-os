@@ -81,13 +81,11 @@ fun matches(text: String, people: List<Person>): List<Match> {
     return out.distinctBy { it.label }.take(5)
 }
 
-/** The short live hint beside each word. */
-fun clue(word: Word, data: HomeData): String = when (word) {
-    Word.Phone -> data.recents.firstOrNull()?.let { (it.name ?: it.number).trim().substringBefore(' ').lowercase() }?.ifBlank { null } ?: "call"
-    Word.Messages -> data.threads.count { it.unread }.let { if (it > 0) "$it new" else "inbox" }
-    Word.Camera -> "1x"
-    Word.Notes -> data.note.lines().count { it.isNotBlank() }.let { if (it == 1) "1 line" else "$it lines" }
-    Word.Maps -> if (data.homeAddress != null) "home" else data.places.size.let { if (it > 0) "$it saved" else "go" }
+/** Whether something is waiting in a tool: shown as a dot beside its name. The card above says what. */
+fun waiting(word: Word, data: HomeData, now: Long = System.currentTimeMillis()): Boolean = when (word) {
+    Word.Phone -> data.recents.firstOrNull()?.let { it.kind == CallKind.Missed && now - it.date < 24 * 3_600_000L } == true
+    Word.Messages -> data.threads.any { it.unread }
+    else -> false
 }
 
 fun noteTitle(note: String) = note.lines().firstOrNull { it.isNotBlank() }?.trim() ?: "Notes"

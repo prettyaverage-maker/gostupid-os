@@ -97,13 +97,12 @@ class TogetherLogicTest {
     }
 
     @Test
-    fun clues() {
+    fun dotsMeanSomethingIsWaiting() {
         val d = sample(NOW)
-        assertEquals("maya", clue(Word.Phone, d))
-        assertEquals("1 new", clue(Word.Messages, d))
-        assertEquals("5 lines", clue(Word.Notes, d))
-        assertEquals("home", clue(Word.Maps, d))
-        assertEquals("inbox", clue(Word.Messages, HomeData()))
+        assertTrue(waiting(Word.Phone, d, NOW))       // a missed call in the last day
+        assertTrue(waiting(Word.Messages, d, NOW))    // an unread text
+        assertTrue(!waiting(Word.Notes, d, NOW) && !waiting(Word.Camera, d, NOW) && !waiting(Word.Maps, d, NOW))
+        assertTrue(Word.entries.none { waiting(it, HomeData(), NOW) })
         assertEquals(listOf("milk", "eggs"), noteLines("\nGroceries\nmilk\n\neggs"))
     }
 }

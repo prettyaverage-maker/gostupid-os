@@ -32,17 +32,17 @@ private fun variable(res: Int, weight: Int) =
     Font(res, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
 
 // FontFamilies
-val Grotesk = FontFamily(
-    variable(R.font.space_grotesk, 400),
-    variable(R.font.space_grotesk, 500),
-    variable(R.font.space_grotesk, 700),
+/** The one typeface: Outfit (SIL Open Font License). Small labels stay in the typewriter face. */
+val Outfit = FontFamily(
+    Font(R.font.outfit_300, FontWeight.Light),
+    Font(R.font.outfit_400, FontWeight.Normal),
+    Font(R.font.outfit_500, FontWeight.Medium),
+    Font(R.font.outfit_600, FontWeight.SemiBold),
+    Font(R.font.outfit_700, FontWeight.Bold),
 )
-
-val Geist = FontFamily(
-    variable(R.font.geist, 400),
-    variable(R.font.geist, 500),
-    variable(R.font.geist, 600),
-)
+// Older screens name their headline and body faces separately; both are Outfit now.
+val Grotesk = Outfit
+val Geist = Outfit
 
 val Mono = FontFamily(
     variable(R.font.jetbrains_mono, 400),

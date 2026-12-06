@@ -85,6 +85,7 @@ private val Ink = Color(0xFFF4F4F4)
 private val Muted = Color(0xFF8C8C8C)
 private val Faint = Color(0xFF2B2B2B)
 private val Line = Color(0xFF1C1C1C)
+private val Alert = Color(0xFFFF453A)
 private val Snappy = CubicBezierEasing(.2f, .8f, .2f, 1f)
 
 private val Kicker = TextStyle(fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.5.sp, color = Muted)
@@ -220,16 +221,21 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val total = maxHeight
                 val small = 46.dp
+                val count = Word.entries.size
+                // At rest the names sit packed at the bottom, in easy reach; an open tool takes the room above.
+                val row = minOf(66.dp, total / count)
+                val gap by animateDpAsState(if (word == null) total - row * count else 0.dp, tween(420, easing = Snappy), label = "gap")
                 Column(Modifier.fillMaxSize()) {
+                    Spacer(Modifier.height(gap))
                     Word.entries.forEach { w ->
                         val h by animateDpAsState(
-                            when { word == null -> total / Word.entries.size; w == word -> total - small * (Word.entries.size - 1); else -> small },
+                            when { word == null -> row; w == word -> total - small * (count - 1); else -> small },
                             tween(420, easing = Snappy), label = "word-height",
                         )
                         val dim by animateFloatAsState(if (word == null && text.isNotBlank() && w !in lit) .18f else 1f, tween(200), label = "dim")
                         WordSection(
                             word = w, state = when { word == null -> 0; w == word -> 1; else -> -1 },
-                            clue = clue(w, data), first = w == Word.entries.first(),
+                            waiting = waiting(w, data), first = w == Word.entries.first(),
                             modifier = Modifier.height(h).alpha(dim).arrive(3 + w.ordinal),
                             onToggle = { if (word == w) close() else { target = null; noteEditing = false; openWord(w) } },
                         ) {
@@ -271,14 +277,14 @@ private fun NowPager(
             Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp)) {
                 if (item == null) {
                     Text("ALL CLEAR", style = Kicker)
-                    Text("Nothing new", style = TextStyle(fontFamily = Grotesk, fontSize = 42.sp, letterSpacing = (-1.4).sp, color = Ink), modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
+                    Text("Nothing new", style = TextStyle(fontFamily = Grotesk, fontSize = 38.sp, letterSpacing = (-.6).sp, color = Ink), modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
                     Text(status.date, style = Meta)
                     return@Column
                 }
                 Text(item.kicker.uppercase(), style = Kicker)
                 Text(
                     item.headline, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily = Grotesk, fontSize = 42.sp, letterSpacing = (-1.4).sp, color = Ink),
+                    style = TextStyle(fontFamily = Grotesk, fontSize = 38.sp, letterSpacing = (-.6).sp, color = Ink),
                     modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
@@ -323,10 +329,10 @@ private fun Suggestions(found: List<Match>, run: (Match) -> Unit) {
 /** One word: big while idle, the whole stage when open (state 1), a small label when another is open (state -1). */
 @Composable
 private fun WordSection(
-    word: Word, state: Int, clue: String, first: Boolean, modifier: Modifier,
+    word: Word, state: Int, waiting: Boolean, first: Boolean, modifier: Modifier,
     onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit,
 ) {
-    val size by animateFloatAsState(when (state) { 1 -> 40f; -1 -> 20f; else -> 54f }, tween(420, easing = Snappy), label = "word-size")
+    val size by animateFloatAsState(when (state) { 1 -> 30f; -1 -> 19f; else -> 34f }, tween(420, easing = Snappy), label = "word-size")
     Column(modifier.fillMaxWidth()) {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
         Row(
@@ -337,11 +343,15 @@ private fun WordSection(
         ) {
             Text(
                 word.label,
-                style = TextStyle(fontFamily = Grotesk, fontSize = size.sp, letterSpacing = (-size * .035f).sp, color = if (state == -1) Muted else Ink),
+                style = TextStyle(fontFamily = Grotesk, fontSize = size.sp, letterSpacing = (-size * .015f).sp, color = if (state == -1) Muted else Ink),
                 maxLines = 1,
             )
             Spacer(Modifier.weight(1f))
-            if (state != 1) Text(clue, style = Meta)
+            // One red dot: something is waiting in this tool.
+            if (state != 1 && waiting) androidx.compose.foundation.Canvas(Modifier.width(20.dp).height(20.dp).testTag("dot-${word.label}")) {
+                drawCircle(Alert.copy(alpha = .28f), 8.dp.toPx())
+                drawCircle(Alert, 4.dp.toPx())
+            }
         }
         if (state == 1) Column(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp), content = content)
     }
