@@ -28,7 +28,7 @@ current_phase: 0
 |-------|------|--------|---------|-----------|-------|
 | 0 | Onboarding | ✅ Done | 2026-11-30 | 2026-11-30 | Codebase map, planning docs created |
 | 1 | Design System Foundation | ⏳ Pending | — | — | Blocks all subsequent phases |
-| 8 | Edge Scrubber Prototype | 🔨 In progress | 2026-12-06 | — | Branch prototype/edge-scrubber, behind a Settings toggle |
+| 8 | Edge Scrubber Prototype | 🧪 Prototype shipped (0.18.0-edge) | 2026-12-06 | — | Branch prototype/edge-scrubber, behind a Settings toggle |
 | 2 | Widget System Core | ⏳ Pending | — | — | Depends on Phase 1 |
 | 3 | Widget Implementations | ⏳ Pending | — | — | Depends on Phase 2 |
 | 4 | Gesture Navigation | ⏳ Pending | — | — | Depends on Phase 1 |

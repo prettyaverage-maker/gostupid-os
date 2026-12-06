@@ -129,6 +129,8 @@ private fun App(onUnlock: () -> Unit) {
         showApps = false
     }
     val status = rememberStatus()
+    LaunchedEffect(Unit) { com.gostupid.launcher.edge.EdgeLayout.load(context) }
+    val edgeHome = com.gostupid.launcher.edge.EdgeLayout.on
     var immersive by remember { mutableStateOf(false) }
     val chrome = remember { ScreenChrome() }
 
@@ -172,15 +174,15 @@ private fun App(onUnlock: () -> Unit) {
                 )
         ) {
             QuickPanelHost(
-                stripHeight = if (screen == Screen.Home) 200.dp else 56.dp,
+                stripHeight = if (screen == Screen.Home && !edgeHome) 200.dp else if (edgeHome && screen == Screen.Home) 28.dp else 56.dp,
                 stripEnabled = !immersive && screen.isTab && !LockState.locked,
                 status = status,
                 open = open,
-                swipeAnywhere = screen == Screen.Home,
+                swipeAnywhere = screen == Screen.Home && !edgeHome,
                 content = {
                 when (screen) {
                     // Tab screens use MobileTabShell
-                    Screen.Home -> HomeScreen(
+                    Screen.Home -> if (edgeHome) com.gostupid.launcher.edge.EdgeHome(status = status, open = open) else HomeScreen(
                         status = status,
                         currentTab = screen,
                         onTabSelect = open,

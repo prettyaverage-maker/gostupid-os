@@ -88,6 +88,17 @@ fun SettingsScreen(
                         SystemPages.network.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
                     }
 
+                    SettingsSection("Layout") {
+                        com.gostupid.launcher.edge.EdgeLayout.load(context)
+                        SettingRow(
+                            "Home layout",
+                            if (com.gostupid.launcher.edge.EdgeLayout.on) "Edge (prototype)" else "Classic",
+                            detail = "Tap to switch. Edge picks tools from a rail on the side of the screen",
+                        ) {
+                            com.gostupid.launcher.edge.EdgeLayout.setOn(context, !com.gostupid.launcher.edge.EdgeLayout.on)
+                        }
+                    }
+
                     SettingsSection("Display & Sound") {
                         SettingRow("Display & Brightness", if (Brightness.auto(context)) "Auto" else "${Brightness.percent(context)}%") {
                             open(Screen.Display)
