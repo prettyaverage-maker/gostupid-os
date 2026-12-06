@@ -89,13 +89,13 @@ fun SettingsScreen(
                     }
 
                     SettingsSection("Layout") {
-                        com.gostupid.launcher.edge.EdgeLayout.load(context)
+                        com.gostupid.launcher.together.TogetherLayout.load(context)
                         SettingRow(
                             "Home layout",
-                            if (com.gostupid.launcher.edge.EdgeLayout.on) "Edge (prototype)" else "Classic",
-                            detail = "Tap to switch. Edge picks tools from a rail on the side of the screen",
+                            if (com.gostupid.launcher.together.TogetherLayout.on) "Together (prototype)" else "Classic",
+                            detail = "Tap to switch. Together: say it, what needs you, and five words",
                         ) {
-                            com.gostupid.launcher.edge.EdgeLayout.setOn(context, !com.gostupid.launcher.edge.EdgeLayout.on)
+                            com.gostupid.launcher.together.TogetherLayout.setOn(context, !com.gostupid.launcher.together.TogetherLayout.on)
                         }
                     }
 

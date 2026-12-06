@@ -125,6 +125,7 @@ class SmsRepository(context: Context) {
             val parts = sms.divideMessage(body)
             sms.sendMultipartTextMessage(address, null, parts, ArrayList(parts.mapIndexed { i, _ -> if (i == parts.lastIndex) sent else null }), null)
             SmsEvents.version++
+            com.gostupid.launcher.together.Halo.emit(com.gostupid.launcher.together.HaloEvent.Sent)
             true
         }.getOrElse {
             uri?.let { u -> setType(u, Sms.MESSAGE_TYPE_FAILED) }
@@ -153,6 +154,7 @@ class SmsDeliverReceiver : BroadcastReceiver() {
             notifyMessage(context, address, body)
         }
         SmsEvents.version++
+        com.gostupid.launcher.together.Halo.emit(com.gostupid.launcher.together.HaloEvent.Incoming)
     }
 }
 

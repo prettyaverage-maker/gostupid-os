@@ -1,0 +1,392 @@
+<title>Together Variations</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+:root {
+  --page: #0d0d0d;
+  --bg: #000;
+  --fg: #f4f4f4;
+  --mut: #8c8c8c;
+  --faint: #2b2b2b;
+  --line: #1c1c1c;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: auto; }
+body {
+  margin: 0; background: var(--page); color: var(--fg); font-family: var(--display);
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; align-items: center; }
+h1 { font-weight: 400; font-size: 15px; letter-spacing: .02em; margin: 0; color: var(--mut); align-self: flex-start; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; align-self: flex-start; }
+.tabs button {
+  font: 400 12px var(--mono); letter-spacing: .06em; text-transform: lowercase; color: var(--mut);
+  background: none; border: 1px solid var(--faint); border-radius: 999px; padding: 9px 14px; cursor: pointer;
+}
+.tabs button[aria-pressed="true"] { color: #000; background: var(--fg); border-color: var(--fg); }
+.tabs button:focus-visible, button:focus-visible, input:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
+.phone {
+  position: relative; width: min(100%, 390px); height: 780px; background: var(--bg); border: 1px solid #262626;
+  border-radius: 44px; overflow: hidden; user-select: none; -webkit-user-select: none;
+}
+.blurb { width: min(100%, 390px); font-size: 14px; line-height: 1.55; color: var(--mut); margin: 0; }
+.blurb b { color: var(--fg); font-weight: 500; }
+.screen { position: absolute; inset: 0; padding: 26px 24px 26px; display: flex; flex-direction: column; touch-action: none; }
+button { font-family: inherit; color: inherit; }
+.bare { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.mono { font-family: var(--mono); }
+.meta { font: 400 11px var(--mono); color: var(--mut); letter-spacing: .02em; }
+.act { font: 400 13px var(--mono); letter-spacing: .1em; padding: 12px 0; }
+.big-time { font-weight: 300; font-size: 72px; letter-spacing: -.03em; line-height: 1; }
+
+/* shared tool views */
+.tv { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 1; }
+.tv h2 { font-weight: 400; font-size: 40px; letter-spacing: -.02em; margin: 0 0 12px; }
+.tv .row { display: flex; flex-direction: column; gap: 2px; padding: 11px 0; cursor: pointer; }
+.tv .row .n { font-size: 20px; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 6px; }
+.keys button { font: 400 28px var(--display); padding: 13px 0; background: none; border: 0; cursor: pointer; }
+.num { font: 300 30px var(--mono); min-height: 40px; }
+.split { display: flex; justify-content: space-between; align-items: center; }
+.field { background: none; border: 0; border-bottom: 1px solid var(--faint); color: var(--fg); font: 400 20px var(--display); padding: 10px 0; width: 100%; outline: none; }
+.field:focus { border-color: var(--fg); }
+.vf { flex: 1; min-height: 0; border-radius: 22px; background:
+  radial-gradient(120% 90% at 30% 20%, #2e2e2e 0%, #121212 55%, #050505 100%); position: relative; overflow: hidden; }
+.vf::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 3px); }
+.shutter { width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--fg); background: none; margin: 14px auto 0; position: relative; cursor: pointer; flex: none; }
+.shutter::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--fg); }
+.zoom { display: flex; gap: 18px; justify-content: center; margin-top: 14px; }
+.zoom button { font: 400 13px var(--mono); color: var(--mut); background: none; border: 0; cursor: pointer; padding: 6px; }
+.zoom button[aria-pressed="true"] { color: var(--fg); }
+.grid { position: relative; }
+
+/* concept 1: say it */
+.prompt { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--faint); padding-bottom: 14px; flex: none; }
+.prompt .caret { font: 400 20px var(--mono); color: var(--mut); }
+.prompt input { flex: 1; background: none; border: 0; outline: none; color: var(--fg); font: 400 26px var(--display); letter-spacing: -.01em; min-width: 0; }
+.prompt input::placeholder { color: #3a3a3a; }
+.c1body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 22px; }
+.sug { display: flex; flex-direction: column; margin-top: auto; }
+.sug button { text-align: left; background: none; border: 0; padding: 14px 0; cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 1px solid var(--line); }
+.sug button:first-child { border-top: 0; }
+.sug .l { font-size: 24px; letter-spacing: -.01em; }
+.sug button.top .l::after { content: " ↵"; color: var(--mut); font: 400 13px var(--mono); }
+
+/* concept 3: words */
+.c3 { padding: 18px 24px; gap: 0; }
+.w { display: flex; flex-direction: column; min-height: 0; overflow: hidden; flex: 1 1 0; transition: flex-grow .42s cubic-bezier(.2,.8,.2,1); border-top: 1px solid var(--line); }
+.w:first-child { border-top: 0; }
+.w.open { flex-grow: 9; }
+.w.small { flex-grow: .01; min-height: 46px; }
+.w .hd { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; flex: none; padding: 6px 0; background: none; border: 0; cursor: pointer; text-align: left; }
+.w .word { font-weight: 300; font-size: 66px; letter-spacing: -.04em; line-height: 1.05; transition: font-size .42s cubic-bezier(.2,.8,.2,1), color .3s; }
+.w.small .word { font-size: 22px; color: var(--mut); letter-spacing: -.01em; }
+.w.open .word { font-size: 40px; }
+.w .bd { flex: 1; min-height: 0; opacity: 0; transition: opacity .25s; display: flex; flex-direction: column; pointer-events: none; padding-top: 4px; }
+.w.open .bd { opacity: 1; pointer-events: auto; transition-delay: .18s; }
+.w .bd .tv h2 { display: none; }
+.w .clue { transition: opacity .2s; }
+.w.open .clue { opacity: 0; }
+
+/* concept 4: now */
+.c4 { padding: 0; }
+.pager { display: flex; gap: 6px; padding: 22px 24px 0; flex: none; }
+.pager i { flex: 1; height: 2px; background: var(--faint); border-radius: 2px; transition: background .2s; }
+.pager i.on { background: var(--fg); }
+.snap { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; }
+.snap::-webkit-scrollbar { display: none; }
+.card { flex: 0 0 100%; scroll-snap-align: start; padding: 40px 24px 26px; display: flex; flex-direction: column; min-width: 0; }
+.card .k { font: 400 11px var(--mono); letter-spacing: .14em; color: var(--mut); text-transform: uppercase; }
+.card .h { font-weight: 300; font-size: 58px; letter-spacing: -.04em; line-height: 1.02; margin: 16px 0 14px; text-wrap: balance; }
+.card .s { font-size: 19px; color: var(--mut); line-height: 1.4; }
+.card .acts { margin-top: auto; display: flex; gap: 28px; padding-top: 18px; }
+.card .acts button { font: 400 14px var(--mono); letter-spacing: .1em; background: none; border: 0; border-bottom: 1px solid var(--fg); padding: 6px 0; cursor: pointer; }
+.card .acts button.quiet { border-color: transparent; color: var(--mut); }
+.card .swipe { font: 400 10px var(--mono); color: #444; letter-spacing: .14em; margin-top: 18px; }
+.words { display: flex; flex-direction: column; gap: 4px; margin-top: 18px; }
+.words button { font: 300 44px var(--display); letter-spacing: -.03em; text-align: left; background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.cover { position: absolute; inset: 0; background: var(--bg); z-index: 4; padding: 26px 24px; display: flex; flex-direction: column; }
+.cover .done { margin-top: auto; align-self: flex-start; font: 400 13px var(--mono); letter-spacing: .1em; background: none; border: 0; border-bottom: 1px solid var(--fg); padding: 6px 0; cursor: pointer; flex: none; }
+.cover .tv { margin-bottom: 14px; }
+/* concept 5 */
+.c5 { gap: 0; }
+.c5 .prompt { padding-bottom: 12px; margin-bottom: 4px; }
+.c5 .prompt input { font-size: 22px; }
+.nowbox { flex: none; display: grid; grid-template-rows: 1fr; transition: grid-template-rows .4s cubic-bezier(.2,.8,.2,1), opacity .25s; }
+.nowin { min-height: 0; overflow: hidden; }
+.c5.focus .nowbox { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
+.c5 .pager { padding: 14px 0 0; }
+.c5 .snap { flex: none; }
+.ncard { flex: 0 0 100%; scroll-snap-align: start; padding: 16px 0 14px; min-width: 0; }
+.ncard .k { font: 400 11px var(--mono); letter-spacing: .14em; color: var(--mut); text-transform: uppercase; }
+.ncard .nh { font-weight: 300; font-size: 42px; letter-spacing: -.035em; line-height: 1.05; margin: 8px 0 12px; }
+.ncard .acts { display: flex; gap: 26px; }
+.ncard .acts button { font: 400 13px var(--mono); letter-spacing: .1em; background: none; border: 0; border-bottom: 1px solid var(--fg); padding: 5px 0; cursor: pointer; }
+.ws { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.c5 .w .word { font-size: 54px; }
+.c5 .w.open .word { font-size: 38px; }
+.c5 .w.small .word { font-size: 20px; }
+.c5 .w { transition: flex-grow .42s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+
+/* ---------- the hardware: Nothing Phone (1) punch-hole, top left ---------- */
+.punch { position: absolute; left: 22px; top: 19px; width: 17px; height: 17px; border-radius: 50%; background: #000; box-shadow: 0 0 0 1px #202020, inset 0 0 0 4px #050505; z-index: 9; pointer-events: none; }
+.punch::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #1b1b2a, #000 70%); }
+.c5 { padding-top: 16px; }
+.c5 .prompt { padding-left: 30px; min-height: 30px; }
+.w .word, .w { color: var(--fg); }
+
+/* ---------- Lit: the baseline, pure black with white type ---------- */
+
+/* ---------- Low ink: as few lit pixels as possible ---------- */
+.v-low { --mut: #4f4f4f; --faint: #141414; --line: #0d0d0d; }
+.v-low .w .word { color: transparent; -webkit-text-stroke: 1px #6b6b6b; }
+.v-low .w.open .word { color: var(--fg); -webkit-text-stroke: 0; }
+.v-low .w.small .word { color: #4f4f4f; -webkit-text-stroke: 0; }
+.v-low .clue { color: #3c3c3c; }
+.v-low .prompt input::placeholder { color: #262626; }
+.v-low .ncard .nh { color: #fff; }
+.v-low .ncard .acts button { color: #bbb; border-color: #3a3a3a; }
+.v-low .pager i { background: #141414; } .v-low .pager i.on { background: #6b6b6b; }
+.v-low .c5 .ws, .v-low .c5 .prompt, .v-low .c5 .pager { transition: opacity 1.4s ease; }
+.v-low .c5.idle:not(.focus) .ws, .v-low .c5.idle:not(.focus) .prompt, .v-low .c5.idle .pager { opacity: .28; }
+.v-low .punch { box-shadow: none; }
+
+/* ---------- Inverted: the one thing that needs you is the only lit plate ---------- */
+.v-inv .c5 .snap { gap: 12px; }
+.v-inv .ncard { background: #fff; color: #000; border-radius: 26px; padding: 18px 20px 18px; }
+.v-inv .ncard .k { color: #6a6a6a; }
+.v-inv .ncard .acts button { color: #000; border-color: #000; }
+.v-inv .c5 .nowin { padding-top: 4px; }
+.v-inv .c5 .pager { padding: 6px 2px 12px; order: 2; }
+.v-inv .nowin { display: flex; flex-direction: column; }
+.v-inv .w { transition: flex-grow .42s cubic-bezier(.2,.8,.2,1), background .3s, opacity .2s, margin .3s, padding .3s, border-radius .3s; border-radius: 0; }
+.v-inv .w.open { background: #fff; --fg: #000; --mut: #6a6a6a; --faint: #d5d5d5; --line: #ececec; color: #000; border-radius: 28px; padding: 0 20px; margin: 8px -10px; border-top-color: transparent; }
+.v-inv .w.open + .w { border-top-color: transparent; }
+.v-inv .w.open .field { color: #000; }
+
+/* ---------- Halo: the camera hole becomes the status light ---------- */
+/* centred on the punch (22 + 8.5, 19 + 8.5); big canvas so ripples can travel */
+.halo { position: absolute; left: -49.5px; top: -52.5px; width: 160px; height: 160px; z-index: 10; pointer-events: none; overflow: visible; }
+.halo circle { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+.halo .base { stroke: #161616; stroke-width: 1.5; }
+.halo .arc { filter: drop-shadow(0 0 3px rgba(255,255,255,.85)); opacity: 0; }
+.halo .fx circle { stroke-width: 1.4; }
+.v-halo .c5 .prompt { padding-left: 42px; }
+.v-halo .c5 .ncard { padding-top: 18px; }
+.demo { width: min(100%, 390px); display: flex; flex-wrap: wrap; gap: 8px; }
+.demo span { font: 400 11px var(--mono); letter-spacing: .1em; color: var(--mut); width: 100%; text-transform: uppercase; }
+.demo button { font: 400 12px var(--mono); color: var(--fg); background: none; border: 1px solid var(--faint); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+.demo button:hover { border-color: #555; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <h1>Together, four ways to light it</h1>
+  <div class="tabs" id="tabs" role="group" aria-label="Variant"></div>
+  <div class="phone" id="phone"></div>
+  <div class="demo" id="demo" hidden><span>Play an action</span>
+    <button data-play="incoming">notification</button><button data-play="type">typing</button><button data-play="open">open</button><button data-play="close">close</button>
+    <button data-play="call">calling</button><button data-play="sent">sent</button><button data-play="shutter">shutter</button><button data-play="swipe">swipe</button>
+  </div>
+  <p class="blurb" id="blurb"></p>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const emit = (a, d) => window.dispatchEvent(new CustomEvent('halo', { detail: { a, d } }));
+const buzz = n => { try { navigator.vibrate && navigator.vibrate(n || 8); } catch (e) {} };
+const TOOLS = ['phone', 'messages', 'camera', 'notes', 'maps'];
+const CLUE = { phone: 'maya', messages: '1 new', camera: '1x', notes: '4 lines', maps: 'home' };
+const PEOPLE = [['Maya Chen', 'missed · 3:45 pm'], ['Dad', 'out · yesterday'], ['Sam', 'in · Thu']];
+
+/* ---------- shared tool views ---------- */
+function view(tool) {
+  const el = document.createElement('div');
+  el.className = 'tv';
+  const rows = (items, fn) => items.map((r, i) => `<div class="row" data-i="${i}"><span class="n">${r[0]}</span><span class="meta">${r[1]}</span></div>`).join('');
+  if (tool === 'phone') {
+    el.innerHTML = `<h2>Phone</h2><button class="bare act" data-new>+ NEW CALL</button><div class="list">${rows(PEOPLE)}</div>`;
+    el.addEventListener('click', e => {
+      const row = e.target.closest('.row');
+      if (row) { const m = $('.meta', row); m.textContent = m.textContent === 'calling…' ? PEOPLE[row.dataset.i][1] : 'calling…'; m.style.color = m.textContent === 'calling…' ? 'var(--fg)' : ''; emit(m.textContent === 'calling…' ? 'call' : 'hangup'); buzz(); return; }
+      if (e.target.closest('[data-new]')) {
+        $('[data-new]', el).hidden = true;
+        $('.list', el).innerHTML = `<div class="num" id="num">—</div><div class="keys">${'123456789*0#'.split('').map(k => `<button data-k="${k}">${k}</button>`).join('')}</div>
+          <div class="split" style="margin-top:8px"><button class="bare act" style="color:var(--mut)" data-back>BACK</button><button class="bare act" data-call>CALL →</button></div>`;
+      }
+      const k = e.target.closest('[data-k]'), n = $('#num', el);
+      if (k) { n.textContent = (n.textContent === '—' || n.textContent === 'calling…' ? '' : n.textContent) + k.dataset.k; emit('tick'); buzz(5); }
+      if (e.target.closest('[data-back]')) n.textContent = n.textContent.length > 1 ? n.textContent.slice(0, -1) : '—';
+      if (e.target.closest('[data-call]') && n.textContent !== '—') { n.textContent = 'calling…'; emit('call'); }
+    });
+  } else if (tool === 'messages') {
+    const T = [['Maya Chen', '21:40 · see you at 7?'], ['Dad', 'Sat · You: on my way'], ['Sam', 'Thu · ha, classic']];
+    el.innerHTML = `<h2>Messages</h2><button class="bare act" data-new>+ NEW MESSAGE</button><div class="list">${rows(T)}</div>`;
+    el.addEventListener('click', e => {
+      const row = e.target.closest('.row'), nw = e.target.closest('[data-new]');
+      if (row || nw) {
+        const who = row ? T[row.dataset.i][0] : 'New message';
+        $('[data-new]', el).hidden = true;
+        $('.list', el).innerHTML = `<div style="font-size:26px;margin-bottom:10px">${who}</div>${nw ? '<input class="field" placeholder="To" id="to">' : `<div class="meta" style="margin-bottom:14px">${T[row.dataset.i][1]}</div>`}<input class="field" id="body" placeholder="Write…" autocomplete="off">
+          <div class="split" style="margin-top:14px"><span class="meta"></span><button class="bare act" data-send>SEND →</button></div>`;
+        setTimeout(() => $('#body', el).focus(), 30);
+      }
+      if (e.target.closest('[data-send]')) { const b = $('#body', el); if (b.value.trim()) { b.value = ''; e.target.closest('[data-send]').textContent = 'SENT'; emit('sent'); buzz(12); } }
+    });
+  } else if (tool === 'camera') {
+    el.innerHTML = `<div class="vf"></div><div class="zoom">${['0.5x', '1x', '2x', '5x'].map((z, i) => `<button aria-pressed="${i === 1}">${z}</button>`).join('')}</div><button class="shutter" aria-label="Shutter"></button>`;
+    el.addEventListener('click', e => { const z = e.target.closest('.zoom button'); if (z) { el.querySelectorAll('.zoom button').forEach(b => b.setAttribute('aria-pressed', b === z)); buzz(6); } if (e.target.closest('.shutter')) { emit('shutter'); const v = $('.vf', el); v.style.filter = 'brightness(3)'; setTimeout(() => v.style.filter = '', 90); buzz(14); } });
+  } else if (tool === 'notes') {
+    const L = ['milk', 'eggs', 'sourdough', 'coffee beans'];
+    el.innerHTML = `<h2>Groceries</h2><div class="list">${L.map(l => `<div class="row"><span class="n">${l}</span></div>`).join('')}</div><button class="bare act" data-add>NEW LINE +</button>`;
+    el.addEventListener('click', e => { if (e.target.closest('[data-add]')) { const i = document.createElement('input'); i.className = 'field'; i.placeholder = 'Write…'; $('.list', el).append(i); i.focus(); i.addEventListener('keydown', k => { if (k.key === 'Enter' && i.value.trim()) { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = `<span class="n"></span>`; r.firstChild.textContent = i.value; i.replaceWith(r); } }); } });
+  } else if (tool === 'maps') {
+    const P = [['Home', 'saved'], ['Work', 'saved'], ['Bondi Beach', 'recent']];
+    el.innerHTML = `<h2>Where to?</h2><div class="list">${rows(P)}</div>`;
+    el.addEventListener('click', e => { const r = e.target.closest('.row'); if (r) { const m = $('.meta', r); m.textContent = ['12 min · 4.1 km', '31 min · 14 km', '22 min · 9.6 km'][r.dataset.i]; m.style.color = 'var(--fg)'; buzz(); } });
+  }
+  return el;
+}
+const cap = s => s[0].toUpperCase() + s.slice(1);
+/* ---------- concept 5: together (say it + words + now) ---------- */
+function c5(root) {
+  const NOW = [
+    { k: 'missed call', h: 'Maya called', a: [['phone', 'CALL', 'call'], ['messages', 'TEXT', 'text']] },
+    { k: '1 new message', h: 'see you at 7?', a: [['messages', 'REPLY', 'reply']] },
+    { k: 'note', h: 'Groceries', a: [['notes', 'OPEN', '']] },
+    { k: 'maps', h: 'Home, 12 min', a: [['maps', 'GO →', '']] },
+  ];
+  const ALIAS = { phone: ['phone', 'call', 'dial'], messages: ['messages', 'text', 'sms', 'message'], camera: ['camera', 'photo', 'shoot'], notes: ['notes', 'note', 'write'], maps: ['maps', 'where', 'go', 'map'] };
+  root.innerHTML = `<div class="screen c3 c5">
+    <div class="prompt"><span class="caret">›</span><input id="q5" placeholder="say it" autocomplete="off" spellcheck="false" aria-label="Say what you want"><span class="meta">22:14</span></div>
+    <div class="nowbox"><div class="nowin"><div class="pager">${NOW.map(() => '<i></i>').join('')}</div>
+      <div class="snap">${NOW.map(c => `<div class="ncard"><div class="k">${c.k}</div><div class="nh">${c.h}</div><div class="acts">${c.a.map(x => `<button data-t="${x[0]}" data-v="${x[2]}">${x[1]}</button>`).join('')}</div></div>`).join('')}</div></div></div>
+    <div class="ws">${TOOLS.map(t => `<section class="w" data-t="${t}"><button class="hd" aria-expanded="false"><span class="word">${t}</span><span class="meta clue">${CLUE[t]}</span></button><div class="bd"></div></section>`).join('')}</div></div>`;
+  const screen = $('.c5', root), q = $('#q5', root), ws = $('.ws', root), snap = $('.snap', root), dots = root.querySelectorAll('.pager i');
+  let open = null, idleT;
+  const wake = () => { screen.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => screen.classList.add('idle'), 5000); };
+  ['pointerdown', 'keydown', 'scroll'].forEach(ev => root.addEventListener(ev, wake, true)); wake();
+  const upd = () => { const i = Math.round(snap.scrollLeft / snap.clientWidth); dots.forEach((d, j) => d.classList.toggle('on', j === i)); };
+  let page = 0;
+  snap.addEventListener('scroll', () => { upd(); const i = Math.round(snap.scrollLeft / snap.clientWidth); if (i !== page) { emit('swipe', i > page ? 1 : -1); page = i; } }); upd();
+  const sync = () => {
+    screen.classList.toggle('focus', open !== null || q.value.trim() !== '');
+    ws.querySelectorAll('.w').forEach(w => {
+      const t = w.dataset.t, on = t === open;
+      w.classList.toggle('open', on); w.classList.toggle('small', open !== null && !on);
+      $('.hd', w).setAttribute('aria-expanded', on);
+      const bd = $('.bd', w);
+      if (on && !bd.firstChild) bd.append(view(t));
+      if (!on && bd.firstChild) setTimeout(() => { if (open !== t) bd.innerHTML = ''; }, 450);
+    });
+  };
+  const match = text => {
+    const [w, ...rest] = text.toLowerCase().trim().split(/\s+/); if (!w) return [];
+    const arg = rest.join(' ');
+    const hit = TOOLS.filter(t => ALIAS[t].some(a => a.startsWith(w)));
+    return hit.map(t => ({ t, arg, verb: w }));
+  };
+  const dim = () => {
+    const m = match(q.value).map(x => x.t), typing = q.value.trim() !== '' && open === null;
+    ws.querySelectorAll('.w').forEach(w => w.style.opacity = typing && !m.includes(w.dataset.t) ? .18 : 1);
+  };
+  const go = (t, verb) => {
+    emit('open');
+    open = t; q.blur(); sync(); dim(); buzz(10);
+    if (verb === 'call' || verb === 'text' || verb === 'reply') setTimeout(() => { const r = $(`.w[data-t=${t}] .row`, root); if (r) r.click(); }, 480);
+  };
+  q.addEventListener('input', () => { open = null; sync(); dim(); emit(q.value ? 'type' : 'settle'); });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') { const m = match(q.value)[0]; if (m) go(m.t, ['call', 'text'].includes(m.verb) && m.arg ? m.verb : ''); } });
+  ws.addEventListener('click', e => { const h = e.target.closest('.hd'); if (!h) return; const t = h.parentElement.dataset.t; open = open === t ? null : t; emit(open ? 'open' : 'close'); if (open === null) q.value = ''; buzz(); sync(); dim(); });
+  snap.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.t, b.dataset.v); });
+}
+
+
+/* ---------- variants ---------- */
+const VARIANTS = [
+  { n: 'lit', c: 'v-lit', b: '<b>Lit.</b> The baseline: pure black, white type, hairline dividers. The top line starts just right of the camera hole, and the time sits at the far end of that line.' },
+  { n: 'low ink', c: 'v-low', b: '<b>Low ink.</b> Built for the OLED panel: words are drawn as outlines and everything else in dark grey, so most pixels stay off. Only the thing that needs you is full white. Leave it for five seconds and the rest fades further; touch it to bring it back.' },
+  { n: 'inverted', c: 'v-inv', b: '<b>Inverted.</b> The thing that needs you is a single white plate, the only lit area on the screen. Open a word and it turns into the white plate, so the tool you are using is always the bright thing.' },
+  { n: 'halo', c: 'v-halo', b: '<b>Halo.</b> The camera hole reacts to what you do. It breathes slowly while something needs you, and stays dark while you use a tool. A notification sends out three rings. Typing steps an arc round the hole. Opening a word closes the ring and drops a ripple; closing unwinds it. Calls send sonar rings until they connect, a sent message loops a comet once, and the shutter snaps like an iris. Try it in the phone, or play each one below.' },
+];
+const tabs = $('#tabs'), blurb = $('#blurb');
+$('#demo').addEventListener('click', e => { const b = e.target.closest('[data-play]'); if (!b) return; const a = b.dataset.play;
+  if (a === 'type') { [0, 140, 260, 420, 540].forEach(t => setTimeout(() => emit('type'), t)); } else emit(a, 1); });
+VARIANTS.forEach((v, i) => { const b = document.createElement('button'); b.textContent = v.n; b.setAttribute('aria-pressed', 'false'); b.onclick = () => pickAt(i); tabs.append(b); });
+function halo(root) {
+  const NS = 'http://www.w3.org/2000/svg', r = 13, C = 2 * Math.PI * r, O = '80px 80px';
+  root.insertAdjacentHTML('beforeend', `<svg class="halo" viewBox="0 0 160 160" aria-hidden="true"><circle class="base" cx="80" cy="80" r="${r}"/><g class="fx"></g><circle class="arc" cx="80" cy="80" r="${r}"/></svg>`);
+  const arc = root.querySelector('.halo .arc'), fx = root.querySelector('.halo .fx');
+  arc.style.transformOrigin = O;
+  let live = [], timers = [], rot = 0;
+  const focused = () => !!root.querySelector('.c5.focus');
+  const stop = () => { live.forEach(x => x.cancel()); live = []; timers.forEach(clearTimeout); timers = []; };
+  const later = (ms, f) => timers.push(setTimeout(f, ms));
+  const run = (el, kf, o) => { const x = el.animate(kf, o); live.push(x); return x; };
+  const dash = frac => { arc.style.strokeDasharray = `${C * frac} ${C}`; };
+  const ripple = (dur = 700, to = 3.4) => {
+    const e = document.createElementNS(NS, 'circle');
+    e.setAttribute('cx', 80); e.setAttribute('cy', 80); e.setAttribute('r', r); e.style.transformOrigin = O; fx.append(e);
+    e.animate([{ transform: 'scale(1)', opacity: .9 }, { transform: `scale(${to})`, opacity: 0 }], { duration: dur, easing: 'cubic-bezier(.15,.7,.3,1)' }).onfinish = () => e.remove();
+  };
+  // Resting: a slow breath while something needs you on the home screen, dark while a tool is open.
+  const settle = () => { stop(); dash(1);
+    if (focused()) { arc.style.opacity = 0; return; }
+    run(arc, [{ opacity: .08 }, { opacity: .55 }, { opacity: .08 }], { duration: 3600, iterations: Infinity, easing: 'ease-in-out' });
+  };
+  const A = {
+    settle,
+    // A notification lands: three quick rings outward, then the breath.
+    incoming() { stop(); dash(1); [0, 180, 360].forEach(t => later(t, () => ripple(900, 4))); run(arc, [{ opacity: 0 }, { opacity: 1 }, { opacity: .3 }], { duration: 900 }); later(1000, settle); },
+    // Typing: a short arc steps round the hole with each key, like it is listening.
+    type() { stop(); dash(.2); arc.style.opacity = 1;
+      run(arc, [{ transform: `rotate(${rot - 90}deg)` }, { transform: `rotate(${rot + 55 - 90}deg)` }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }); rot += 55;
+      later(1400, settle); },
+    // Opening a tool: the ring closes to a full bright circle and drops one ripple.
+    open() { stop(); dash(1); run(arc, [{ opacity: 0, transform: 'rotate(-90deg) scale(.7)' }, { opacity: 1, transform: 'rotate(-90deg) scale(1)', offset: .4 }, { opacity: 0, transform: 'rotate(-90deg) scale(1)' }], { duration: 520, easing: 'ease-out' }); ripple(650, 3); later(560, settle); },
+    // Closing: the ring unwinds anticlockwise back into the hole.
+    close() { stop(); dash(1); arc.style.opacity = 1; arc.style.transform = 'rotate(-90deg)';
+      run(arc, [{ strokeDashoffset: 0, opacity: 1 }, { strokeDashoffset: -C, opacity: .4 }], { duration: 480, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+      later(500, () => { arc.style.strokeDashoffset = 0; settle(); }); },
+    // Calling: sonar rings every second until it connects (here, eight seconds).
+    call() { stop(); dash(1); run(arc, [{ opacity: .35 }, { opacity: 1 }, { opacity: .35 }], { duration: 1000, iterations: 8 }); for (let i = 0; i < 8; i++) later(i * 1000, () => ripple(1100, 4.2)); later(8000, settle); },
+    hangup() { A.close(); },
+    // Sent: a comet loops once round the hole, then the ring flashes complete.
+    sent() { stop(); dash(.25); arc.style.opacity = 1;
+      run(arc, [{ transform: 'rotate(-90deg)' }, { transform: 'rotate(270deg)' }], { duration: 620, easing: 'cubic-bezier(.6,0,.3,1)' });
+      later(600, () => { dash(1); run(arc, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' }); });
+      later(1040, settle); },
+    // Shutter: an iris snap, the ring closes in and opens back out.
+    shutter() { stop(); dash(1); run(arc, [{ opacity: 1, transform: 'rotate(-90deg) scale(1.25)' }, { opacity: 1, transform: 'rotate(-90deg) scale(.55)', offset: .4 }, { opacity: 0, transform: 'rotate(-90deg) scale(1)' }], { duration: 260, easing: 'ease-in-out' }); ripple(320, 2); later(280, settle); },
+    // Swiping cards: a short arc slides the way you swiped.
+    swipe(dir) { stop(); dash(.22); run(arc, [{ opacity: 1, transform: `rotate(${-90 - 40 * dir}deg)` }, { opacity: 0, transform: `rotate(${-90 + 80 * dir}deg)` }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }); later(430, settle); },
+    // Keypad: the faintest blink per digit.
+    tick() { stop(); dash(1); run(arc, [{ opacity: .6 }, { opacity: 0 }], { duration: 160 }); later(170, settle); },
+  };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const h = e => { if (reduced) return; const f = A[e.detail.a]; if (f) f(e.detail.d || 1); };
+  window.addEventListener('halo', h); window._haloH = h;
+  settle();
+}
+function pickAt(i) {
+  const cur = document.querySelector('.phone');
+  if (window._haloH) { window.removeEventListener('halo', window._haloH); window._haloH = null; }
+  const fresh = cur.cloneNode(false); cur.replaceWith(fresh);
+  fresh.className = 'phone ' + VARIANTS[i].c;
+  tabs.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  blurb.innerHTML = VARIANTS[i].b;
+  c5(fresh);
+  fresh.insertAdjacentHTML('beforeend', '<div class="punch" aria-hidden="true"></div>');
+  const isHalo = VARIANTS[i].c === 'v-halo';
+  if (isHalo) halo(fresh);
+  $('#demo').hidden = !isHalo;
+}
+pickAt(Math.max(0, Math.min(3, (parseInt((location.hash.match(/v(\d)/) || [])[1]) || 4) - 1)));
+
+</script>

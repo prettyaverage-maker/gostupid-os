@@ -215,6 +215,7 @@ fun CameraScreen(secure: Boolean, onExit: () -> Unit) {
 
     fun onShutter() {
         if (busy) return
+        com.gostupid.launcher.together.Halo.emit(com.gostupid.launcher.together.HaloEvent.Shutter)
         busy = true
         scope.launch {
             when (mode) {

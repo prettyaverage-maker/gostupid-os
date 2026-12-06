@@ -167,6 +167,7 @@ fun placeCall(context: Context, number: String) {
         return
     }
     runCatching { context.getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", clean, null), Bundle()) }
+        .onSuccess { com.gostupid.launcher.together.Halo.emit(com.gostupid.launcher.together.HaloEvent.Call) }
         .onFailure { Notice.show("Couldn't place the call") }
 }
 

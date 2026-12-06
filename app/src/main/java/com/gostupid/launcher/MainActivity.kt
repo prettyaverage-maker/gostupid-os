@@ -69,6 +69,9 @@ class MainActivity : ComponentActivity() {
         setShowWhenLocked(true)
         if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) LockState.locked = true
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
         WindowCompat.getInsetsController(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -129,8 +132,8 @@ private fun App(onUnlock: () -> Unit) {
         showApps = false
     }
     val status = rememberStatus()
-    LaunchedEffect(Unit) { com.gostupid.launcher.edge.EdgeLayout.load(context) }
-    val edgeHome = com.gostupid.launcher.edge.EdgeLayout.on
+    LaunchedEffect(Unit) { com.gostupid.launcher.together.TogetherLayout.load(context) }
+    val togetherHome = com.gostupid.launcher.together.TogetherLayout.on
     var immersive by remember { mutableStateOf(false) }
     val chrome = remember { ScreenChrome() }
 
@@ -148,6 +151,7 @@ private fun App(onUnlock: () -> Unit) {
             LockState.locked -> Unit
             showApps -> showApps = false
             !screen.isTab -> chrome.back?.invoke() ?: run { screen = tab }
+            screen == Screen.Home && com.gostupid.launcher.together.TogetherLayout.collapse?.invoke() == true -> Unit
             screen != Screen.Home -> open(Screen.Home)
         }
     }
@@ -168,21 +172,21 @@ private fun App(onUnlock: () -> Unit) {
                 .edgeGestures(
                     enabled = !LockState.locked,
                     onBack = goBack,
-                    onHome = { showApps = false; open(Screen.Home) },
+                    onHome = { showApps = false; com.gostupid.launcher.together.TogetherLayout.collapse?.invoke(); open(Screen.Home) },
                     onApps = { showApps = true },
                     haptic = gestureHaptic,
                 )
         ) {
             QuickPanelHost(
-                stripHeight = if (screen == Screen.Home && !edgeHome) 200.dp else if (edgeHome && screen == Screen.Home) 28.dp else 56.dp,
+                stripHeight = if (screen == Screen.Home && !togetherHome) 200.dp else if (togetherHome && screen == Screen.Home) 28.dp else 56.dp,
                 stripEnabled = !immersive && screen.isTab && !LockState.locked,
                 status = status,
                 open = open,
-                swipeAnywhere = screen == Screen.Home && !edgeHome,
+                swipeAnywhere = screen == Screen.Home && !togetherHome,
                 content = {
                 when (screen) {
                     // Tab screens use MobileTabShell
-                    Screen.Home -> if (edgeHome) com.gostupid.launcher.edge.EdgeHome(status = status, open = open) else HomeScreen(
+                    Screen.Home -> if (togetherHome) com.gostupid.launcher.together.TogetherHome(status = status, open = open) else HomeScreen(
                         status = status,
                         currentTab = screen,
                         onTabSelect = open,
@@ -253,6 +257,12 @@ private fun App(onUnlock: () -> Unit) {
                     onOpen = { open(recents[it]) },
                     onClose = { recents.removeAt(it) },
                     onDismiss = { showApps = false },
+                )
+            }
+
+            if (togetherHome && !LockState.locked) {
+                com.gostupid.launcher.together.HaloOverlay(
+                    breathing = screen == Screen.Home && com.gostupid.launcher.together.TogetherLayout.needsYou && !com.gostupid.launcher.together.TogetherLayout.focused && !showApps,
                 )
             }
 
