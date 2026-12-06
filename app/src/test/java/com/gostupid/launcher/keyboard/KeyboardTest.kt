@@ -117,6 +117,36 @@ class KeyboardTest {
         assertEquals(listOf(1L, 3L, -5L), withPending(old, listOf(mine)).map { it.id })
     }
 
+    @Test
+    fun sentTextsSurviveWithoutThePhonesStore() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        // GoStupid isn't the messaging app here, so the phone's store takes nothing: its own copy is kept.
+        com.gostupid.launcher.messages.LocalSent.add(context, "+61 412 345 678", "on my way", 50_000, failed = false)
+        com.gostupid.launcher.messages.LocalSent.add(context, "0499 000 111", "someone else", 51_000, failed = false)
+        val mine = com.gostupid.launcher.messages.LocalSent.forAddress(context, "0412345678")
+        assertEquals(listOf("on my way"), mine.map { it.body })
+        assertTrue(mine.single().fromMe && mine.single().delivery == Delivery.Sent)
+        // In the thread it sits in time order: after the text before it, before the reply after it.
+        val stored = listOf(
+            Message(1, "where are you?", 40_000, fromMe = false, delivery = Delivery.Received),
+            Message(2, "great", 60_000, fromMe = false, delivery = Delivery.Received),
+        )
+        assertEquals(listOf("where are you?", "on my way", "great"), com.gostupid.launcher.messages.mergeSent(stored, mine).map { it.body })
+        // If the phone's store has it too, it shows once.
+        val both = stored + Message(3, "on my way", 50_200, fromMe = true, delivery = Delivery.Sent)
+        assertEquals(3, com.gostupid.launcher.messages.mergeSent(both, mine).size)
+        assertTrue(com.gostupid.launcher.messages.sameNumber("+61 412 345 678", "0412345678"))
+        assertTrue(!com.gostupid.launcher.messages.sameNumber("+61 412 345 678", "0412345679"))
+        assertTrue(com.gostupid.launcher.messages.sameNumber("Telstra", "telstra"))
+    }
+
+    @Test
+    fun aReplyLandsBelowWhatYouSent() {
+        val mine = Message(-5, "yes, leaving now", 50_000, fromMe = true, delivery = Delivery.Sending)
+        val reply = Message(4, "ok!", 55_000, fromMe = false, delivery = Delivery.Received)
+        assertEquals(listOf("yes, leaving now", "ok!"), withPending(listOf(reply), listOf(mine)).map { it.body })
+    }
+
     private fun render(name: String, setup: (KeyboardView) -> Unit) {
         compose.setContent {
             Box(Modifier.fillMaxWidth().background(Color.Black)) {

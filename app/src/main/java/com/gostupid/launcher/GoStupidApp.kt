@@ -13,6 +13,8 @@ class GoStupidApp : Application() {
     override fun onCreate() {
         super.onCreate()
         com.gostupid.launcher.lock.DirectUnlock.setup(this)
+        // Ask to be the phone and messaging app straight away, not only when the home screen opens.
+        runCatching { com.gostupid.launcher.system.Roles.claim(this) }
         // GoStupid's keyboard is the phone's keyboard unless it's been switched off in Settings.
         if (com.gostupid.launcher.keyboard.KeyboardSetup.wanted(this)) com.gostupid.launcher.keyboard.KeyboardSetup.apply(this, true)
         // Screen-off is only delivered to receivers registered at runtime, so the app process holds this one.

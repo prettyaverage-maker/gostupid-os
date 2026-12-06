@@ -40,7 +40,9 @@ class SmsRepository(context: Context) {
     private val app = context.applicationContext
     private val resolver = app.contentResolver
 
-    val isDefault get() = Sms.getDefaultSmsPackage(app) == app.packageName
+    /** Whether GoStupid is the phone's messaging app. Only that app may save texts to the phone's store. */
+    val isDefault get() = Sms.getDefaultSmsPackage(app) == app.packageName ||
+        runCatching { app.getSystemService(android.app.role.RoleManager::class.java).isRoleHeld(android.app.role.RoleManager.ROLE_SMS) }.getOrDefault(false)
     private fun canRead() = app.checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
 
     fun conversations(): List<Conversation> {
@@ -64,6 +66,15 @@ class SmsRepository(context: Context) {
     }
 
     fun threadId(address: String): Long = runCatching { Telephony.Threads.getOrCreateThreadId(app, address) }.getOrDefault(-1)
+
+    /**
+     * A conversation in time order: what the phone's store holds, plus GoStupid's own copies of
+     * texts you sent that the store wouldn't take (it only accepts them from the messaging app).
+     */
+    fun messages(threadId: Long, address: String): List<Message> {
+        if (isDefault) LocalSent.moveIntoStore(app, this)
+        return mergeSent(messages(threadId), LocalSent.forAddress(app, address))
+    }
 
     fun messages(threadId: Long): List<Message> {
         if (!canRead() || threadId < 0) return emptyList()
@@ -121,7 +132,7 @@ class SmsRepository(context: Context) {
         }
         val default = isDefault
         val uri = if (default) store(address, body, Sms.MESSAGE_TYPE_OUTBOX) else null
-        Log.i(TAG, "Sending: default SMS app=$default, stored as $uri")
+        Log.i(TAG, "Sending: messaging app=$default (phone says ${Sms.getDefaultSmsPackage(app)}), stored as $uri")
         val sent = PendingIntent.getBroadcast(
             app, token.hashCode(),
             Intent(app, SmsSentReceiver::class.java).setData(uri)
@@ -144,9 +155,9 @@ class SmsRepository(context: Context) {
     }
 
     /** Writes one of your own messages into the phone's store. Null (and logged) if the store refuses. */
-    fun store(address: String, body: String, type: Int): Uri? = runCatching {
+    fun store(address: String, body: String, type: Int, date: Long = System.currentTimeMillis()): Uri? = runCatching {
         resolver.insert(Sms.CONTENT_URI, ContentValues().apply {
-            put(Sms.ADDRESS, address); put(Sms.BODY, body); put(Sms.DATE, System.currentTimeMillis()); put(Sms.READ, 1); put(Sms.SEEN, 1); put(Sms.TYPE, type)
+            put(Sms.ADDRESS, address); put(Sms.BODY, body); put(Sms.DATE, date); put(Sms.READ, 1); put(Sms.SEEN, 1); put(Sms.TYPE, type)
         })
     }.onFailure { Log.w(TAG, "Couldn't store the message", it) }.getOrNull()
 
@@ -161,6 +172,57 @@ object Outgoing {
     val status = androidx.compose.runtime.mutableStateMapOf<Long, Delivery>()
 }
 
+/** The same number written two ways ("0412 345 678", "+61412345678") is the same person. */
+fun sameNumber(a: String, b: String): Boolean {
+    val x = a.filter(Char::isDigit); val y = b.filter(Char::isDigit)
+    return if (x.length < 7 || y.length < 7) a.trim().equals(b.trim(), ignoreCase = true) else x.takeLast(8) == y.takeLast(8)
+}
+
+/** Stored messages and GoStupid's own sent copies as one conversation, oldest first, with no doubles. */
+fun mergeSent(stored: List<Message>, local: List<Message>): List<Message> =
+    (stored + local.filter { l -> stored.none { it.fromMe && it.body == l.body && kotlin.math.abs(it.date - l.date) < 60_000 } }).sortedBy { it.date }
+
+/**
+ * GoStupid's own record of texts you sent while it wasn't the phone's messaging app. Android's
+ * store refuses them in that state, so without this they'd vanish from the conversation. When
+ * GoStupid becomes the messaging app they are moved into the phone's store and this empties.
+ */
+object LocalSent {
+    private const val FILE = "sent-local.json"
+    private data class Entry(val address: String, val body: String, val date: Long, val failed: Boolean)
+
+    private fun file(context: Context) = java.io.File(context.filesDir, FILE)
+
+    private fun read(context: Context): List<Entry> = runCatching {
+        val a = org.json.JSONArray(file(context).readText())
+        (0 until a.length()).map { a.getJSONObject(it).let { o -> Entry(o.getString("address"), o.getString("body"), o.getLong("date"), o.optBoolean("failed")) } }
+    }.getOrDefault(emptyList())
+
+    private fun write(context: Context, entries: List<Entry>) = runCatching {
+        file(context).writeText(org.json.JSONArray(entries.map { org.json.JSONObject().put("address", it.address).put("body", it.body).put("date", it.date).put("failed", it.failed) }).toString())
+    }
+
+    @Synchronized fun add(context: Context, address: String, body: String, date: Long, failed: Boolean) {
+        write(context, read(context) + Entry(address, body, date, failed))
+        Log.i(TAG, "Kept GoStupid's own copy of a sent text (the phone's store wouldn't take it)")
+    }
+
+    /** Your sent texts to [address], as messages. Their ids are negative so they never clash with stored ones. */
+    @Synchronized fun forAddress(context: Context, address: String): List<Message> =
+        read(context).filter { sameNumber(it.address, address) }
+            .map { Message(-it.date, it.body, it.date, fromMe = true, delivery = if (it.failed) Delivery.Failed else Delivery.Sent) }
+
+    /** GoStupid is the messaging app now: hand the copies to the phone's store, with their original times. */
+    @Synchronized fun moveIntoStore(context: Context, repo: SmsRepository) {
+        val entries = read(context)
+        if (entries.isEmpty()) return
+        val left = entries.filter { repo.store(it.address, it.body, if (it.failed) Sms.MESSAGE_TYPE_FAILED else Sms.MESSAGE_TYPE_SENT, it.date) == null }
+        write(context, left)
+        Log.i(TAG, "Moved ${entries.size - left.size} of GoStupid's sent copies into the phone's store")
+        if (left.size != entries.size) SmsEvents.version++
+    }
+}
+
 /** Android calls this when the network has taken (or refused) a text. */
 class SmsSentReceiver : BroadcastReceiver() {
     companion object {
@@ -173,10 +235,14 @@ class SmsSentReceiver : BroadcastReceiver() {
         Log.i(TAG, "Network answered: result=$resultCode (${if (ok) "sent" else "failed"}), stored row=$row")
         val repo = SmsRepository(context)
         if (row != null) repo.setType(row, if (ok) Sms.MESSAGE_TYPE_SENT else Sms.MESSAGE_TYPE_FAILED)
-        // It went but was never stored (the store refused it earlier): store it now so it's in the thread.
-        else if (intent.getBooleanExtra(STORE, false)) {
+        else {
             val address = intent.getStringExtra(ADDRESS); val body = intent.getStringExtra(BODY)
-            if (address != null && body != null) repo.store(address, body, if (ok) Sms.MESSAGE_TYPE_SENT else Sms.MESSAGE_TYPE_FAILED)
+            if (address != null && body != null) {
+                // The phone's store has no copy. If GoStupid is the messaging app, store it now; if it
+                // isn't, the store won't take it, so GoStupid keeps its own copy and the thread shows that.
+                val stored = if (repo.isDefault) repo.store(address, body, if (ok) Sms.MESSAGE_TYPE_SENT else Sms.MESSAGE_TYPE_FAILED) else null
+                if (stored == null) LocalSent.add(context, address, body, System.currentTimeMillis(), failed = !ok)
+            }
         }
         intent.getLongExtra(TOKEN, 0L).takeIf { it != 0L }?.let { Outgoing.status[it] = if (ok) Delivery.Sent else Delivery.Failed }
         SmsEvents.version++

@@ -122,7 +122,7 @@ fun MessagesScreen() {
                     LaunchedEffect(v.address, events) {
                         withContext(Dispatchers.IO) {
                             if (threadId < 0) threadId = repo.threadId(v.address)
-                            messages = repo.messages(threadId)
+                            messages = repo.messages(threadId, v.address)
                             repo.markRead(threadId)
                         }
                     }
@@ -226,7 +226,8 @@ fun deliveryShown(m: Message, answer: Delivery?, now: Long = System.currentTimeM
  * message matches one you sent (same words, same moment), the stored one takes its place.
  */
 fun withPending(messages: List<Message>, pending: List<Message>): List<Message> =
-    messages + pending.filter { p -> messages.none { it.fromMe && it.body == p.body && it.date >= p.date - 10_000 } }
+    // In time order, so a reply that arrives after your text sits below it, not above.
+    (messages + pending.filter { p -> messages.none { it.fromMe && it.body == p.body && it.date >= p.date - 10_000 } }).sortedBy { it.date }
 
 @Composable
 fun Thread(messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit, onSendTracked: ((String, Long) -> Unit)? = null) {

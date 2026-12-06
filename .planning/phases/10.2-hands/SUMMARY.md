@@ -37,6 +37,12 @@ Reported on the phone:
 - **Android's globe and down-arrow strip covered the keyboard's bottom row.** With the app targeting Android 15 the keyboard window runs edge to edge, and the view left no room for the strip Android draws there. The keys now stop above whatever inset Android reports, and the keyboard asks Android to hide the strip where that's allowed.
 - **Sent texts stayed on SENDING.** Cause not yet known: every failure in the send path was swallowed silently. Now each send has a token; the bubble takes the network's answer directly; a text that went but was never stored is stored when the answer arrives; a stored message still "sending" after three minutes shows its time instead. The path logs under `GoSms`.
 
+## 0.32.2: why sent texts vanished
+The phone's log showed `default SMS app=false`: GoStupid is not the phone's messaging app, and Android's store only accepts messages from that app. The texts were sent (`result=-1`) and never saved.
+- GoStupid now keeps its own copy of anything sent while it isn't the messaging app (`LocalSent`), shows it in the thread in time order, and moves the copies into the phone's store once it holds the role.
+- Threads are sorted by time, so a reply lands below the text it answers.
+- The role request (`Roles.claim`) now runs at app start and logs Android's answer under `GoRoles`; it used to fail silently.
+
 Open:
-- Root cause of the SENDING state needs `adb logcat -d -s GoSms` from the phone after one send.
+- Why Android didn't give GoStupid the messaging role (the OS overlay names it as the default, and the manifest has the four required pieces). Needs `adb shell cmd role add-role-holder android.app.role.SMS com.gostupid.launcher` and the `GoRoles` log from the phone.
 - The full test suite stalled twice in this session (once in `MusicTest.podcastScreen`, once before any class finished) and passed when re-run. Intermittent; not yet diagnosed.
