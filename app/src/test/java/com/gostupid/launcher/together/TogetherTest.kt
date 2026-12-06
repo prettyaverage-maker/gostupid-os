@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -154,6 +156,15 @@ class TogetherScreenshotTest {
         compose.onNodeWithText("+ NEW MESSAGE").assertExists()
         compose.onNodeWithText("Sam").assertExists()
         shot("04-messages")
+        // The open tool has the screen to itself, and the back / home gestures bring the home screen back.
+        compose.onNodeWithText("phone").assertIsNotDisplayed()
+        compose.runOnIdle { assertTrue(TogetherLayout.collapse?.invoke() == true) }
+        compose.mainClock.advanceTimeBy(800)
+        compose.onNodeWithText("Maya called").assertExists()
+        compose.onNodeWithText("phone").assertIsDisplayed()
+        compose.runOnIdle { assertTrue("nothing left to undo at home", TogetherLayout.collapse?.invoke() == false) }
+        compose.onNodeWithText("messages").performClick()
+        compose.mainClock.advanceTimeBy(800)
         // Tapping the word again puts everything back.
         compose.onNode(hasText("messages") and !hasSetTextAction()).performClick()
         compose.mainClock.advanceTimeBy(800)

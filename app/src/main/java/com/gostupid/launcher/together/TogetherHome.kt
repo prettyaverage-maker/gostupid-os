@@ -84,7 +84,6 @@ import kotlinx.coroutines.withContext
 private val Ink = Color(0xFFF4F4F4)
 private val Muted = Color(0xFF8C8C8C)
 private val Faint = Color(0xFF2B2B2B)
-private val Line = Color(0xFF1C1C1C)
 private val Alert = Color(0xFFFF453A)
 private val Snappy = CubicBezierEasing(.2f, .8f, .2f, 1f)
 
@@ -195,7 +194,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                 Spacer(Modifier.width(12.dp))
                 Text("${status.time} · ${status.battery}", style = Meta)
             }
-            Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(1.dp).arrive(1).background(Faint))
+            Spacer(Modifier.height(10.dp))
 
             // What needs you, or what you're typing
             AnimatedVisibility(
@@ -220,7 +219,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             val lit = found.mapNotNull { it.word }.toSet()
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val total = maxHeight
-                val small = 46.dp
+                val small = 0.dp
                 val count = Word.entries.size
                 // At rest the names sit packed at the bottom, in easy reach; an open tool takes the room above.
                 val row = minOf(66.dp, total / count)
@@ -232,10 +231,13 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                             when { word == null -> row; w == word -> total - small * (count - 1); else -> small },
                             tween(420, easing = Snappy), label = "word-height",
                         )
-                        val dim by animateFloatAsState(if (word == null && text.isNotBlank() && w !in lit) .18f else 1f, tween(200), label = "dim")
+                        val dim by animateFloatAsState(
+                            when { word != null && w != word -> 0f; word == null && text.isNotBlank() && w !in lit -> .18f; else -> 1f },
+                            tween(200), label = "dim",
+                        )
                         WordSection(
                             word = w, state = when { word == null -> 0; w == word -> 1; else -> -1 },
-                            waiting = waiting(w, data), first = w == Word.entries.first(),
+                            waiting = waiting(w, data),
                             modifier = Modifier.height(h).alpha(dim).arrive(3 + w.ordinal),
                             onToggle = { if (word == w) close() else { target = null; noteEditing = false; openWord(w) } },
                         ) {
@@ -269,8 +271,8 @@ private fun NowPager(
         last = pager.currentPage
     }
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(count) { i -> Box(Modifier.weight(1f).height(2.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(1.dp)).background(if (i == pager.currentPage) Ink else Faint)) }
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            if (count > 1) repeat(count) { i -> Box(Modifier.width(5.dp).height(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (i == pager.currentPage) Ink else Faint)) }
         }
         HorizontalPager(pager, Modifier.fillMaxWidth()) { page ->
             val item = items.getOrNull(page)
@@ -329,12 +331,11 @@ private fun Suggestions(found: List<Match>, run: (Match) -> Unit) {
 /** One word: big while idle, the whole stage when open (state 1), a small label when another is open (state -1). */
 @Composable
 private fun WordSection(
-    word: Word, state: Int, waiting: Boolean, first: Boolean, modifier: Modifier,
+    word: Word, state: Int, waiting: Boolean, modifier: Modifier,
     onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit,
 ) {
     val size by animateFloatAsState(when (state) { 1 -> 30f; -1 -> 19f; else -> 34f }, tween(420, easing = Snappy), label = "word-size")
     Column(modifier.fillMaxWidth()) {
-        if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
         Row(
             Modifier.fillMaxWidth()
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggle)
