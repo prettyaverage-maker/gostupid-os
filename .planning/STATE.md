@@ -21,7 +21,7 @@ current_phase: 0
 # LightOS — Project State
 
 ## Current Status
-**Onboarding complete.** Codebase mapped, PROJECT.md, REQUIREMENTS.md, ROADMAP.md, config.json created. Ready to begin Phase 1.
+**Phase 10 (One OS) in progress** on `prototype/together`. The project pivoted on 2026-12-06 from the LightOS v1 roadmap (tabs, widgets) to the Together design: say-it line, what-needs-you card, tool names that open in place, halo around the camera hole. Phases 1–6 below are the superseded roadmap and are kept for history.
 
 ## Phase Progress
 | Phase | Name | Status | Started | Completed | Notes |
@@ -29,7 +29,8 @@ current_phase: 0
 | 0 | Onboarding | ✅ Done | 2026-11-30 | 2026-11-30 | Codebase map, planning docs created |
 | 1 | Design System Foundation | ⏳ Pending | — | — | Blocks all subsequent phases |
 | 8 | Edge Scrubber Prototype | ⏭ Superseded by phase 9 | 2026-12-06 | — | Branch prototype/edge-scrubber |
-| 9 | Together + Halo Home | 🧪 Prototype shipped (0.19.0-together) | 2026-12-06 | — | Branch prototype/together, behind a Settings toggle |
+| 9 | Together + Halo Home | ✅ Done (0.24.1-together) | 2026-12-06 | 2026-12-06 | Home, halo, two-rings lock, notes as blocks, look locked in. Direct fingerprint parked (needs OS rebuild) |
+| 10 | One OS | 🔨 In progress | 2026-12-06 | — | Classic removed, flow transitions, controls pull-down, settings, maps card, music tool. Plan: phases/10-one-os/PLAN.md |
 | 2 | Widget System Core | ⏳ Pending | — | — | Depends on Phase 1 |
 | 3 | Widget Implementations | ⏳ Pending | — | — | Depends on Phase 2 |
 | 4 | Gesture Navigation | ⏳ Pending | — | — | Depends on Phase 1 |
