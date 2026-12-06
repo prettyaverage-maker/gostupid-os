@@ -128,6 +128,8 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     fun dismissKeyboard() { keyboard?.hide(); focus.clearFocus() }
     fun close() { if (word != null) Halo.emit(HaloEvent.Close); word = null; text = ""; target = null; notesStart = NotesStart.List; onChanged() }
     fun openWord(w: Word, label: String = w.label) {
+        // Maps is the map: open it straight away, full screen.
+        if (w == Word.Maps) { dismissKeyboard(); text = ""; Halo.emit(HaloEvent.Open); open(Screen.Maps); return }
         dismissKeyboard(); word = w; text = label; Halo.emit(HaloEvent.Open)
         // Looking is enough: opening a tool clears its dot and its card.
         when (w) {
@@ -173,7 +175,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     // Arriving from the lock screen: everything fades and rises in, top to bottom, a beat apart.
     val arrival = remember { androidx.compose.animation.core.Animatable(1f) }
     LaunchedEffect(com.gostupid.launcher.lock.LockState.unlocks) {
-        if (com.gostupid.launcher.lock.LockState.unlocks > 0) { arrival.snapTo(0f); arrival.animateTo(1f, tween(1000, easing = androidx.compose.animation.core.LinearEasing)) }
+        if (com.gostupid.launcher.lock.LockState.unlocks > 0) { arrival.snapTo(0f); arrival.animateTo(1f, tween(560, easing = androidx.compose.animation.core.LinearEasing)) }
     }
     fun Modifier.arrive(i: Int) = this.graphicsLayer {
         val p = ((arrival.value - i * .06f) / .5f).coerceIn(0f, 1f)
@@ -220,8 +222,8 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             // What needs you, or what you're typing
             AnimatedVisibility(
                 visible = word == null && text.isBlank(),
-                enter = expandVertically(tween(400, easing = Snappy)) + fadeIn(tween(300)),
-                exit = shrinkVertically(tween(400, easing = Snappy)) + fadeOut(tween(200)),
+                enter = expandVertically(tween(240, easing = Snappy)) + fadeIn(tween(180)),
+                exit = shrinkVertically(tween(220, easing = Snappy)) + fadeOut(tween(120)),
             ) {
                 Box(Modifier.arrive(2)) { NowPager(now, status,
                     onCall = { placeCall(context, it); Seen.markCalls(context); onChanged() },
@@ -244,17 +246,17 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                 val count = Word.entries.size
                 // At rest the names sit packed at the bottom, in easy reach; an open tool takes the room above.
                 val row = minOf(66.dp, total / count)
-                val gap by animateDpAsState(if (word == null) total - row * count else 0.dp, tween(420, easing = Snappy), label = "gap")
+                val gap by animateDpAsState(if (word == null) total - row * count else 0.dp, tween(260, easing = Snappy), label = "gap")
                 Column(Modifier.fillMaxSize()) {
                     Spacer(Modifier.height(gap))
                     Word.entries.forEach { w ->
                         val h by animateDpAsState(
                             when { word == null -> row; w == word -> total - small * (count - 1); else -> small },
-                            tween(420, easing = Snappy), label = "word-height",
+                            tween(260, easing = Snappy), label = "word-height",
                         )
                         val dim by animateFloatAsState(
                             when { word != null && w != word -> 0f; word == null && text.isNotBlank() && w !in lit -> .18f; else -> 1f },
-                            tween(200), label = "dim",
+                            tween(140), label = "dim",
                         )
                         WordSection(
                             word = w, state = when { word == null -> 0; w == word -> 1; else -> -1 },
@@ -266,7 +268,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                                 Word.Phone -> PhoneStage(data, open)
                                 Word.Messages -> MessagesStage(data, target)
                                 Word.Notes -> NotesStage(notesStart, onChanged)
-                                Word.Maps -> MapsStage(data) { open(Screen.Maps) }
+                                Word.Maps -> Unit
                                 Word.Camera -> CardCamera { open(Screen.Camera) }
                             }
                         }
@@ -487,11 +489,4 @@ private fun InlineField(value: String, hint: String, onChange: (String) -> Unit)
         BasicTextField(value, onChange, textStyle = RowName, cursorBrush = SolidColor(Ink), modifier = Modifier.fillMaxWidth())
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(Faint))
-}
-
-@Composable
-private fun MapsStage(data: HomeData, onOpen: () -> Unit) {
-    Text("Where to?", style = TextStyle(fontFamily = Grotesk, fontSize = 30.sp, color = Ink), modifier = Modifier.padding(bottom = 6.dp))
-    data.places.take(6).forEach { place -> StageRow(place, if (place == "Home" || place == "Work") "saved" else "recent", onClick = onOpen) }
-    StageAction("OPEN MAP →", onClick = onOpen)
 }

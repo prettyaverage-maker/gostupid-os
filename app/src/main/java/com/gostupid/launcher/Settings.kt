@@ -111,6 +111,13 @@ fun SettingsScreen(
                                 else -> "Touching the ring brings up Android's fingerprint and PIN. Tap for direct"
                             },
                         ) { direct.setEnabled(context, direct.unsafe || !direct.enabled) }
+                        if (direct.active) SettingRow("Direct unlock status", "", detail = direct.status(context)) { refresh() }
+                        com.gostupid.launcher.lock.LiftToWake.load(context)
+                        SettingRow(
+                            "Lift to wake",
+                            if (com.gostupid.launcher.lock.LiftToWake.enabled) "On" else "Off",
+                            detail = com.gostupid.launcher.lock.LiftToWake.describe(context),
+                        ) { com.gostupid.launcher.lock.LiftToWake.setEnabled(context, !com.gostupid.launcher.lock.LiftToWake.enabled) }
                     }
 
                     SettingsSection("Display & Sound") {

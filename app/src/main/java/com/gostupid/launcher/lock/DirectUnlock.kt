@@ -59,6 +59,33 @@ object DirectUnlock {
 
     val active get() = enabled && !unsafe
 
+    /** The last thing that happened, shown in Settings so problems can be reported without a computer. */
+    var last by mutableStateOf("Not tried yet")
+        private set
+    fun note(what: String) { last = what; Log.i(TAG, what) }
+
+    /** Plain-words state of each part direct unlock needs. */
+    fun status(context: Context): String {
+        load(context)
+        val fm = context.getSystemService(FingerprintManager::class.java)
+        val enrolled = runCatching { fm != null && fm.isHardwareDetected && fm.hasEnrolledFingerprints() }.getOrDefault(false)
+        val listed = runCatching { enabledAgents(context).contains(ComponentName(context, GoTrustAgent::class.java)) }.getOrNull()
+        val agent = GoTrustAgent.instance
+        return listOf(
+            if (enrolled) "fingerprint ok" else "no fingerprint enrolled",
+            when (listed) { true -> "service allowed"; false -> "service not allowed"; null -> "can't read system list" },
+            when { agent == null -> "service not started"; agent.canRenew -> "service running"; else -> "service running, but this Android can't renew trust" },
+            "last: $last",
+        ).joinToString(" · ")
+    }
+
+    private fun lockUtils(context: Context): Any = Class.forName("com.android.internal.widget.LockPatternUtils").getConstructor(Context::class.java).newInstance(context)
+    private val userId get() = android.os.Process.myUserHandle().hashCode()
+
+    @Suppress("UNCHECKED_CAST")
+    private fun enabledAgents(context: Context): Collection<ComponentName> =
+        lockUtils(context).let { it.javaClass.getMethod("getEnabledTrustAgents", Int::class.javaPrimitiveType).invoke(it, userId) as? Collection<ComponentName> } ?: emptyList()
+
     /** True when everything is in place: switched on, Android has started our agent, a fingerprint is enrolled. */
     fun ready(context: Context): Boolean {
         load(context)
@@ -74,17 +101,21 @@ object DirectUnlock {
     fun setup(context: Context) {
         load(context)
         if (!active) return
+        if (GoTrustAgent.instance != null) return
         runCatching {
             val me = ComponentName(context, GoTrustAgent::class.java)
-            val utils = Class.forName("com.android.internal.widget.LockPatternUtils").getConstructor(Context::class.java).newInstance(context)
-            val user = android.os.Process.myUserHandle().hashCode()
-            @Suppress("UNCHECKED_CAST")
-            val current = utils.javaClass.getMethod("getEnabledTrustAgents", Int::class.javaPrimitiveType).invoke(utils, user) as? Collection<ComponentName> ?: emptyList()
+            val utils = lockUtils(context)
+            val current = enabledAgents(context)
             if (me !in current) {
-                utils.javaClass.getMethod("setEnabledTrustAgents", Collection::class.java, Int::class.javaPrimitiveType).invoke(utils, current + me, user)
-                Log.i(TAG, "Enabled GoStupid as a trust agent")
+                utils.javaClass.getMethod("setEnabledTrustAgents", Collection::class.java, Int::class.javaPrimitiveType).invoke(utils, current + me, userId)
+                note("Asked Android to allow the unlock service")
             }
-        }.onFailure { Log.w(TAG, "Couldn't enable the trust agent (not a system app here?)", it) }
+            // Nudge Android to (re)start its trust agents, in case it hasn't picked ours up yet.
+            runCatching {
+                val tm = context.getSystemService("trust")
+                tm?.javaClass?.getMethod("reportEnabledTrustAgentsChanged", Int::class.javaPrimitiveType)?.invoke(tm, userId)
+            }
+        }.onFailure { note("Couldn't allow the unlock service: ${it.cause?.javaClass?.simpleName ?: it.javaClass.simpleName}") }
     }
 
     /** Listens for a finger on the sensor. One result per call: start again after each. */
@@ -98,10 +129,10 @@ object DirectUnlock {
                 override fun onAuthenticationFailed() = onMiss()
                 override fun onAuthenticationError(code: Int, message: CharSequence?) {
                     if (cancel === signal) cancel = null
-                    if (code != FingerprintManager.FINGERPRINT_ERROR_CANCELED) { Log.i(TAG, "Fingerprint stopped: $code $message"); onStopped() }
+                    if (code != FingerprintManager.FINGERPRINT_ERROR_CANCELED) { note("Reader stopped: $message ($code)"); onStopped() }
                 }
             }, null)
-        }.onFailure { Log.w(TAG, "Couldn't start the fingerprint reader", it); cancel = null; onStopped() }
+        }.onFailure { note("Couldn't start the reader: ${it.javaClass.simpleName}"); cancel = null; onStopped() }
     }
 
     fun stopListening() {
@@ -160,6 +191,7 @@ class GoTrustAgent : TrustAgentService() {
     // Read from the phone's own Android, never assumed. Without the renewable flag we never grant
     // trust at all: plain trust would keep the phone open.
     private val renewable = flag("FLAG_GRANT_TRUST_TEMPORARY_AND_RENEWABLE")
+    val canRenew get() = renewable != null
     private val byUser = flag("FLAG_GRANT_TRUST_INITIATED_BY_USER") ?: 0
     private val dismiss = flag("FLAG_GRANT_TRUST_DISMISS_KEYGUARD") ?: 0
 

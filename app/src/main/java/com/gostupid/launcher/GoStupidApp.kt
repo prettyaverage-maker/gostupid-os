@@ -19,6 +19,7 @@ class GoStupidApp : Application() {
                 if (Sound.inCall(context)) return
                 LockState.lock()
                 com.gostupid.launcher.lock.DirectUnlock.onScreenOff(context)
+                com.gostupid.launcher.lock.LiftToWake.arm(context)
                 // Device owners may start activities from the background, so the lock screen is ready on wake.
                 runCatching {
                     context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -33,6 +34,7 @@ class GoStupidApp : Application() {
         ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 com.gostupid.launcher.lock.DirectUnlock.onScreenOn(context)
+                com.gostupid.launcher.lock.LiftToWake.disarm(context)
                 LockState.wakes++
             }
         }, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)

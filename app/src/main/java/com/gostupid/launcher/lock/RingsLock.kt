@@ -160,20 +160,26 @@ fun RingsLock(status: Status, leaving: Boolean, onUnlock: () -> Unit, onHomeRead
     // Direct unlock: read the fingerprint right here on the ring. A match asks Android to unlock;
     // if Android won't take it (after a reboot it wants the PIN), fall back to its own prompt.
     val wakes = LockState.wakes
-    LaunchedEffect(leaving, wakes) {
-        if (leaving) { DirectUnlock.stopListening(); return@LaunchedEffect }
+    var reading by remember { mutableStateOf(false) }
+    var retry by remember { mutableStateOf(0) }
+    LaunchedEffect(leaving, wakes, retry) {
+        if (leaving) { DirectUnlock.stopListening(); reading = false; return@LaunchedEffect }
         val awake = context.getSystemService(android.os.PowerManager::class.java).isInteractive
-        if (!awake || !DirectUnlock.ready(context)) return@LaunchedEffect
+        DirectUnlock.setup(context)
+        if (!awake || !DirectUnlock.ready(context)) { reading = false; return@LaunchedEffect }
+        reading = true
         DirectUnlock.listen(
             context,
             onMatch = {
                 scope.launch {
-                    if (!DirectUnlock.unlock()) onUnlock()
-                    else { delay(1500); if (LockState.locked && !LockState.leaving) onUnlock() }
+                    DirectUnlock.note("Fingerprint matched")
+                    if (!DirectUnlock.unlock()) { DirectUnlock.note("No unlock service: used Android's prompt"); onUnlock() }
+                    else { delay(900); if (LockState.locked && !LockState.leaving) { DirectUnlock.note("Android didn't accept the unlock: used its prompt"); onUnlock() } else DirectUnlock.note("Unlocked directly") }
                 }
             },
             onMiss = { scope.launch { ringMiss.snapTo(1f); ringMiss.animateTo(0f, tween(450)) } },
-            onStopped = {},
+            // The reader stopped (too many tries, or the sensor was busy): try again shortly.
+            onStopped = { reading = false; scope.launch { delay(1200); retry++ } },
         )
     }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { DirectUnlock.stopListening() } }
@@ -182,8 +188,8 @@ fun RingsLock(status: Status, leaving: Boolean, onUnlock: () -> Unit, onHomeRead
         if (!leaving || started) return@LaunchedEffect
         started = true
         // The ring answers the fingerprint: a flash, one ripple, then it fades.
-        launch { ringFlash.snapTo(1f); ringFlash.animateTo(0f, tween(650)) }
-        launch { ringRipple.snapTo(0f); ringRipple.animateTo(1f, tween(600)) }
+        launch { ringFlash.snapTo(1f); ringFlash.animateTo(0f, tween(380)) }
+        launch { ringRipple.snapTo(0f); ringRipple.animateTo(1f, tween(380)) }
         val all = lines.flatMap { l -> l.text.indices.filter { l.text[it] != ' ' }.map { l to it } }
         val maxD = all.maxOfOrNull { (l, i) -> l.centers[i]?.let { hypot(it.x - hole.center.x, it.y - hole.center.y) } ?: 0f }?.coerceAtLeast(1f) ?: 1f
         lines.forEach { l ->
@@ -191,8 +197,8 @@ fun RingsLock(status: Status, leaving: Boolean, onUnlock: () -> Unit, onHomeRead
                 if (ch == ' ') null else {
                     val d = l.centers[i]?.let { hypot(it.x - hole.center.x, it.y - hole.center.y) } ?: maxD
                     Flight(
-                        delay = Random.nextInt(0, 520) + (d / maxD * 180).roundToInt(),
-                        duration = Random.nextInt(520, 980),
+                        delay = Random.nextInt(0, 240) + (d / maxD * 90).roundToInt(),
+                        duration = Random.nextInt(340, 600),
                         bend = (if (Random.nextBoolean()) 1 else -1) * Random.nextFloat().let { 40f + it * 150f },
                         spin = (if (Random.nextBoolean()) 1 else -1) * (90f + Random.nextFloat() * 530f),
                         along = .25f + Random.nextFloat() * .35f,
@@ -212,10 +218,10 @@ fun RingsLock(status: Status, leaving: Boolean, onUnlock: () -> Unit, onHomeRead
                 landed++
                 val now = System.currentTimeMillis()
                 if (now - lastFlare > 70) { lastFlare = now; Halo.emit(HaloEvent.Absorb) }
-                if (!homeShown && landed > flights.size * .7f) {
+                if (!homeShown && landed > flights.size * .5f) {
                     homeShown = true
                     onHomeReady()
-                    scope.launch { backdrop.animateTo(0f, tween(450)) }
+                    scope.launch { backdrop.animateTo(0f, tween(260)) }
                 }
             }
         }
@@ -229,8 +235,9 @@ fun RingsLock(status: Status, leaving: Boolean, onUnlock: () -> Unit, onHomeRead
     BoxWithConstraints(
         Modifier.fillMaxSize()
             .background(Color.Black.copy(alpha = backdrop.value))
-            // Touching the lock (outside a fingerprint) asks Android for the PIN instead.
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = !leaving, onClick = onUnlock),
+            // While the ring is reading fingerprints itself, touching the screen does nothing: only "PIN" asks
+            // Android. If the direct read isn't available, a touch falls back to Android's own prompt.
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = !leaving && !reading, onClick = onUnlock),
     ) {
         val wPx = constraints.maxWidth.toFloat()
         val hPx = constraints.maxHeight.toFloat()

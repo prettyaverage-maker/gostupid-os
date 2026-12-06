@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
@@ -256,7 +257,20 @@ class TogetherScreenshotTest {
         assertEquals(BlockType.Bullet to "oat milk", again.blocks[1].type to again.blocks[1].text)
     }
     @Test fun camera() { show(Word.Camera); compose.onNodeWithText("FULL →").assertExists(); shot("08-camera") }
-    @Test fun maps() { show(Word.Maps); compose.onNodeWithText("Where to?").assertExists(); shot("07-maps") }
+    @Test
+    fun mapsOpensTheMap() {
+        var opened: Screen? = null
+        compose.setContent { GoTheme { TogetherScreen(status = status, data = sample(), open = { opened = it }) } }
+        compose.mainClock.advanceTimeBy(600)
+        compose.onNodeWithText("maps").performClick()
+        compose.mainClock.advanceTimeBy(300)
+        assertEquals(Screen.Maps, opened)
+        // Typing it does the same.
+        opened = null
+        compose.onNodeWithTag("say-it").performTextInput("map")
+        compose.onNodeWithTag("say-it").performImeAction()
+        assertEquals(Screen.Maps, opened)
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
