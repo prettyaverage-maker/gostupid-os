@@ -2,7 +2,7 @@
 phase: 13
 name: Build notes from the phone
 branch: prototype/together
-status: in_progress
+status: done
 started: 2026-12-07
 depends_on: [11, 12]
 ---

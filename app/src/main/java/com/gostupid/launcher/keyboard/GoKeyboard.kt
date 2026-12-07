@@ -332,7 +332,7 @@ class GoKeyboard : InputMethodService() {
         ) { all -> prefs.edit().clear().apply { all.forEach { (k, v) -> putInt(k, v) } }.apply() }
         // The list is read off the main thread; until it's there the keyboard simply offers nothing.
         Thread({
-            runCatching { lexicon = Lexicon.load(assets.open("keyboard/en.txt.gz")) }.onFailure { Log.w("GoKeyboard", "No word list", it) }
+            runCatching { lexicon = Lexicon.load(assets.open("keyboard/en.txt")) }.onFailure { Log.w("GoKeyboard", "No word list", it) }
             // Your contacts' first names are words too.
             runCatching { com.gostupid.launcher.contacts.ContactsRepository(this).all().forEach { c -> c.name.split(' ').firstOrNull()?.let { keep += it.lowercase() } } }
         }, "keyboard-words").start()

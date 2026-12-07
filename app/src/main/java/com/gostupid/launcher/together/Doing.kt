@@ -58,7 +58,12 @@ fun perform(context: Context, act: Act, now: Long = System.currentTimeMillis()):
             Control.Airplane -> Airplane.set(context, act.on)
             Control.Data -> MobileData.set(context, act.on)
         }
-        Done(if (ok) "${act.what.label.replaceFirstChar { it.uppercase() }} ${if (act.on) "on" else "off"}" else "Couldn't switch ${act.what.label} from here")
+        when {
+            ok -> Done("${act.what.label.replaceFirstChar { it.uppercase() }} ${if (act.on) "on" else "off"}")
+            // An ordinary install can't flip this itself: Android's own switch opens instead.
+            act.what != Control.Torch && com.gostupid.launcher.system.Privilege.open(context, com.gostupid.launcher.system.Privilege.switchFor(act.what.name.lowercase())) -> Done(null)
+            else -> Done("Couldn't switch ${act.what.label} from here")
+        }
     }
     is Act.Ringer -> {
         val got = Sound.set(context, when (act.mode) { "silent" -> SoundMode.Silent; "vibrate" -> SoundMode.Vibrate; else -> SoundMode.Ring })

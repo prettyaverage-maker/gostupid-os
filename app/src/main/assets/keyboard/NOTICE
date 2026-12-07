@@ -1,4 +1,4 @@
-en.txt.gz is derived from the English word list of the Android Open Source Project's keyboard
+en.txt is derived from the English word list of the Android Open Source Project's keyboard
 (packages/inputmethods/LatinIME, dictionaries/en_wordlist.combined.gz), Copyright The Android Open
 Source Project, licensed under the Apache License, Version 2.0
 (http://www.apache.org/licenses/LICENSE-2.0). It was filtered and reformatted by

@@ -13,10 +13,12 @@ android {
         applicationId = "com.gostupid.launcher"
         minSdk = 31
         targetSdk = 35
-        versionCode = 42
-        versionName = "0.34.0"
+        versionCode = 43
+        versionName = "0.35.0"
         // The Nothing Phone (1) is arm64; skipping other ABIs keeps MapLibre's native code small.
         ndk { abiFilters += "arm64-v8a" }
+        // -Pstandalone: an ordinary launcher APK for another phone. Same code; it finds out at run time what it may do.
+        manifestPlaceholders["testOnly"] = if (project.hasProperty("standalone")) "false" else "true"
     }
 
     // One fixed key for every build, so `adb install -r` keeps updating the device-owner app

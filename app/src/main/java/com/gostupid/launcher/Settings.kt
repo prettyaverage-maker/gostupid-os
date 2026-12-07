@@ -153,7 +153,14 @@ fun SettingsScreen(
                             "Keyboard",
                             if (mine) "GoStupid" else "Android",
                             detail = if (mine) "Round keys in black and white. Tap for Android's keyboard" else "Tap for GoStupid's round keys",
-                        ) { keys.apply(context, !mine); refresh() }
+                        ) {
+                            // On another phone GoStupid can't change the keyboard itself: Android's list opens for you to switch it on.
+                            if (!keys.apply(context, !mine) || (!mine && !keys.isCurrent(context))) {
+                                if (com.gostupid.launcher.system.Privilege.open(context, android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS))
+                                    com.gostupid.launcher.ui.Notice.show("Switch on GoStupid in the list, then pick it from the keyboard button")
+                            }
+                            refresh()
+                        }
                         if (mine) {
                             com.gostupid.launcher.settings.ToggleRow("Suggest words", keys.suggestions(context), detail = "Three words above the keys as you type") { keys.setSuggestions(context, it); refresh() }
                             com.gostupid.launcher.settings.ToggleRow("Fix slips", keys.fixes(context), detail = "On space. Backspace straight after puts back what you typed") { keys.setFixes(context, it); refresh() }
@@ -182,6 +189,20 @@ fun SettingsScreen(
 
                     SettingsSection("System") {
                         SystemPages.system.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
+                    }
+
+                    SettingsSection("Android") {
+                        val missing = remember(tick) { com.gostupid.launcher.system.Privilege.missing(context) }
+                        val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
+                        if (missing.isNotEmpty()) SettingRow("Permissions", "${missing.size} to allow", detail = "Contacts, calls, texts, camera, location: what the tools need") {
+                            runCatching { ask.launch(missing.toTypedArray()) }
+                        }
+                        SettingRow("All of Android's settings", "", detail = if (com.gostupid.launcher.system.Privilege.builtIn(context)) "Everything the phone can do, in the same black and white" else "Everything this phone can do") {
+                            SystemPages.open(context, com.gostupid.launcher.settings.SystemPage("All of Android's settings", "", android.provider.Settings.ACTION_SETTINGS))
+                        }
+                        if (!com.gostupid.launcher.system.Privilege.builtIn(context)) SettingRow("Home app", "", detail = "Make GoStupid what the home gesture opens") {
+                            com.gostupid.launcher.system.Privilege.open(context, android.provider.Settings.ACTION_HOME_SETTINGS)
+                        }
                     }
 
                     SettingsSection("Data & Storage") {

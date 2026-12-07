@@ -260,19 +260,23 @@ fun QuickPanel(status: Status, onClose: () -> Unit, open: (Screen) -> Unit) {
     val (tick, refresh) = rememberRefresh(1_500)
     fun needsOwner() = Notice.show("Needs the lockdown (device owner) to be active")
     fun needsOs() = Notice.show("Needs GoStupidOS, where GoStupid is part of the system")
+    // Where GoStupid can't flip a switch itself (an ordinary install on another phone), Android's own switch opens instead.
+    fun orAndroid(what: String, ok: Boolean, otherwise: () -> Unit) {
+        if (!ok && !com.gostupid.launcher.system.Privilege.open(context, com.gostupid.launcher.system.Privilege.switchFor(what))) otherwise()
+    }
     fun go(screen: Screen) { onClose(); open(screen) }
 
     key(tick) {
         val sound = Sound.mode(context)
         val tiles = listOf(
             Tile("wi-fi", if (wifi.enabled) wifi.connectedSsid ?: "on" else "off", on = wifi.enabled,
-                tap = { if (!wifi.setEnabled(!wifi.enabled)) needsOwner(); refresh() }, hold = { go(Screen.Wifi) }),
+                tap = { orAndroid("wifi", wifi.setEnabled(!wifi.enabled)) { needsOwner() }; refresh() }, hold = { go(Screen.Wifi) }),
             Tile("bluetooth", if (bluetooth.enabled) "on" else "off", on = bluetooth.enabled,
-                tap = { if (!bluetooth.setEnabled(!bluetooth.enabled)) needsOwner(); refresh() }, hold = { go(Screen.Bluetooth) }),
+                tap = { orAndroid("bluetooth", bluetooth.setEnabled(!bluetooth.enabled)) { needsOwner() }; refresh() }, hold = { go(Screen.Bluetooth) }),
             Tile("mobile data", if (MobileData.isOn(context)) "on" else "off", on = MobileData.isOn(context),
-                tap = { if (!MobileData.set(context, !MobileData.isOn(context))) needsOs(); refresh() }, hold = { go(Screen.Mobile) }),
+                tap = { orAndroid("data", MobileData.set(context, !MobileData.isOn(context))) { needsOs() }; refresh() }, hold = { go(Screen.Mobile) }),
             Tile("airplane", if (Airplane.isOn(context)) "on" else "off", on = Airplane.isOn(context),
-                tap = { if (!Airplane.set(context, !Airplane.isOn(context))) needsOs(); refresh() }, hold = { go(Screen.Mobile) }),
+                tap = { orAndroid("airplane", Airplane.set(context, !Airplane.isOn(context))) { needsOs() }; refresh() }, hold = { go(Screen.Mobile) }),
             Tile("torch", if (Torch.isOn) "on" else "off", on = Torch.isOn, tap = { Torch.toggle(context); refresh() }, hold = {}),
             Tile("sound", sound.label.lowercase(), on = sound == com.gostupid.launcher.system.SoundMode.Ring, tap = { Sound.cycle(context); refresh() }, hold = { go(Screen.Settings) }),
             Tile("auto brightness", if (Brightness.auto(context)) "on" else "off", on = Brightness.auto(context),

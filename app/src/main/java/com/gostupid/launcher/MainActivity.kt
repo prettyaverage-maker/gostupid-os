@@ -84,6 +84,22 @@ class MainActivity : ComponentActivity() {
         // A cold start (not a rotation or a return): the home screen plays its arrival.
         if (savedInstanceState == null && !LockState.locked) TogetherLayout.freshStart = true
         setContent { GoTheme { App(onUnlock = ::unlock) } }
+        askOnce()
+    }
+
+    private val askPermissions = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { }
+
+    /**
+     * On GoStupidOS the tools' permissions are granted for them. Installed as an ordinary launcher,
+     * GoStupid asks for them once, the first time it opens; Settings → Android asks again.
+     */
+    private fun askOnce() {
+        if (Lockdown.isActive(this)) return
+        val prefs = getSharedPreferences("layout", MODE_PRIVATE)
+        val missing = com.gostupid.launcher.system.Privilege.missing(this)
+        if (missing.isEmpty() || prefs.getBoolean("asked_permissions", false)) return
+        prefs.edit().putBoolean("asked_permissions", true).apply()
+        runCatching { askPermissions.launch(missing.toTypedArray()) }
     }
 
     override fun onNewIntent(intent: Intent) {

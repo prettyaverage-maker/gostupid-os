@@ -21,7 +21,7 @@ current_phase: 10
 # LightOS — Project State
 
 ## Current Status
-**Phases 11 and 12 complete** on `prototype/together` (0.34.0 release build, 149 tests): the say-it line understands sentences (rules, then Qwen3 1.7B on the phone), and the tools are rebuilt as picked (phone C · messages A · notes B · camera A · maps B). Next: measurements on the phone, then the deeper pages in the new look. The project pivoted on 2026-12-06 from the LightOS v1 roadmap (tabs, widgets) to the Together design: say-it line, what-needs-you card, tool names that open in place, halo around the camera hole. Phases 1–6 below are the superseded roadmap and are kept for history.
+**Phase 13 complete** on `prototype/together` (0.35.0 release build, 167 tests): the user's build notes from the phone. Notes are one page of text, tools are one-handed, the say-it rules know many more ways of asking, the keyboard has bigger keys and predictive text, Android's settings are themed black, and there is a standalone launcher APK for other phones. Next: phase 14 (MMS and other apps' messages), phase 15 (talk to it), and the OS rebuild items (first-boot lock screen, direct fingerprint, boot animation).
 
 ## Phase Progress
 | Phase | Name | Status | Started | Completed | Notes |
@@ -35,7 +35,10 @@ current_phase: 10
 | 10.2 | Hands and first impressions | ✅ Done (0.32.0) | 2026-12-06 | 2026-12-06 | Swipes that undo themselves, GoStupid keyboard, sent text lands in thread, own icon and black start-up, new boot animation in the OS kit. See phases/10.2-hands/SUMMARY.md |
 | 11 | Say it, understood | ✅ Done (0.34.0) | 2026-12-06 | 2026-12-06 | Instant rules, then Qwen3 1.7B through llama.cpp for what they miss; grammar-locked to eleven actions, checked in code, nothing runs without Go. Phone measurements pending. See phases/11-say-it-understood/SUMMARY.md |
 | 12 | Tools as picked | ✅ Done (0.34.0) | 2026-12-06 | 2026-12-06 | Phone C (keypad that spells names), Messages A (inbox, bubbles), Notes B, Camera A (in the card, roll in place), Maps B (map first, Where to? at the bottom). See phases/12-tools-as-picked/SUMMARY.md |
-| 13 | Every page in the new look | ⏳ Next | — | — | Deeper pages (map sheets and navigation, in-call, Contacts, Clock, Calculator, Markets, Wi-Fi list) |
+| 13 | Build notes from the phone | ✅ Done (0.35.0) | 2026-12-07 | 2026-12-07 | One-page notes, one-handed tools, smarter say-it rules, predictive keyboard, black Android settings, standalone launcher APK. See phases/13-build-notes/SUMMARY.md |
+| 14 | Messages, wider | ⏳ Next | — | — | MMS; Telegram/WhatsApp/Messenger through their notifications. RCS is not possible |
+| 15 | Talk to it | ⏳ Planned | — | — | On-device speech-to-text (whisper.cpp) into the say-it line, spoken replies |
+| 16 | Every page in the new look | ⏳ Planned | — | — | Map sheets and navigation, in-call, Contacts, Clock, Calculator, Markets, Wi-Fi list |
 | 2 | Widget System Core | ⏳ Pending | — | — | Depends on Phase 1 |
 | 3 | Widget Implementations | ⏳ Pending | — | — | Depends on Phase 2 |
 | 4 | Gesture Navigation | ⏳ Pending | — | — | Depends on Phase 1 |

@@ -18,9 +18,32 @@ object SystemTheme {
     const val MONOCHROME = """{"android.theme.customization.theme_style":"MONOCHROMATIC","android.theme.customization.color_source":"preset"}"""
 
     fun apply(context: Context) {
+        // Only where GoStupid is the phone. As a launcher on someone's other phone it leaves their wallpaper and theme alone.
+        if (!Privilege.builtIn(context)) return
         blackWallpaper(context)
         monochromePalette(context)
+        blackAndroid(context)
         debuggingOnFirstBoot(context)
+    }
+
+    /**
+     * Android's own screens (Settings, dialogs, the PIN pad) in black and white: dark mode, with
+     * LineageOS's pure-black backgrounds. With the monochrome palette above, the phone's full
+     * settings then look like the rest of GoStupid. Dark mode set this way shows after a restart.
+     */
+    private fun blackAndroid(context: Context) {
+        val prefs = context.getSharedPreferences("system_theme", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("black", false)) return
+        var done = true
+        if (canSetPalette(context)) done = runCatching { Settings.Secure.putInt(context.contentResolver, "ui_night_mode", 2) }.isSuccess && done
+        // LineageOS keeps "use black for dark mode" in its own settings store.
+        done = runCatching {
+            context.contentResolver.call(
+                android.net.Uri.parse("content://lineagesettings/system"), "PUT_system", "berry_black_theme",
+                android.os.Bundle().apply { putString("value", "1"); putInt("_user", android.os.Process.myUserHandle().hashCode()) },
+            )
+        }.onFailure { android.util.Log.w("GoTheme", "Couldn't switch on the black theme", it) }.isSuccess && done
+        if (done) prefs.edit().putBoolean("black", true).apply()
     }
 
     /**

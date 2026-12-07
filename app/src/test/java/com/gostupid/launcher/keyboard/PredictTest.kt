@@ -12,7 +12,13 @@ import java.io.File
 class PredictTest {
     companion object {
         lateinit var words: Lexicon
-        @BeforeClass @JvmStatic fun load() { words = Lexicon.load(File("src/main/assets/keyboard/en.txt.gz").inputStream()) }
+        @BeforeClass @JvmStatic fun load() { words = Lexicon.load(File("src/main/assets/keyboard/en.txt").inputStream()) }
+    }
+
+    /** Android's packaging unpacks and renames .gz assets, so one would not be found under its own name on the phone. */
+    @Test
+    fun noAssetIsGzipped() {
+        assertTrue(File("src/main/assets").walk().none { it.isFile && it.extension == "gz" })
     }
 
     @Test

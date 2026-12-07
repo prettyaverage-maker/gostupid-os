@@ -1,7 +1,6 @@
 package com.gostupid.launcher.keyboard
 
 import java.io.InputStream
-import java.util.zip.GZIPInputStream
 
 /**
  * The keyboard's words: what counts as a word, what the start of one could become, and what a slip
@@ -103,8 +102,8 @@ class Lexicon(entries: List<Entry>, private val slips: Map<String, String> = emp
             return kotlin.math.abs(ax - bx) <= 1.1f && kotlin.math.abs(ay - by) <= 1f
         }
 
-        /** Reads the list the build script wrote (gzipped lines of word, frequency and flags). */
-        fun load(stream: InputStream): Lexicon = GZIPInputStream(stream).bufferedReader().use { parse(it.lineSequence()) }
+        /** Reads the list the build script wrote (lines of word, frequency and flags). */
+        fun load(stream: InputStream): Lexicon = stream.bufferedReader().use { parse(it.lineSequence()) }
 
         fun parse(lines: Sequence<String>): Lexicon {
             val entries = ArrayList<Entry>(100_000)

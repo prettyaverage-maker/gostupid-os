@@ -4,7 +4,8 @@
 
     python3 tools/keyboard/build-wordlist.py en_wordlist.combined.gz
 
-Writes app/src/main/assets/keyboard/en.txt.gz: one entry per line.
+Writes app/src/main/assets/keyboard/en.txt (plain text: Android's packaging unpacks .gz assets and
+renames them, and compresses plain ones itself): one entry per line.
     word<TAB>frequency            a word (frequency 1-255, higher is commoner)
     word<TAB>frequency<TAB>x      a word that is accepted but never suggested
     typo<TAB>=<TAB>correction     a known slip and what was meant ("im" -> "I'm")
@@ -13,7 +14,7 @@ import gzip, pathlib, re, sys
 
 MIN_FREQ = 35     # below this the list is mostly rare forms and names
 src = gzip.open(sys.argv[1], "rt", encoding="utf-8")
-out = pathlib.Path(__file__).resolve().parents[2] / "app/src/main/assets/keyboard/en.txt.gz"
+out = pathlib.Path(__file__).resolve().parents[2] / "app/src/main/assets/keyboard/en.txt"
 
 words, fixes, pending = {}, {}, None
 for raw in src:
@@ -36,7 +37,7 @@ for raw in src:
         m = re.match(r"shortcut=(.*?),f=(\w+)", line)
         if m and m.group(2) == "whitelist" and " " not in m.group(1): fixes[pending.lower()] = m.group(1)
 
-with gzip.open(out, "wt", encoding="utf-8", compresslevel=9) as f:
+with open(out, "w", encoding="utf-8") as f:
     for key in sorted(words):
         word, freq, hidden = words[key]
         f.write(f"{word}\t{freq}" + ("\tx" if hidden else "") + "\n")
