@@ -18,6 +18,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -150,17 +152,6 @@ class TogetherLogicTest {
 
     @Test
     fun notesBehaveLikeBlocks() {
-        assertEquals(BlockType.Bullet to "milk", shortcut("- milk"))
-        assertEquals(BlockType.Todo to "call the vet", shortcut("[] call the vet"))
-        assertEquals(BlockType.Heading to "Trip", shortcut("# Trip"))
-        assertEquals(null, shortcut("plain"))
-        // Return in a to-do carries on as a to-do; in a heading it drops to plain text.
-        val todo = Block(1, BlockType.Todo, "milk", done = true)
-        assertEquals(listOf(BlockType.Todo, BlockType.Todo), afterReturn(todo, "milk", "", 2).map { it.type })
-        assertTrue(!afterReturn(todo, "milk", "", 2)[1].done)
-        assertEquals(BlockType.Text, afterReturn(Block(1, BlockType.Heading, "Trip"), "Trip", "", 2)[1].type)
-        // Return on an empty list line steps out of the list instead of adding another.
-        assertEquals(listOf(Block(1, BlockType.Text, "")), afterReturn(Block(1, BlockType.Bullet, ""), "", "", 2))
         // The old page moves over, and everything survives saving.
         val moved = migrateNote("Groceries\nmilk\n\neggs", 100)
         assertEquals("Groceries", moved.single().title)
@@ -255,7 +246,7 @@ class TogetherScreenshotTest {
         // A notification or "call maya" asks for a tool: it opens here, not on another screen.
         compose.runOnIdle { TogetherLayout.wanted = Word.Notes }
         compose.mainClock.advanceTimeBy(1200)
-        compose.onNodeWithText("+ NEW NOTE").assertExists()
+        compose.onNodeWithTag("new-note").assertExists()
         compose.runOnIdle { assertEquals(null, TogetherLayout.wanted) }
     }
 
@@ -269,20 +260,22 @@ class TogetherScreenshotTest {
         compose.onNodeWithText("Groceries").performClick()
         compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithText("‹ NOTES").assertExists()
-        compose.onNodeWithText("sourdough").assertExists()
-        // Turn the first line into a to-do and tick it.
-        compose.onNodeWithTag("block-0").performClick()
+        compose.onNodeWithText("sourdough", substring = true).assertExists()
+        // Turn the first line into a to-do with the ring icon at the bottom, then tick it by tapping its ring.
+        compose.onNodeWithTag("note-body").performTouchInput { down(androidx.compose.ui.geometry.Offset(120f, 40f)); up() }
         compose.mainClock.advanceTimeBy(200)
-        compose.onNodeWithText("TO-DO").performClick()
+        compose.onNodeWithTag("kind-Todo").performClick()
         compose.mainClock.advanceTimeBy(200)
-        compose.onNodeWithTag("tick-0").performClick()
+        compose.onNodeWithTag("note-body").performTouchInput { down(androidx.compose.ui.geometry.Offset(24f, 40f)); up() }
         compose.mainClock.advanceTimeBy(200)
         shot("06b-note")
         val saved = NotesStore(ApplicationProvider.getApplicationContext()).all().single()
         assertEquals(BlockType.Todo, saved.blocks[0].type)
         assertTrue(saved.blocks[0].done)
-        // Typing "- " at the start of a new plain line makes it a bullet.
-        compose.onNodeWithTag("block-1").performTextReplacement("- oat milk")
+        // The whole note is one field: its text is every line, so select-all takes all of it.
+        compose.onNodeWithTag("note-body").assertTextContains("sourdough", substring = true)
+        // Typing "- " at the start of a line makes it a bullet.
+        compose.onNodeWithTag("note-body").performTextReplacement("● milk\n- oat milk")
         compose.mainClock.advanceTimeBy(200)
         val again = NotesStore(ApplicationProvider.getApplicationContext()).all().single()
         assertEquals(BlockType.Bullet to "oat milk", again.blocks[1].type to again.blocks[1].text)

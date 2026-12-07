@@ -14,6 +14,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -74,24 +83,6 @@ data class Note(val id: Long, val title: String = "", val blocks: List<Block> = 
     }
     /** Plain text, title first: what the home card and lock screen read. */
     fun asText() = (listOf(name) + blocks.filter { it.text.isNotBlank() && !(title.isBlank() && it.text == name) }.map { it.text }).joinToString("\n")
-}
-
-/** Typing these at the start of a plain line turns it into something else, like in Notion. */
-fun shortcut(text: String): Pair<BlockType, String>? = when {
-    text.startsWith("- ") || text.startsWith("* ") -> BlockType.Bullet to text.drop(2)
-    text.startsWith("[] ") -> BlockType.Todo to text.drop(3)
-    text.startsWith("[ ] ") -> BlockType.Todo to text.drop(4)
-    text.startsWith("# ") -> BlockType.Heading to text.drop(2)
-    else -> null
-}
-
-/** Pressing return: a list carries on as a list; an empty list line steps back out to plain text. */
-fun afterReturn(block: Block, before: String, after: String, newId: Long): List<Block> = when {
-    block.type != BlockType.Text && before.isEmpty() && after.isEmpty() -> listOf(block.copy(type = BlockType.Text, text = "", done = false))
-    else -> listOf(
-        block.copy(text = before),
-        Block(newId, if (block.type == BlockType.Heading) BlockType.Text else block.type, after),
-    )
 }
 
 fun notesToJson(notes: List<Note>): String = JSONArray(notes.map { n ->
@@ -165,21 +156,24 @@ fun ColumnScope.NotesStage(start: NotesStart, onChanged: () -> Unit) {
     }
     fun reload() { notes = store.all(); onChanged() }
     fun fresh(): Note { val now = System.currentTimeMillis(); return Note(now, "", listOf(Block(now + 1)), now) }
+    // Back (the gesture, or ‹) steps out of a note to the list before it leaves the tool.
+    com.gostupid.launcher.ui.InnerBack(openId != null) { openId = null; reload() }
 
     // The list and a note trade places with a slide: forward into a note, back out to the list.
     Flow(openId, forward = openId != null, modifier = Modifier.weight(1f).fillMaxWidth()) { id ->
         Column(Modifier.fillMaxSize()) {
             if (id == null) {
-                Text("+ NEW NOTE", style = Label.copy(color = Ink), modifier = Modifier.clickable { openId = -1L }.padding(vertical = 12.dp))
-                LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                // Everything stacks up from the thumb: the newest note lowest, + NEW NOTE under it.
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true) {
                     items(notes, key = { it.id }) { n ->
-                        Column(Modifier.fillMaxWidth().clickable { openId = n.id }.padding(vertical = 11.dp)) {
+                        Column(Modifier.fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { openId = n.id }.padding(vertical = 11.dp)) {
                             Text(n.name, style = TextStyle(fontFamily = Outfit, fontSize = 21.sp, color = Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text((if (n.pinned) "PINNED · " else "") + "${n.summary} · ${shortTime(n.updated)}", style = Label.copy(fontSize = 11.sp, letterSpacing = 0.sp))
                         }
                     }
-                    if (notes.isEmpty()) item { Text("No notes yet", style = Label) }
+                    if (notes.isEmpty()) item { Text("No notes yet", style = Label, modifier = Modifier.padding(vertical = 12.dp)) }
                 }
+                Text("+ NEW NOTE", style = Label.copy(color = Ink), modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { openId = -1L }.padding(top = 14.dp, bottom = 18.dp).testTag("new-note"))
             } else {
                 val initial = remember(id) { notes.firstOrNull { it.id == id } ?: fresh() }
                 NoteEditor(
@@ -193,37 +187,76 @@ fun ColumnScope.NotesStage(start: NotesStart, onChanged: () -> Unit) {
     }
 }
 
+private val BodyStyle = TextStyle(fontFamily = Outfit, fontSize = 19.sp, lineHeight = 29.sp, color = Ink)
+
+/**
+ * How a note's text looks: the markers at the start of lines are styled away (a heading's is shrunk
+ * to nothing, a to-do's is drawn over as a ring) and the line takes its kind's style. The characters
+ * and their positions are untouched, so the cursor, selection and select-all behave as on plain text.
+ */
+internal fun styleNote(text: String, todoGap: androidx.compose.ui.unit.TextUnit): androidx.compose.ui.text.AnnotatedString {
+    val b = androidx.compose.ui.text.AnnotatedString.Builder(text)
+    // A to-do's marker is invisible and padded out to the ring's width, whatever the font makes of the character.
+    val gone = androidx.compose.ui.text.SpanStyle(color = Color.Transparent, letterSpacing = todoGap)
+    NoteText.lines(text).forEach { (start, line) ->
+        val end = start + line.length
+        when (NoteText.markerOf(line)) {
+            NoteText.HEADING -> {
+                b.addStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent, fontSize = 1.sp), start, start + 2)
+                b.addStyle(androidx.compose.ui.text.SpanStyle(fontSize = 25.sp, fontWeight = FontWeight.Medium), start + 2, end)
+            }
+            NoteText.BULLET -> {
+                b.addStyle(androidx.compose.ui.text.SpanStyle(color = Muted), start, start + 1)
+            }
+            NoteText.TODO -> {
+                b.addStyle(gone, start, start + 1)
+            }
+            NoteText.DONE -> {
+                b.addStyle(gone, start, start + 1)
+                b.addStyle(androidx.compose.ui.text.SpanStyle(color = Muted, textDecoration = TextDecoration.LineThrough), start + 2, end)
+            }
+        }
+    }
+    return b.toAnnotatedString()
+}
+
+/**
+ * One note: a title and one page of text. The page is a single field, so selecting, select-all,
+ * moving the cursor and scrolling work across the whole note, and the line being typed is kept
+ * above the keyboard. Everything you press is at the bottom, by the thumb.
+ */
 @Composable
 private fun ColumnScope.NoteEditor(initial: Note, onSave: (Note) -> Unit, onBack: () -> Unit, onDelete: () -> Unit) {
     var note by remember { mutableStateOf(initial) }
-    var focused by remember { mutableStateOf<Long?>(null) }
-    var wantFocus by remember { mutableStateOf<Long?>(if (initial.title.isBlank() && initial.blocks.all { it.text.isBlank() }) 0L else null) }
+    var body by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(NoteText.toText(initial.blocks))) }
     var confirmDelete by remember { mutableStateOf(false) }
-    var nextId by remember { mutableStateOf(System.currentTimeMillis()) }
-    fun newId() = ++nextId
-    fun change(n: Note) { note = n; onSave(n) }
-    fun setBlock(b: Block) = change(note.copy(blocks = note.blocks.map { if (it.id == b.id) b else it }))
+    var bodyFocused by remember { mutableStateOf(false) }
+    var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    val titleFocus = remember { FocusRequester() }
+    val bodyFocus = remember { FocusRequester() }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    // A to-do's marker is made 30dp wide, room for its ring. (Paragraph styles would give wrapped list
+    // lines a hanging indent, but inside a text field each styled paragraph gains an empty line.)
+    val todoGap = remember(density) { with(density) { (30.dp.toPx() - measurer.measure(NoteText.TODO, BodyStyle).size.width).coerceAtLeast(0f).toSp() } }
 
-    // Back to the list, pin, delete
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("‹ NOTES", style = Label.copy(color = Ink), modifier = Modifier.clickable(onClick = onBack).padding(vertical = 10.dp))
-        Spacer(Modifier.weight(1f))
-        Text(if (note.pinned) "UNPIN" else "PIN", style = Label, modifier = Modifier.clickable { change(note.copy(pinned = !note.pinned)) }.padding(10.dp))
-        Text(if (confirmDelete) "SURE?" else "DELETE", style = Label.copy(color = if (confirmDelete) Color(0xFFFF453A) else Muted),
-            modifier = Modifier.clickable { if (confirmDelete) onDelete() else confirmDelete = true }.padding(start = 10.dp, top = 10.dp, bottom = 10.dp))
+    fun save(n: Note) { note = n; onSave(n) }
+    fun setBody(text: String, cursor: Int) {
+        body = androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(cursor.coerceIn(0, text.length)))
+        save(note.copy(blocks = NoteText.toBlocks(text, note.id + 1)))
     }
+    // A new, empty note opens with the cursor in its title.
+    LaunchedEffect(Unit) { if (initial.title.isBlank() && initial.blocks.all { it.text.isBlank() }) runCatching { titleFocus.requestFocus() } }
 
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-        // Title
-        val titleFocus = remember { FocusRequester() }
-        LaunchedEffect(wantFocus) { if (wantFocus == 0L) { runCatching { titleFocus.requestFocus() }; wantFocus = null } }
-        Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp)) {
+        Box(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp)) {
             val style = TextStyle(fontFamily = Outfit, fontSize = 30.sp, fontWeight = FontWeight.Medium, color = Ink)
             if (note.title.isEmpty()) Text("Untitled", style = style.copy(color = Ghost))
             BasicTextField(
                 note.title, { v ->
-                    if (v.contains('\n')) { change(note.copy(title = v.replace("\n", ""))); wantFocus = note.blocks.firstOrNull()?.id }
-                    else change(note.copy(title = v))
+                    // Return in the title moves down into the page.
+                    if (v.contains('\n')) { save(note.copy(title = v.replace("\n", ""))); runCatching { bodyFocus.requestFocus() } }
+                    else save(note.copy(title = v))
                 },
                 textStyle = style, cursorBrush = SolidColor(Ink),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -231,77 +264,104 @@ private fun ColumnScope.NoteEditor(initial: Note, onSave: (Note) -> Unit, onBack
             )
         }
 
-        note.blocks.forEachIndexed { index, block ->
-            val requester = remember(block.id) { FocusRequester() }
-            LaunchedEffect(wantFocus) { if (wantFocus == block.id) { runCatching { requester.requestFocus() }; wantFocus = null } }
-            val style = when (block.type) {
-                BlockType.Heading -> TextStyle(fontFamily = Outfit, fontSize = 24.sp, fontWeight = FontWeight.Medium, color = Ink)
-                else -> TextStyle(
-                    fontFamily = Outfit, fontSize = 19.sp, color = if (block.done) Muted else Ink,
-                    textDecoration = if (block.done) TextDecoration.LineThrough else null,
-                )
-            }
-            Row(Modifier.fillMaxWidth().padding(vertical = if (block.type == BlockType.Heading) 8.dp else 5.dp), verticalAlignment = Alignment.Top) {
-                when (block.type) {
-                    BlockType.Todo -> Box(
-                        Modifier.padding(top = 3.dp, end = 12.dp).size(20.dp).clip(CircleShape)
-                            .then(if (block.done) Modifier.background(Ink) else Modifier.border(1.5.dp, Muted, CircleShape))
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { setBlock(block.copy(done = !block.done)) }
-                            .testTag("tick-${index}"),
-                    )
-                    BlockType.Bullet -> Text("•", style = style.copy(color = Muted), modifier = Modifier.width(22.dp))
-                    else -> Unit
-                }
-                Box(Modifier.weight(1f)) {
-                    if (block.text.isEmpty() && focused == block.id) Text(if (block.type == BlockType.Text) "Write, or start with -  []  #" else block.type.label.lowercase(), style = style.copy(color = Ghost, textDecoration = null))
-                    BasicTextField(
-                        block.text,
-                        { v ->
-                            val cut = v.indexOf('\n')
-                            if (cut >= 0) {
-                                // Return: split here and carry on in a new line of the same kind.
-                                val made = afterReturn(block, v.substring(0, cut), v.substring(cut + 1).replace("\n", " "), newId())
-                                change(note.copy(blocks = note.blocks.flatMap { if (it.id == block.id) made else listOf(it) }))
-                                wantFocus = made.last().id
-                            } else {
-                                val turned = if (block.type == BlockType.Text) shortcut(v) else null
-                                setBlock(if (turned != null) block.copy(type = turned.first, text = turned.second) else block.copy(text = v))
+        Box(Modifier.fillMaxWidth()) {
+            if (body.text.isEmpty()) Text("Write. Start a line with -  []  # for a list, a to-do or a heading", style = BodyStyle.copy(color = Ghost))
+            BasicTextField(
+                value = body,
+                onValueChange = { v ->
+                    if (v.text != body.text) {
+                        val tidy = NoteText.typed(body.text, v.text, v.selection.start)
+                        if (tidy != null) setBody(tidy.text, tidy.cursor)
+                        else { body = v; save(note.copy(blocks = NoteText.toBlocks(v.text, note.id + 1))) }
+                    } else if (v.selection.collapsed) {
+                        // Only the cursor moved: keep it out of the markers.
+                        val at = NoteText.snap(v.text, body.selection.start, v.selection.start)
+                        body = if (at == v.selection.start) v else v.copy(selection = androidx.compose.ui.text.TextRange(at))
+                    } else body = v
+                },
+                textStyle = BodyStyle, cursorBrush = SolidColor(Ink),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                visualTransformation = { t -> androidx.compose.ui.text.input.TransformedText(styleNote(t.text, todoGap), androidx.compose.ui.text.input.OffsetMapping.Identity) },
+                onTextLayout = { layout = it },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp).focusRequester(bodyFocus)
+                    .onFocusChanged { bodyFocused = it.isFocused }
+                    // A tap on a to-do's ring ticks it, before the field sees the tap.
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            val l = layout ?: return@awaitEachGesture
+                            val text = body.text
+                            val hit = NoteText.lines(text).firstOrNull { (start, line) ->
+                                NoteText.kindOf(line) == BlockType.Todo && start < l.layoutInput.text.length &&
+                                    runCatching { l.getBoundingBox(start).inflate(10.dp.toPx()).contains(down.position) }.getOrDefault(false)
+                            } ?: return@awaitEachGesture
+                            down.consume()
+                            val up = waitForUpOrCancellation(androidx.compose.ui.input.pointer.PointerEventPass.Initial) ?: return@awaitEachGesture
+                            up.consume()
+                            setBody(NoteText.toggle(text, hit.first), body.selection.start)
+                        }
+                    }
+                    // The rings are drawn where each to-do's marker sits.
+                    .drawBehind {
+                        val l = layout ?: return@drawBehind
+                        NoteText.lines(body.text).forEach { (start, line) ->
+                            val marker = NoteText.markerOf(line)
+                            if ((marker == NoteText.TODO || marker == NoteText.DONE) && start < l.layoutInput.text.length) runCatching {
+                                val box = l.getBoundingBox(start)
+                                val r = 8.5.dp.toPx()
+                                val c = Offset(box.left + r + 1.dp.toPx(), box.center.y)
+                                if (marker == NoteText.DONE) drawCircle(Ink, r, c)
+                                else drawCircle(Muted, r, c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
                             }
-                        },
-                        textStyle = style, cursorBrush = SolidColor(Ink),
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        modifier = Modifier.fillMaxWidth().focusRequester(requester)
-                            .onFocusChanged { if (it.isFocused) focused = block.id }
-                            // Backspace on an empty line: a list line becomes plain; a plain line is removed.
-                            .onPreviewKeyEvent { e ->
-                                if (e.type == KeyEventType.KeyDown && e.key == Key.Backspace && block.text.isEmpty()) {
-                                    if (block.type != BlockType.Text) setBlock(block.copy(type = BlockType.Text, done = false))
-                                    else if (note.blocks.size > 1) {
-                                        wantFocus = note.blocks.getOrNull(index - 1)?.id ?: 0L
-                                        change(note.copy(blocks = note.blocks.filter { it.id != block.id }))
-                                    }
-                                    true
-                                } else false
-                            }
-                            .testTag("block-$index"),
-                    )
-                }
-            }
+                        }
+                    }
+                    .testTag("note-body"),
+            )
         }
-        // Tap the empty space under the note to keep writing.
-        Box(Modifier.fillMaxWidth().height(120.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-            val last = note.blocks.lastOrNull()
-            if (last != null && last.text.isEmpty()) wantFocus = last.id
-            else { val b = Block(newId()); change(note.copy(blocks = note.blocks + b)); wantFocus = b.id }
+        // Tap the empty space under the note to keep writing at its end.
+        Box(Modifier.fillMaxWidth().height(160.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+            runCatching { bodyFocus.requestFocus() }
+            body = body.copy(selection = androidx.compose.ui.text.TextRange(body.text.length))
         })
     }
 
-    // What kind of line this is
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        val current = note.blocks.firstOrNull { it.id == focused }
-        BlockType.entries.forEach { t ->
-            Text(t.label, style = Label.copy(color = if (current?.type == t) Ink else Muted),
-                modifier = Modifier.clickable(enabled = current != null) { current?.let { setBlock(it.copy(type = t, done = it.done && t == BlockType.Todo)) } }.padding(vertical = 8.dp))
+    // By the thumb: back to the list, what kind of line this is, pin, delete.
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("‹ NOTES", style = Label.copy(color = Ink), modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onBack).padding(top = 12.dp, bottom = 12.dp, end = 10.dp))
+        val current = if (bodyFocused) NoteText.kindOf(body.text.substring(NoteText.lineStart(body.text, body.selection.start), NoteText.lineEnd(body.text, body.selection.start))) else null
+        BlockType.entries.forEach { kind ->
+            KindIcon(kind, lit = current == kind) {
+                if (!bodyFocused) runCatching { bodyFocus.requestFocus() }
+                NoteText.setKind(body.text, body.selection.start, kind).let { setBody(it.text, it.cursor) }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text(if (note.pinned) "UNPIN" else "PIN", style = Label, modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { save(note.copy(pinned = !note.pinned)) }.padding(horizontal = 8.dp, vertical = 12.dp))
+        Text(if (confirmDelete) "SURE?" else "DELETE", style = Label.copy(color = if (confirmDelete) Color(0xFFFF453A) else Muted),
+            modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (confirmDelete) onDelete() else confirmDelete = true }.padding(start = 8.dp, top = 12.dp, bottom = 12.dp))
+    }
+}
+
+/** What kind of line this is, as a picture: plain text, a heading, a to-do's ring, a bullet's dot. */
+@Composable
+private fun KindIcon(kind: BlockType, lit: Boolean, onClick: () -> Unit) {
+    val color = if (lit) Ink else Muted
+    Box(
+        Modifier.size(40.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .semantics { contentDescription = kind.label.lowercase() }.testTag("kind-${kind.name}"),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (kind) {
+            BlockType.Text -> androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
+                // Three lines of writing.
+                listOf(.25f to 1f, .5f to 1f, .75f to .6f).forEach { (y, w) -> drawLine(color, Offset(0f, size.height * y), Offset(size.width * w, size.height * y), 1.6.dp.toPx()) }
+            }
+            BlockType.Heading -> Text("H", style = TextStyle(fontFamily = Outfit, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = color))
+            BlockType.Todo -> androidx.compose.foundation.Canvas(Modifier.size(18.dp)) { drawCircle(color, size.minDimension / 2 - 1.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(1.6.dp.toPx())) }
+            BlockType.Bullet -> androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
+                drawCircle(color, 2.6.dp.toPx(), Offset(3.dp.toPx(), size.height / 2))
+                drawLine(color, Offset(9.dp.toPx(), size.height / 2), Offset(size.width, size.height / 2), 1.6.dp.toPx())
+            }
         }
     }
 }
