@@ -62,14 +62,20 @@ import com.gostupid.launcher.ui.ScreenTitle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** Somewhere the say-it line asked the map to go: "home", "work", or anything to search for. Read once. */
+/**
+ * Somewhere the say-it line asked the map to go: "home", "work", a place to route to, or a kind of
+ * place to look for nearby. Read once.
+ */
 object MapsLaunch {
-    private var pending: String? = null
-    fun ask(destination: String) { pending = destination }
-    fun take(): String? = pending.also { pending = null }
+    data class Ask(val what: String, val route: Boolean)
+    private var pending: Ask? = null
+    /** [route] true: find the place and show the way there. False: list what's around. */
+    fun ask(destination: String, route: Boolean = true) { pending = Ask(destination, route) }
+    fun take(): Ask? = pending.also { pending = null }
 }
 
 private sealed interface MapState {
@@ -201,7 +207,20 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
     LaunchedEffect(voiceOn) { voice.muted = !voiceOn }
     LaunchedEffect(state is MapState.Navigating) { view.keepScreenOn = state is MapState.Navigating }
 
-    LaunchedEffect(Unit) { context.currentLocation()?.let { if (fix == null) fix = Fix(it, null, 0f) } }
+    // Open on where you are: roughly at once, then properly as soon as the phone knows.
+    LaunchedEffect(Unit) {
+        if (fix == null) context.roughLocation()?.let { if (fix == null) fix = Fix(it, null, 0f) }
+        val rough = fix
+        context.currentLocation()?.let { if (fix == null || fix === rough) fix = Fix(it, null, 0f) }
+    }
+    var opened by remember { mutableStateOf(false) }
+    LaunchedEffect(controller, fix != null) {
+        val c = controller ?: return@LaunchedEffect
+        val at = fix?.position ?: return@LaunchedEffect
+        // Straight to street level on you, without a flight across the world to get there.
+        if (!opened && state == MapState.Explore) { opened = true; c.place(at, 15.5, 0f, 0.0) }
+    }
+    LaunchedEffect(fix?.position) { fix?.position?.let { context.rememberLocation(it) } }
     LaunchedEffect(Unit) {
         context.locationUpdates().collect { loc ->
             fix = Fix(loc.toLatLng(), loc.takeIf { it.hasBearing() && it.speed > 1.5f }?.bearing, loc.speed)
@@ -346,11 +365,23 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
         state = MapState.Viewing(place, back)
     }
 
-    // Arriving with somewhere in mind: a saved place opens straight away; anything else is searched for.
+    // Arriving with somewhere in mind. A saved place opens straight away. A named place is looked up
+    // and its route shown, without stopping at a list. A kind of place ("coffee") lists what's nearby.
     LaunchedEffect(Unit) {
         val wanted = MapsLaunch.take() ?: return@LaunchedEffect
-        val place = when (wanted.lowercase()) { "home" -> saved.home; "work", "the office", "office" -> saved.work; else -> null }
-        if (place != null) open(place, MapState.Explore) else { query = wanted; state = MapState.Search }
+        val saved_ = when (wanted.what.lowercase()) { "home", "my place", "my house" -> saved.home; "work", "the office", "office" -> saved.work; else -> null }
+        if (saved_ != null) { state = MapState.Preview(saved_, emptyList()); return@LaunchedEffect }
+        state = MapState.Results(wanted.what, emptyList(), "Finding ${wanted.what}…")
+        val at = snapshotFlow { fix?.position }.filterNotNull().first()
+        if (!wanted.route) { runQuery(wanted.what); return@LaunchedEffect }
+        state = try {
+            val places = client.discover(wanted.what, at)
+            val best = places.firstOrNull()
+            if (best == null) MapState.Results(wanted.what, emptyList(), "Nothing found for ${wanted.what}")
+            else { saved.remember(best); MapState.Preview(best, emptyList()) }
+        } catch (e: Exception) {
+            MapState.Results(wanted.what, emptyList(), e.message ?: "Search failed")
+        }
     }
 
     LaunchedEffect(query, state is MapState.Search, near != null) {

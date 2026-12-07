@@ -89,7 +89,7 @@ class UnderstandTest {
         assertEquals(Act.Directions("home"), act("go home"))
         assertEquals(Act.Directions("airport"), act("directions to the airport"))
         assertEquals(Act.Directions("bondi beach"), act("take me to bondi beach"))
-        assertEquals(Act.Directions("nearest petrol station"), act("where is the nearest petrol station"))
+        assertEquals(Act.Directions("petrol station", nearby = true), act("where is the nearest petrol station"))
     }
 
     @Test
@@ -111,5 +111,57 @@ class UnderstandTest {
         // An understood sentence leads the suggestions.
         assertEquals(Act.Timer(600), matches("timer 10 min", people).first().act)
         assertEquals("starts now", matches("timer 10 min", people).first().hint)
+    }
+
+    /** The ways people actually ask, from the build notes: "not smart enough like searching directions or asking it to text someone". */
+    @Test
+    fun textingHoweverItIsAsked() {
+        val maya = people[0]; val dad = people[1]
+        assertEquals(Act.Text(maya, "Im running late"), act("tell maya im running late"))
+        assertEquals(Act.Text(dad, "Dinner is at eight"), act("let dad know dinner is at eight"))
+        assertEquals(Act.Text(dad, "Dinner is at eight"), act("let dad know that dinner is at eight"))
+        assertEquals(Act.Text(maya, "Happy birthday"), act("send maya a text saying happy birthday"))
+        assertEquals(Act.Text(maya, "Happy birthday"), act("send a message to maya happy birthday"))
+        assertEquals(Act.Text(maya, "On my way"), act("message maya chen on my way"))
+        assertEquals(Act.Text(maya, "Ok see you then"), act("reply to maya ok see you then"))
+        assertEquals(Act.Text(maya, "Are you free saturday?"), act("ask maya if she is free saturday"))
+        assertEquals(Act.Text(dad, "Can you pick me up?"), act("ask dad if he can pick me up"))
+        assertEquals(Act.Text(dad, "What time is dinner?"), act("ask dad what time is dinner"))
+        assertEquals(Act.Text(maya, "Reminder: bring the keys"), act("remind maya to bring the keys"))
+        // A name typed nearly right, once there's a message after it.
+        assertEquals(Act.Text(maya, "Running late"), act("text mya running late"))
+        assertEquals(Act.Text(maya, "Running late"), act("text may running late"))
+        // Not people: these stay what they were.
+        assertEquals(Act.Note("the car rego is due"), act("remind me the car rego is due"))
+        assertNull(act("tell me a joke"))
+        assertNull("still looking someone up", act("text maya"))
+    }
+
+    @Test
+    fun callingHoweverItIsAsked() {
+        assertEquals(Act.Call(people[0]), act("ring maya"))
+        assertEquals(Act.Call(people[1]), act("give dad a call"))
+        assertEquals(Act.Call(people[0]), act("phone maya chen"))
+        assertNull(act("give me a break"))
+        assertNull(act("ring the bank"))
+    }
+
+    @Test
+    fun directionsHoweverTheyAreAsked() {
+        assertEquals(Act.Directions("central station"), act("how do i get to central station"))
+        assertEquals(Act.Directions("central station"), act("navigate to central station"))
+        assertEquals(Act.Directions("central station"), act("central station directions"))
+        assertEquals(Act.Directions("airport"), act("drive to the airport"))
+        assertEquals(Act.Directions("home"), act("take me home"))
+        assertEquals(Act.Directions("work"), act("directions to work please"))
+        assertEquals(Act.Directions("12 ocean st bondi"), act("find 12 ocean st bondi"))
+        // A kind of place is looked for around you instead of routed to.
+        assertEquals(Act.Directions("coffee", nearby = true), act("coffee near me"))
+        assertEquals(Act.Directions("chemist", nearby = true), act("nearest chemist"))
+        assertEquals(Act.Directions("petrol station", nearby = true), act("find a petrol station nearby"))
+        assertEquals("coffee nearby", understand("coffee near me", people)?.label)
+        // Things that only sound like going somewhere.
+        assertNull(act("walk the dog"))
+        assertNull(act("get milk"))
     }
 }

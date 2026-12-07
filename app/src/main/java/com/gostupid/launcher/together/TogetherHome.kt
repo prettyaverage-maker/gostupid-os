@@ -154,6 +154,10 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
         try { thought = model.ask(context, text.trim(), data.people, data.notes) } finally { thinking = false }
     }
     val found = remember(rules, thought) { (listOfNotNull(thought) + rules).distinctBy { it.label }.take(6) }
+    // A sentence nothing understood, and the model isn't on the phone: say where to get it.
+    val modelMissing = remember(text, rules, com.gostupid.launcher.sayit.ModelFile.version) {
+        rules.isEmpty() && worthAsking(text, rules) && !com.gostupid.launcher.sayit.ModelFile.present(context)
+    }
 
     // One motion. [openness] runs 0 → 1 as a tool opens and back as it closes, and the card, the gap,
     // every name, the travelling name and the tool itself are all placed from it, so they move together.
@@ -299,7 +303,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                     onMaps = { openWord(Word.Maps) },
                 )
             }
-            if (typing > 0.01f && word == null) Box(Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = typing }) { Suggestions(found, thinking, ::run) }
+            if (typing > 0.01f && word == null) Box(Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = typing }) { Suggestions(found, thinking, modelMissing, onGetModel = { dismissKeyboard(); text = ""; open(Screen.Settings) }, run = ::run) }
 
             // The tools. At rest their names sit packed at the bottom; the one you open grows to fill the
             // room while the others fold away beneath it.
@@ -481,9 +485,13 @@ private fun Underlined(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Suggestions(found: List<Match>, thinking: Boolean, run: (Match) -> Unit) {
+private fun Suggestions(found: List<Match>, thinking: Boolean, modelMissing: Boolean = false, onGetModel: () -> Unit = {}, run: (Match) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)) {
         if (thinking) Text("thinking…", style = Meta, modifier = Modifier.padding(vertical = if (found.isEmpty()) 14.dp else 6.dp).testTag("thinking"))
+        else if (found.isEmpty() && modelMissing) Column(Modifier.padding(vertical = 10.dp)) {
+            Text("not something the rules know", style = Meta)
+            WordAction("ADD THE MODEL FOR SENTENCES LIKE THIS →", onClick = onGetModel, modifier = Modifier.testTag("get-model"))
+        }
         else if (found.isEmpty()) Text("nothing called that", style = Meta, modifier = Modifier.padding(vertical = 14.dp))
         found.forEachIndexed { i, m ->
             Row(

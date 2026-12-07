@@ -93,7 +93,7 @@ class SayPromptTest {
     @Test
     fun onlySentencesTheRulesMissedAreAsked() {
         fun ask(text: String) = worthAsking(text, matches(text, people, emptyList(), notes, now))
-        assertTrue(ask("let dad know dinner is at eight"))
+        assertTrue(ask("i cant see anything its pitch black"))
         assertTrue(ask("we need more olive oil"))
         assertFalse("one word is a tool or a name", ask("camera"))
         assertFalse("the rules already have it", ask("timer 10 min"))

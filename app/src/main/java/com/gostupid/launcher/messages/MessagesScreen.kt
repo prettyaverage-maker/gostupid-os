@@ -133,42 +133,46 @@ fun MessagesScreen() {
     }
 }
 
+/** The inbox stacks up from the thumb: the latest conversation lowest, + NEW MESSAGE under it. */
 @Composable
 fun Inbox(conversations: List<Pair<Conversation, String>>, onOpen: (Conversation) -> Unit, onNew: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        WordAction("+ NEW MESSAGE", onClick = onNew)
-        if (conversations.isEmpty()) Text("No messages yet", style = Look.Meta, modifier = Modifier.padding(top = 12.dp))
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true) {
             items(conversations, key = { it.first.threadId }) { (c, name) ->
                 ListRow(name, (if (c.fromMe) "You: " else "") + c.snippet, trailing = shortTime(c.date), dot = c.unread > 0) { onOpen(c) }
             }
+            if (conversations.isEmpty()) item { Text("No messages yet", style = Look.Meta, modifier = Modifier.padding(vertical = 12.dp)) }
         }
+        WordAction("+ NEW MESSAGE", onClick = onNew, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp).testTag("new-message"))
     }
 }
 
+/** Who to write to: the field is at the bottom with the people it finds stacking up from it. */
 @Composable
 fun NewMessage(contacts: List<Contact>, onBack: () -> Unit = {}, onPick: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Column(Modifier.fillMaxSize()) {
-        WordAction("‹ MESSAGES", onClick = onBack)
-        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-            if (query.isEmpty()) Text("Name or number", style = Look.Field20.copy(color = Look.Ghost))
-            BasicTextField(
-                query, { query = it }, singleLine = true, textStyle = Look.Field20, cursorBrush = SolidColor(Look.Ink),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("to"),
-            )
-        }
         val digits = query.filter { it.isDigit() || it == '+' }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true) {
             if (digits.length >= 3 && digits.length == query.filterNot { it == ' ' }.length) item {
                 ListRow("Send to $query", "A NEW NUMBER") { onPick(digits) }
             }
             ContactsRepository.filter(contacts, query).forEach { c ->
                 c.numbers.forEach { n -> item { ListRow(c.name, "${n.label} · ${n.number}".uppercase()) { onPick(n.number) } } }
             }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                if (query.isEmpty()) Text("Name or number", style = Look.Field20.copy(color = Look.Ghost))
+                BasicTextField(
+                    query, { query = it }, singleLine = true, textStyle = Look.Field20, cursorBrush = SolidColor(Look.Ink),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("to"),
+                )
+            }
+            WordAction("‹ MESSAGES", color = Look.Muted, onClick = onBack, modifier = Modifier.padding(start = 12.dp))
         }
     }
 }
@@ -221,11 +225,6 @@ fun Thread(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            WordAction("‹ MESSAGES", onClick = onBack)
-            Spacer(Modifier.weight(1f))
-            WordAction("CALL", color = Look.Muted, onClick = onCall)
-        }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val widest = maxWidth * .8f
             LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom)) {
@@ -267,7 +266,7 @@ fun Thread(
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp).clip(RoundedCornerShape(22.dp)).background(Look.Field).padding(start = 16.dp, end = 16.dp),
+            Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(22.dp)).background(Look.Field).padding(start = 16.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f).padding(vertical = 11.dp)) {
@@ -283,6 +282,12 @@ fun Thread(
             WordAction("SEND →", color = if (draft.isBlank()) Look.Ghost else Look.Ink, enabled = draft.isNotBlank(), modifier = Modifier.padding(start = 12.dp).testTag("send")) {
                 send(draft.trim()); draft = ""
             }
+        }
+        // Under the field, by the thumb: back to the inbox, and ring them instead.
+        Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            WordAction("‹ MESSAGES", onClick = onBack)
+            Spacer(Modifier.weight(1f))
+            WordAction("CALL", color = Look.Muted, onClick = onCall)
         }
     }
 }

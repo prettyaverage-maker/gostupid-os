@@ -47,7 +47,8 @@ fun perform(context: Context, act: Act, now: Long = System.currentTimeMillis()):
         store.save(note)
         Done("Added to ${note.name}")
     }
-    is Act.Directions -> { MapsLaunch.ask(act.to); Done(null, Word.Maps) }
+    is Act.Directions -> { MapsLaunch.ask(act.to, route = !act.nearby); Done(null, Word.Maps) }
+    is Act.Call -> { com.gostupid.launcher.phone.placeCall(context, act.person.number); Done(null, Word.Phone) }
     is Act.Text -> { Router.go(Route.Conversation(act.person.number, act.body)); Done(null, Word.Messages) }
     is Act.Switch -> {
         val ok = when (act.what) {

@@ -8,7 +8,10 @@ sealed interface Act {
     data class Timer(val seconds: Long) : Act
     /** A new line for a note: [into] is an existing note's name, or null for the quick-notes page. */
     data class Note(val text: String, val into: String? = null) : Act
-    data class Directions(val to: String) : Act
+    /** The way to a place. [nearby] is a kind of place to look for around you ("coffee near me") rather than one place. */
+    data class Directions(val to: String, val nearby: Boolean = false) : Act
+    /** Ring someone. */
+    data class Call(val person: Person) : Act
     /** A text opened with its words written, ready to send. */
     data class Text(val person: Person, val body: String) : Act
     data class Switch(val what: Control, val on: Boolean) : Act
@@ -40,7 +43,7 @@ private val TRAILER = Regex(",? (?:please|thanks|thank you|for me)$")
 fun understand(text: String, people: List<Person> = emptyList(), notes: List<String> = emptyList(), now: Long = System.currentTimeMillis()): Understood? {
     val q = text.trim().lowercase().replace(FILLER, "").trimEnd('.', '!', '?', ' ').replace(TRAILER, "").trim()
     if (q.isEmpty()) return null
-    return alarm(q, now) ?: timer(q) ?: switch(q) ?: ringer(q) ?: brightness(q) ?: textTo(q, people) ?: addTo(q, notes) ?: note(q) ?: directions(q) ?: sum(q)
+    return alarm(q, now) ?: timer(q) ?: switch(q) ?: ringer(q) ?: brightness(q) ?: callTo(q, people) ?: textTo(q, people) ?: addTo(q, notes) ?: note(q) ?: directions(q) ?: sum(q)
 }
 
 // ---------- Alarm ----------
@@ -158,14 +161,84 @@ private fun brightness(q: String): Understood? {
     return Understood("brightness $p%", "", Act.Brightness(p))
 }
 
-// ---------- A text with its message ----------
+// ---------- People: a text with its message, a call ----------
+
+/** Letters apart, for names typed nearly right ("mya" for maya). Stops counting past [max]. */
+internal fun lettersApart(a: String, b: String, max: Int = 2): Int {
+    if (kotlin.math.abs(a.length - b.length) > max) return max + 1
+    var prev = IntArray(b.length + 1) { it }
+    for (i in 1..a.length) {
+        val row = IntArray(b.length + 1); row[0] = i
+        for (j in 1..b.length) {
+            row[j] = minOf(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) row[j] = minOf(row[j], prev[j - 1])   // two letters swapped
+        }
+        prev = row
+    }
+    return prev[b.length]
+}
+
+/**
+ * Who a sentence starts with: "maya chen running late" is Maya Chen and "running late". Tries the
+ * full name, then the first name, then the start of a name, then a name one letter out.
+ */
+internal fun personThen(words: String, people: List<Person>): Pair<Person, String>? {
+    val w = words.trim().split(' ').filter { it.isNotBlank() }
+    if (w.isEmpty()) return null
+    for (take in minOf(3, w.size) downTo 1) {
+        val said = w.take(take).joinToString(" ")
+        val rest = w.drop(take).joinToString(" ")
+        val person = people.firstOrNull { it.name.lowercase() == said }
+            ?: if (take == 1) people.firstOrNull { it.first == said }
+                ?: people.firstOrNull { said.length >= 3 && rest.isNotEmpty() && (it.first.startsWith(said) || it.name.lowercase().split(' ').any { n -> n == said }) }
+                // One letter out, but only against names long enough that it can't be someone else's ("dan" is not dad).
+                ?: people.filter { said.length >= 3 && it.first.length >= 4 && rest.isNotEmpty() && lettersApart(it.first, said, 1) <= 1 }.singleOrNull()
+            else null
+        if (person != null) return person to rest
+    }
+    return null
+}
+
+private val SAYING = Regex("^(?:a (?:quick )?(?:text|message|msg|note) |(?:that|saying|to say|and say|know that|know)\\b ?|: ?)+")
+private val TEXT_VERBS = Regex("^(?:send (?:a )?(?:text|message|msg|sms) to|text|message|msg|sms|dm|ping|write to|reply to|reply|send|tell|let|ask|remind) (.+)$")
 
 private fun textTo(q: String, people: List<Person>): Understood? {
-    val m = Regex("^(?:text|message|msg|sms|tell) (\\S+)(?: (?:that|saying|to say))? (.+)$").find(q) ?: return null
-    // Only when the name is exact: "text ma" is still someone being looked up, not a message to Ma.
-    val person = people.firstOrNull { it.first == m.groupValues[1] } ?: return null
-    val body = m.groupValues[2].trim()
-    return Understood("text ${person.first}: $body", person.name, Act.Text(person, body.replaceFirstChar { it.uppercase() }))
+    val m = TEXT_VERBS.find(q) ?: return null
+    val verb = q.substringBefore(' ')
+    val (person, after) = personThen(m.groupValues[1], people) ?: return null
+    var body = after.replace(SAYING, "").trim()
+    // "text maya" on its own is still someone being looked up; the name matches handle that.
+    if (body.isEmpty()) return null
+    body = when (verb) {
+        // "ask maya if she's free" is a question put to her.
+        "ask" -> asQuestion(body)
+        "remind" -> "Reminder: " + body.removePrefix("to ").removePrefix("about ")
+        else -> body.replaceFirstChar { it.uppercase() }
+    }
+    return Understood("text ${person.first}: $body", person.name, Act.Text(person, body))
+}
+
+private val THEY_ARE = Regex("^(?:if |whether )?(?:she|he|they)(?: is| are|'s|'re|s) ")
+private val THEY_CAN = Regex("^(?:if |whether )?(?:she|he|they) (can|could|will|would|should|has|have|did|does|do) ")
+
+/** "if she is free saturday" put to her directly: "Are you free saturday?" */
+internal fun asQuestion(said: String): String {
+    val q = when {
+        THEY_ARE.containsMatchIn(said) -> said.replace(THEY_ARE, "are you ")
+        THEY_CAN.containsMatchIn(said) -> said.replace(THEY_CAN) { m -> (if (m.groupValues[1] in listOf("has", "does")) (if (m.groupValues[1] == "has") "have" else "do") else m.groupValues[1]) + " you " }
+        else -> said.removePrefix("if ").removePrefix("whether ")
+    }.trim().replaceFirstChar { it.uppercase() }
+    return if (q.last() in ".?!") q else "$q?"
+}
+
+private val CALL = Regex("^(?:ring|phone|dial|call up|facetime|give) (.+?)(?: a (?:ring|call|bell|buzz))?(?: now)?$")
+
+/** "ring maya", "give dad a call". Plain "call maya" is found as you type, by the name matches. */
+private fun callTo(q: String, people: List<Person>): Understood? {
+    val said = CALL.find(q)?.groupValues?.get(1) ?: return null
+    val (person, rest) = personThen("$said .", people) ?: return null
+    if (rest != ".") return null
+    return Understood("call ${person.first}", person.name, Act.Call(person))
 }
 
 // ---------- Notes ----------
@@ -184,11 +257,29 @@ private fun note(q: String): Understood? {
 
 // ---------- Directions ----------
 
+private val WAY = Regex("^(?:navigate|navigation|directions|direct me|take me|guide me|route|how do i get|how to get|how far is|how far to|show me the way|way|map of|map|go)(?: (?:to|for|me to))? (.+)$")
+private val TRAVEL = Regex("^(?:drive|walk|cycle|ride|head|get|get me|bus|train)(?: me)? to (.+)$")
+private val WHERE = Regex("^(?:where is|where's|wheres|where are|find me|find|search for|search|look up|locate) (.+)$")
+private val AROUND = Regex("^(?:(?:the )?(?:nearest|closest|nearby|local) (.+)|(.+?) (?:near me|nearby|near here|around here|close by|close to me|around me))$")
+private val PLACE_NOISE = Regex("^(?:to |the |my |a |an |some )+")
+
+private fun place(s: String) = s.trim().replace(PLACE_NOISE, "").removeSuffix(" please").trim()
+
 private fun directions(q: String): Understood? {
-    val m = Regex("^(?:navigate|directions|direct me|take me|drive|walk|route|get me|how do i get)(?: to)? (.+)$").find(q)
-        ?: Regex("^go (?:to )?(.+)$").find(q) ?: Regex("^(?:where is|where's|find) (.+)$").find(q) ?: return null
-    val to = m.groupValues[1].trim().removePrefix("the ").trim()
+    // "coffee near me", "nearest chemist": a kind of place, looked for around you.
+    fun around(s: String): Understood? = AROUND.find(s)?.let { m ->
+        val what = place(m.groupValues[1].ifEmpty { m.groupValues[2] })
+        if (what.isEmpty()) null else Understood("$what nearby", "maps", Act.Directions(what, nearby = true))
+    }
+    val m = WAY.find(q) ?: TRAVEL.find(q) ?: WHERE.find(q)
+    if (m == null) {
+        around(q)?.let { return it }
+        // "airport directions".
+        return Regex("^(.+) (?:directions|route)$").find(q)?.let { Understood("directions to ${place(it.groupValues[1])}", "maps", Act.Directions(place(it.groupValues[1]))) }
+    }
+    val to = place(m.groupValues[1])
     if (to.isEmpty()) return null
+    around(to)?.let { return it }
     return Understood("directions to $to", "maps", Act.Directions(to))
 }
 

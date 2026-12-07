@@ -55,3 +55,26 @@ fun Context.locationUpdates(): Flow<Location> = callbackFlow {
 }
 
 fun Location.toLatLng() = LatLng(latitude, longitude)
+
+/**
+ * Roughly where the phone is, at once: the last place any provider knew, however old, or failing
+ * that where the map last had you. Good enough to open the map on the right streets while a real
+ * fix is found.
+ */
+@SuppressLint("MissingPermission")
+fun Context.roughLocation(): LatLng? {
+    if (hasLocationPermission()) {
+        val lm = getSystemService(LocationManager::class.java)
+        runCatching {
+            listOf(LocationManager.FUSED_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+                .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+        }.getOrNull()?.let { return it.toLatLng() }
+    }
+    val prefs = getSharedPreferences("maps_last", Context.MODE_PRIVATE)
+    if (!prefs.contains("lat")) return null
+    return LatLng(prefs.getFloat("lat", 0f).toDouble(), prefs.getFloat("lng", 0f).toDouble())
+}
+
+/** Remembers where the map last had you, for [roughLocation] next time. */
+fun Context.rememberLocation(at: LatLng) =
+    getSharedPreferences("maps_last", Context.MODE_PRIVATE).edit().putFloat("lat", at.lat.toFloat()).putFloat("lng", at.lng.toFloat()).apply()
