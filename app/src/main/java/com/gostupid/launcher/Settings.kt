@@ -152,8 +152,12 @@ fun SettingsScreen(
                         SettingRow(
                             "Keyboard",
                             if (mine) "GoStupid" else "Android",
-                            detail = if (mine) "Round keys, no suggestions. Tap for Android's keyboard" else "Tap for GoStupid's round keys",
+                            detail = if (mine) "Round keys in black and white. Tap for Android's keyboard" else "Tap for GoStupid's round keys",
                         ) { keys.apply(context, !mine); refresh() }
+                        if (mine) {
+                            com.gostupid.launcher.settings.ToggleRow("Suggest words", keys.suggestions(context), detail = "Three words above the keys as you type") { keys.setSuggestions(context, it); refresh() }
+                            com.gostupid.launcher.settings.ToggleRow("Fix slips", keys.fixes(context), detail = "On space. Backspace straight after puts back what you typed") { keys.setFixes(context, it); refresh() }
+                        }
                     }
 
                     SettingsSection("Display & Sound") {

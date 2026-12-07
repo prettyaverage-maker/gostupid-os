@@ -52,7 +52,27 @@ class KeyboardTest {
         assertEquals("p", keyAt(placed, 990f, 50f)?.key?.label)
         assertEquals("a", keyAt(placed, 5f, 150f)?.key?.label)
         assertEquals(Special.Space, keyAt(placed, 500f, 350f)?.key?.special)
-        assertEquals(null, keyAt(placed, 500f, 900f))
+        // There are no dead spots: a touch just under or over the keys still means the nearest key.
+        assertEquals(Special.Space, keyAt(placed, 500f, 900f)?.key?.special)
+        assertEquals("t", keyAt(placed, 450f, -20f)?.key?.label)
+    }
+
+    @Test
+    fun whereSuggestionsBelong() {
+        val text = android.text.InputType.TYPE_CLASS_TEXT
+        assertTrue(takesSuggestions(text))
+        assertTrue(takesSuggestions(text or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE))
+        // Never in a password, an address, a number, or where the app asks for none (the say-it line).
+        assertTrue(!takesSuggestions(text or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD))
+        assertTrue(!takesSuggestions(text or android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD))
+        assertTrue(!takesSuggestions(text or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS))
+        assertTrue(!takesSuggestions(text or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS))
+        assertTrue(!takesSuggestions(android.text.InputType.TYPE_CLASS_NUMBER))
+        // The word being typed is the letters at the very end.
+        assertEquals("tomo", wordAtEnd("see you tomo"))
+        assertEquals("don't", wordAtEnd("I don't"))
+        assertEquals("", wordAtEnd("see you "))
+        assertEquals("", wordAtEnd("room 12"))
     }
 
     @Test
@@ -150,7 +170,7 @@ class KeyboardTest {
     private fun render(name: String, setup: (KeyboardView) -> Unit) {
         compose.setContent {
             Box(Modifier.fillMaxWidth().background(Color.Black)) {
-                AndroidView(factory = { KeyboardView(it) {}.also(setup) }, modifier = Modifier.fillMaxWidth())
+                AndroidView(factory = { KeyboardView(it, {}).also(setup) }, modifier = Modifier.fillMaxWidth())
             }
         }
         compose.onRoot().captureRoboImage("screenshots/keyboard/$name.png")
@@ -159,4 +179,5 @@ class KeyboardTest {
     @Test fun letters() = render("01-letters") { }
     @Test fun capitals() = render("02-capitals") { it.shift = 1; it.actionLabel = "→" }
     @Test fun symbols() = render("03-symbols") { it.page = Page.Symbols }
+    @Test fun suggestions() = render("04-suggestions") { it.strip = Strip(listOf("teh", "the", "they"), best = 1, fix = "the") }
 }
