@@ -87,7 +87,9 @@ fun SettingsScreen(
                         SettingRow("Mobile Network", if (mobile.simReady) "${mobile.carrier} · ${mobile.network}" else "No SIM") { open(Screen.Mobile) }
                     }
 
-                    SettingsSection("Network") {
+                    // From here down to Say it, and again after the keyboard, these are the phone's own settings in
+                    // GoStupid's words. The launcher leaves the phone to the phone: its settings are about the launcher.
+                    if (Product.WHOLE_PHONE) SettingsSection("Network") {
                         SystemPages.network.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
                     }
 
@@ -130,6 +132,16 @@ fun SettingsScreen(
                             SettingRow(label, "On home", detail = "Tap to take it off the home screen") { shelf.setAppOnHome(context, name, false) }
                         }
                         SettingRow("Add an app", "${onHome.size + homeApps.size} of ${shelf.HOME_MAX}", detail = "Push up on the home screen, then swipe an app sideways and choose + HOME")
+                    }
+
+                    if (!Product.WHOLE_PHONE) SettingsSection("Status bar") {
+                        val bars = com.gostupid.launcher.system.Bars
+                        val phones = remember(tick, bars.version) { bars.phones(context) }
+                        SettingRow(
+                            "Status bar", if (phones) "The phone's" else "GoStupid's",
+                            detail = if (phones) "The phone's own bar stays at the top, as under any launcher. Tap for GoStupid's own clock and battery instead"
+                            else "GoStupid shows its own clock and battery. The phone's bar appears when you swipe down from the top edge, then goes again. Tap to keep the phone's bar instead",
+                        ) { bars.setPhones(context, !phones); refresh() }
                     }
 
                     SettingsSection("Notifications") {
@@ -195,7 +207,7 @@ fun SettingsScreen(
                         }
                     }
 
-                    SettingsSection("Display & Sound") {
+                    if (Product.WHOLE_PHONE) SettingsSection("Display & Sound") {
                         SettingRow("Display & Brightness", if (Brightness.auto(context)) "Auto" else "${Brightness.percent(context)}%") {
                             open(Screen.Display)
                         }
@@ -207,19 +219,38 @@ fun SettingsScreen(
                         SystemPages.sound.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
                     }
 
-                    SettingsSection("Security") {
+                    if (Product.WHOLE_PHONE) SettingsSection("Security") {
                         SystemPages.security.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
                     }
 
-                    SettingsSection("Phone") {
+                    if (Product.WHOLE_PHONE) SettingsSection("Phone") {
                         SystemPages.device.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
                     }
 
-                    SettingsSection("System") {
+                    if (Product.WHOLE_PHONE) SettingsSection("System") {
                         SystemPages.system.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
                     }
 
-                    SettingsSection("Android") {
+                    if (!Product.WHOLE_PHONE) SettingsSection("Launcher") {
+                        val missing = remember(tick) { com.gostupid.launcher.system.Privilege.missing(context) }
+                        val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
+                        SettingRow("Home app", "", detail = "Make GoStupid what the home gesture opens, or hand that back to another launcher") {
+                            com.gostupid.launcher.system.Privilege.open(context, android.provider.Settings.ACTION_HOME_SETTINGS)
+                        }
+                        SettingRow("Calling and messaging app", "", detail = "Whether Phone and Messages here are the phone's own, in Android's default apps") {
+                            com.gostupid.launcher.system.Privilege.open(context, android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+                        }
+                        if (missing.isNotEmpty()) SettingRow("Permissions", "${missing.size} to allow", detail = "Contacts, calls, texts, camera, location: what the tools need") {
+                            runCatching { ask.launch(missing.toTypedArray()) }
+                        }
+                        SettingRow("GoStupid's app page", "", detail = "Permissions, restricted settings, storage, uninstall") { com.gostupid.launcher.apps.AppShelf.info(context, context.packageName) }
+                        SettingRow("Phone settings", "", detail = "Everything about the phone itself is in the phone's own settings") {
+                            com.gostupid.launcher.system.Privilege.open(context, android.provider.Settings.ACTION_SETTINGS)
+                        }
+                        SettingRow("GoStupid version", deviceSummary(context))
+                    }
+
+                    if (Product.WHOLE_PHONE) SettingsSection("Android") {
                         val missing = remember(tick) { com.gostupid.launcher.system.Privilege.missing(context) }
                         val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
                         if (missing.isNotEmpty()) SettingRow("Permissions", "${missing.size} to allow", detail = "Contacts, calls, texts, camera, location: what the tools need") {
@@ -233,7 +264,7 @@ fun SettingsScreen(
                         }
                     }
 
-                    SettingsSection("Data & Storage") {
+                    if (Product.WHOLE_PHONE) SettingsSection("Data & Storage") {
                         val markets = remember(tick) { MarketsStore(context) }
                         SettingRow("Markets", "${markets.watchlist.size} watching · ${markets.holdings.size} held") { open(Screen.Markets) }
                         SettingRow("Free space", storageSummary())
@@ -253,7 +284,7 @@ private fun storageSummary(): String {
 
 private fun deviceSummary(context: Context): String {
     val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    return "OS $version · A${Build.VERSION.RELEASE}"
+    return if (Product.WHOLE_PHONE) "OS $version · A${Build.VERSION.RELEASE}" else "$version · Android ${Build.VERSION.RELEASE}"
 }
 
 @Composable

@@ -61,3 +61,12 @@ With access on:
 Notification access lets GoStupid see every notification on the phone, including one-time codes.
 It keeps what it needs in its own files on the phone and sends nothing anywhere. Switching access off
 in Android's settings stops all of it at once.
+
+## The status bar and settings (0.44.0)
+By default GoStupid hides the phone's status bar and shows its own clock and battery. Swiping down from
+the top edge brings the phone's bar back for a moment, without a second clock under it. To keep the
+phone's bar all the time, as under any other launcher: settings, Status bar.
+
+The launcher's settings are only about the launcher: what's on the home screen, the status bar, the
+notification filter, say-it, GoStupid's keyboard, and which app is the home, calling and messaging app.
+Everything about the phone itself is one row, Phone settings, which opens the phone's own.

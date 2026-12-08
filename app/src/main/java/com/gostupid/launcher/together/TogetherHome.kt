@@ -292,16 +292,18 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                 )
             }
             val lineBox = Modifier.alpha(if (inFlight) 0f else 1f).onGloballyPositioned { c -> frame?.let { promptAt = it.localPositionOf(c, Offset.Zero) } }
-            if (holeIsCentred(hole)) {
+            val phoneBars = com.gostupid.launcher.system.LocalPhoneBars.current
+            if (holeIsCentred(hole) || phoneBars) {
                 // A camera hole in the middle of the top edge: the clock and the battery sit either side of it,
                 // and the say-it line is centred under it, with the whole width to type in.
                 Row(
                     Modifier.fillMaxWidth().padding(start = 24.dp, top = promptTop.coerceAtLeast(8.dp), end = 24.dp).height(34.dp).arrive(0),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(status.time, style = Meta, modifier = Modifier.testTag("clock"))
+                    // With the phone's own status bar on screen, the clock and battery are its to show.
+                    if (!phoneBars) Text(status.time, style = Meta, modifier = Modifier.testTag("clock"))
                     Spacer(Modifier.weight(1f))
-                    Text(status.battery, style = Meta)
+                    if (!phoneBars) Text(status.battery, style = Meta)
                 }
                 Box(Modifier.fillMaxWidth().padding(start = 24.dp, top = 4.dp, end = 24.dp).arrive(1).then(lineBox)) { line(TextAlign.Center) }
             } else Row(

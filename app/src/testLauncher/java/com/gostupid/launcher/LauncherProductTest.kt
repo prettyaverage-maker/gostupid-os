@@ -232,4 +232,49 @@ class LauncherProductTest {
         val started = shadowOf(context as android.app.Application).nextStartedActivity
         assertEquals(android.provider.Settings.ACTION_SETTINGS, started.action)
     }
+
+    /** The launcher's settings are about the launcher. Everything about the phone itself is one row: the phone's own settings. */
+    @Test
+    fun itsSettingsAreAboutTheLauncherNotThePhone() {
+        compose.setContent { GoTheme { SettingsScreen(status = Status("22:30", "Tuesday, December 8", "5G", "71%"), open = {}, onBack = {}) } }
+        // Section headings are written in capitals.
+        fun headings(name: String) = compose.onAllNodes(androidx.compose.ui.test.hasText(name.uppercase())).fetchSemanticsNodes().size
+        listOf("Home screen", "Status bar", "Notifications", "Say it", "Keyboard", "Launcher").forEach { assertEquals(it, 1, headings(it)) }
+        listOf("Connectivity", "Network", "Unlock", "Display & Sound", "Security", "Phone", "System", "Data & Storage").forEach { assertEquals(it, 0, headings(it)) }
+        // (The keyboard row says ANDROID for the phone's own keyboard, so that word is checked by its row instead.)
+        assertEquals(0, compose.onAllNodes(androidx.compose.ui.test.hasText("All of Android's settings", substring = true)).fetchSemanticsNodes().size)
+        listOf("Wi-Fi", "Bluetooth", "Mobile Network", "Display & Brightness", "Sound & Haptics", "Free space").forEach {
+            assertEquals("no $it row", 0, compose.onAllNodes(androidx.compose.ui.test.hasText(it), useUnmergedTree = true).fetchSemanticsNodes().size)
+        }
+        compose.onNodeWithText("Phone settings").assertExists()
+        compose.onNodeWithText("Home app").assertExists()
+    }
+
+    /** Hidden by default; one tap keeps the phone's own bar instead, and it is remembered. */
+    @Test
+    fun theStatusBarIsYoursToChoose() {
+        val bars = com.gostupid.launcher.system.Bars
+        assertFalse(bars.phones(context))
+        compose.setContent { GoTheme { SettingsScreen(status = Status("22:30", "Tuesday, December 8", "5G", "71%"), open = {}, onBack = {}) } }
+        compose.onNode(androidx.compose.ui.test.hasText("GoStupid shows its own clock", substring = true)).assertExists()
+        compose.onNodeWithText("Status bar", useUnmergedTree = true).performClick()
+        assertTrue(bars.phones(context))
+        compose.onNode(androidx.compose.ui.test.hasText("The phone's own bar stays", substring = true)).assertExists()
+    }
+
+    /** While the phone's own status bar is on screen, GoStupid doesn't draw a second clock underneath it. */
+    @Test
+    fun underThePhonesBarThereIsNoSecondClock() {
+        compose.setContent {
+            GoTheme {
+                androidx.compose.runtime.CompositionLocalProvider(com.gostupid.launcher.system.LocalPhoneBars provides true) {
+                    TogetherScreen(status = Status("22:30", "Tuesday, December 8", "5G", "71%"), data = HomeData())
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals(0, compose.onAllNodes(androidx.compose.ui.test.hasTestTag("clock")).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodes(androidx.compose.ui.test.hasText("22:30", substring = true)).fetchSemanticsNodes().size)
+        compose.onNodeWithTag("say-it").assertExists()
+    }
 }

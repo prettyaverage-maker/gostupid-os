@@ -246,12 +246,13 @@ fun TopLine(title: String, onBack: (() -> Unit)?) {
     val name = TextStyle(fontFamily = Outfit, fontSize = 22.sp, color = androidx.compose.ui.graphics.Color(0xFFF4F4F4))
 
     // A hole in the middle: the clock and battery sit either side of it, and the title is centred under it.
-    if (com.gostupid.launcher.together.holeIsCentred(hole)) {
+    val phoneBars = com.gostupid.launcher.system.LocalPhoneBars.current
+    if (com.gostupid.launcher.together.holeIsCentred(hole) || phoneBars) {
         Column(Modifier.fillMaxWidth().padding(top = top, bottom = 10.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(status.time, style = meta)
+                if (!phoneBars) Text(status.time, style = meta)
                 Spacer(Modifier.weight(1f))
-                Text(status.battery, style = meta)
+                if (!phoneBars) Text(status.battery, style = meta)
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                 Text("‹", style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = muted), modifier = back.align(Alignment.CenterStart).padding(end = 12.dp))

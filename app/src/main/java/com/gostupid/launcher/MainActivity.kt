@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.areStatusBarsVisible
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,7 +83,7 @@ class MainActivity : ComponentActivity() {
         handle(intent)
         // A cold start (not a rotation or a return): the home screen plays its arrival.
         if (savedInstanceState == null && !LockState.locked) TogetherLayout.freshStart = true
-        setContent { GoTheme { App(onUnlock = ::unlock) } }
+        setContent { GoTheme { App(onUnlock = ::unlock, onBars = ::takeTheScreen) } }
         askOnce()
     }
 
@@ -99,9 +100,25 @@ class MainActivity : ComponentActivity() {
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
             window.statusBarColor = android.graphics.Color.TRANSPARENT
         }
+        val bars = com.gostupid.launcher.system.Bars
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            // White marks on black, whenever the phone's bars are on screen.
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+            when {
+                // The launcher, with the phone's own status bar kept: nothing is hidden, and nothing is shaded.
+                !Product.WHOLE_PHONE && bars.phones(this@MainActivity) -> show(WindowInsetsCompat.Type.systemBars())
+                // The launcher, bars hidden. A swipe brings them back as ordinary bars over GoStupid's black,
+                // not as Android's grey see-through strips; GoStupid puts them away again a moment later.
+                !Product.WHOLE_PHONE && bars.gestureNavigation(this@MainActivity) -> {
+                    systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+                    hide(WindowInsetsCompat.Type.systemBars())
+                }
+                else -> {
+                    hide(WindowInsetsCompat.Type.systemBars())
+                    systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                }
+            }
         }
     }
 
@@ -184,8 +201,17 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun App(onUnlock: () -> Unit) {
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+private fun App(onUnlock: () -> Unit, onBars: () -> Unit = {}) {
     val context = LocalContext.current
+    // On the launcher the phone's status bar can come back over GoStupid (you swiped for it, or chose to
+    // keep it). While it's there GoStupid doesn't draw its own clock; if it's meant to be hidden, it goes again.
+    val barsChoice = com.gostupid.launcher.system.Bars.version
+    val phoneBars = !Product.WHOLE_PHONE && androidx.compose.foundation.layout.WindowInsets.areStatusBarsVisible
+    LaunchedEffect(barsChoice) { if (barsChoice > 0) onBars() }
+    LaunchedEffect(phoneBars, barsChoice) {
+        if (phoneBars && !com.gostupid.launcher.system.Bars.phones(context)) { kotlinx.coroutines.delay(com.gostupid.launcher.system.Bars.LINGER_MS); onBars() }
+    }
     // Where you are: home at the bottom, each screen you open on top of the last one.
     var stack by rememberSaveable { mutableStateOf(arrayListOf(Screen.Home.name)) }
     val screen = runCatching { Screen.valueOf(stack.last()) }.getOrDefault(Screen.Home)
@@ -253,7 +279,7 @@ private fun App(onUnlock: () -> Unit) {
         )
     }
 
-    CompositionLocalProvider(LocalImmersive provides { immersive = it }, LocalChrome provides chrome) {
+    CompositionLocalProvider(LocalImmersive provides { immersive = it }, LocalChrome provides chrome, com.gostupid.launcher.system.LocalPhoneBars provides phoneBars) {
         Box(
             Modifier
                 .fillMaxSize()

@@ -56,3 +56,25 @@ links not tappable, no full history.
 - History: 500 messages a conversation instead of 60. Anything before access was given, or that never
   raised a notification, cannot come from notifications. A real Telegram client (TDLib, signing in to
   Telegram inside GoStupid) would give full history for Telegram only; offered to the user, not started.
+
+## 0.44.0 (second report from the phone, 2026-12-08)
+
+Screenshots from the Phone 4a: the home screen is right at rest; swiping brings Android's see-through
+grey strips over GoStupid's own clock. Also asked: launcher settings should be about the launcher only,
+and whether the Before Launcher file had been looked at.
+
+- Bars: on the launcher with swipe navigation, hidden bars now come back as ordinary bars over black
+  (`BEHAVIOR_DEFAULT`), GoStupid stops drawing its own clock while they are there, and they are hidden
+  again after 2.5 s. A new setting keeps the phone's own status bar instead. Phones with buttons keep
+  the old behaviour, because there Android would bring the bars back on every touch. Not yet seen on a phone.
+- Settings: on the launcher only Home screen, Status bar, Notifications, Say it, Keyboard and a Launcher
+  section (home app, default apps, permissions, app page, phone settings, version). The phone's own
+  settings pages are OS-only.
+- Before Launcher: its setting and feature labels were read from the file's resources to see what its
+  settings cover (home screen, app list, filter, gestures, hide status bar, default launcher, one link to
+  system settings). No code was decompiled and nothing was taken from it.
+- "Blue dot": not found in GoStupid. Only Maps uses location and it stops when Maps closes. Likely
+  Android's own location-in-use mark; asked the user where it shows.
+
+Still open from the comparison: folders, gesture choices (e.g. swipe down for the phone's notifications),
+text size and alignment for home, date/unlock-count widgets, backup and restore.
