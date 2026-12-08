@@ -49,7 +49,7 @@ class ScreenshotTest {
     @Test
     fun screens() {
         compose.onNodeWithText("phone").assertExists()
-        compose.onNodeWithText("music").assertExists()
+        compose.onNodeWithText("messages").assertExists()
         capture("01-home")
 
         // Settings, and a page inside it: back returns one step at a time.

@@ -196,9 +196,25 @@ class TogetherScreenshotTest {
     @Test
     fun home() {
         show()
-        compose.onNodeWithText("Maya called").assertExists()
-        compose.onNodeWithText("CALL").assertExists()
+        // Type first: the stream with the newest lowest, then the chips. A waiting text leads them with
+        // its answers; the tools follow. The old word list is gone.
+        compose.onNodeWithTag("stream-sms-+61400000001").assertIsDisplayed()
+        compose.onNodeWithText("see you at 7?").assertExists()
+        compose.onNodeWithTag("chip-Okay").assertIsDisplayed()
+        compose.onNodeWithTag("chip-phone").assertIsDisplayed()
         shot("01-home")
+    }
+
+    /** A quick answer on the home screen is written into the conversation for you to send. It is never sent from here. */
+    @Test
+    fun aQuickAnswerIsWrittenNotSent() {
+        show()
+        compose.onNodeWithTag("chip-Okay").performClick()
+        compose.mainClock.advanceTimeBy(1200)
+        compose.onNodeWithTag("chips").assertDoesNotExist()
+        compose.onNodeWithTag("reply").assertTextContains("Okay")
+        compose.onNodeWithTag("send").assertExists()
+        shot("04b-quick-answer")
     }
 
     @Test
@@ -218,27 +234,27 @@ class TogetherScreenshotTest {
     fun aToolOpensInPlaceInOneMotion() {
         compose.mainClock.autoAdvance = false
         show()
-        compose.onNodeWithText("messages").performClick()
-        // Part-way: the card is folding, the other names are fading, the name is on its way up.
+        compose.onNodeWithTag("chip-messages").performClick()
+        // Part-way: the stream and chips are fading from under the tool as it rises into place.
         compose.mainClock.advanceTimeBy(120)
         shot("04a-opening")
         compose.mainClock.advanceTimeBy(1200)
-        // Open: the whole tool is here, the other names are gone, and the top line says where you are.
-        compose.onNodeWithText("phone").assertIsNotDisplayed()
-        compose.onNodeWithText("Maya called").assertIsNotDisplayed()
+        // Open: the tool has the screen, the stream and chips are gone, and the top line says where you are.
+        compose.onNodeWithTag("chips").assertDoesNotExist()
+        compose.onNodeWithTag("stream-sms-+61400000001").assertDoesNotExist()
         shot("04-messages")
         // Back or home brings the home screen back the same way.
         compose.mainClock.autoAdvance = true
         compose.runOnIdle { assertTrue(TogetherLayout.collapse?.invoke() == true) }
         compose.waitForIdle()
-        compose.onNodeWithText("Maya called").assertIsDisplayed()
-        compose.onNodeWithText("phone").assertIsDisplayed()
+        compose.onNodeWithTag("stream-sms-+61400000001").assertIsDisplayed()
+        compose.onNodeWithTag("chip-phone").assertIsDisplayed()
         compose.runOnIdle { assertTrue("nothing left to undo at home", TogetherLayout.collapse?.invoke() == false) }
     }
 
-    @Test fun phone() { show(Word.Phone); compose.onNodeWithText("messages").assertIsNotDisplayed(); shot("05-phone") }
-    @Test fun music() { show(Word.Music); compose.onNodeWithText("messages").assertIsNotDisplayed(); shot("09-music") }
-    @Test fun maps() { show(Word.Maps); compose.onNodeWithText("messages").assertIsNotDisplayed(); shot("07-maps") }
+    @Test fun phone() { show(Word.Phone); compose.onNodeWithTag("chips").assertDoesNotExist(); shot("05-phone") }
+    @Test fun music() { show(Word.Music); compose.onNodeWithTag("chips").assertDoesNotExist(); shot("09-music") }
+    @Test fun maps() { show(Word.Maps); compose.onNodeWithTag("chips").assertDoesNotExist(); shot("07-maps") }
 
     @Test
     fun askedForFromElsewhere() {
