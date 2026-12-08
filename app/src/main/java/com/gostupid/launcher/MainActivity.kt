@@ -69,9 +69,11 @@ import com.gostupid.launcher.ui.edgeGestures
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // GoStupid draws its own lock screen on top of Android's; unlocking still goes through your PIN.
-        setShowWhenLocked(true)
-        if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) LockState.locked = true
+        // On GoStupidOS, GoStupid draws its own lock screen on top of Android's; unlocking still goes through
+        // your PIN. As a launcher it has no lock screen of its own, so it must NEVER be allowed to draw over
+        // a locked phone: the home screen, notes and messages would be open to anyone holding it.
+        setShowWhenLocked(Product.WHOLE_PHONE)
+        if (Product.WHOLE_PHONE && getSystemService(KeyguardManager::class.java).isKeyguardLocked) LockState.locked = true
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS

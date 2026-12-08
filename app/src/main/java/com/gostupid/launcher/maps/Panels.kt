@@ -97,6 +97,7 @@ fun ExploreOverlay(
     onPlace: (String) -> Unit,
     onCompass: () -> Unit,
     onMyLocation: () -> Unit,
+    attribution: String = "© OpenStreetMap · OpenFreeMap · HERE",
 ) {
     Box(Modifier.fillMaxSize().then(edge)) {
         Row(Modifier.align(Alignment.TopStart).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -112,7 +113,8 @@ fun ExploreOverlay(
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
-                Text("© OpenStreetMap · OpenFreeMap · HERE", style = MapType.mono(8.sp, Ink.faint, FontWeight.Normal))
+                // Google's map draws its own mark, so there is nothing to add for it.
+                Text(attribution, style = MapType.mono(8.sp, Ink.faint, FontWeight.Normal))
                 Spacer(Modifier.weight(1f))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.End) {
                     if (bearing !in -1f..1f && bearing !in 359f..361f) RoundControl(Icons.Filled.Navigation, "North up", onCompass, Modifier.rotate(-bearing))
@@ -332,6 +334,7 @@ fun RoutePreviewOverlay(
     onSelect: (Int) -> Unit,
     onSteps: () -> Unit,
     onStart: () -> Unit,
+    startLabel: String = "Start",
     onBack: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize().then(edge)) {
@@ -379,7 +382,7 @@ fun RoutePreviewOverlay(
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ActionButton("Steps", Icons.Filled.FormatListNumbered, onSteps, Modifier.weight(1f))
-                        PrimaryButton("Start", Icons.Filled.Navigation, onStart, Modifier.weight(2.4f))
+                        PrimaryButton(startLabel, Icons.Filled.Navigation, onStart, Modifier.weight(2.4f))
                     }
                 }
             }

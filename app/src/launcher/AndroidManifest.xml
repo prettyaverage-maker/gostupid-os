@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one thing only the launcher declares: the key for Google's map. Everything else it has comes
+     from src/main. LauncherProductTest checks that nothing else is added here. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <meta-data android:name="com.google.android.geo.API_KEY" android:value="${googleMapsKey}" />
+    </application>
+</manifest>

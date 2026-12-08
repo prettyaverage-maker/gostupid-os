@@ -74,7 +74,7 @@ data class TransitRoute(val legs: List<TransitLeg>) {
 }
 
 /** Public transport routes from HERE's Public Transit API (same key as the rest of Maps). */
-suspend fun HereClient.transit(from: LatLng, to: LatLng): List<TransitRoute> = parseTransit(
+internal suspend fun HereClient.hereTransit(from: LatLng, to: LatLng): List<TransitRoute> = parseTransit(
     get(
         "https://transit.router.hereapi.com/v8/routes",
         "origin" to from.toString(),

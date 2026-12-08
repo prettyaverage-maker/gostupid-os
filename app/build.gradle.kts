@@ -14,8 +14,8 @@ android {
     defaultConfig {
         minSdk = 31
         targetSdk = 35
-        versionCode = 48
-        versionName = "0.40.0"
+        versionCode = 49
+        versionName = "0.40.1"
         // The Nothing Phone (1) is arm64; skipping other ABIs keeps MapLibre's native code small.
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -62,6 +62,11 @@ android {
         create("launcher") {
             dimension = "product"
             applicationId = "com.gostupid.home"
+            // Google's map needs its key in the manifest when the app is built. The key is the user's own,
+            // locked to this app's name and signature, and lives in app/signing (ignored), never in the repo.
+            // Without the file the launcher builds with no Google key and uses the same map as the OS.
+            manifestPlaceholders["googleMapsKey"] = file("signing/google-maps.properties").takeIf { it.exists() }
+                ?.let { f -> Properties().apply { f.inputStream().use { load(it) } }.getProperty("key") }.orEmpty()
             signingConfig = signingConfigs.getByName("launcher").takeIf { it.storeFile != null } ?: signingConfigs.getByName("debug")
         }
     }
@@ -106,6 +111,8 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("org.maplibre.gl:android-sdk:13.8.0")
+    // Google's map, for the launcher only: GoStupidOS has no Google services to run it on.
+    "launcherImplementation"("com.google.android.gms:play-services-maps:19.2.0")
     implementation("androidx.camera:camera-camera2:1.4.2")
     implementation("androidx.camera:camera-lifecycle:1.4.2")
     implementation("androidx.camera:camera-view:1.4.2")

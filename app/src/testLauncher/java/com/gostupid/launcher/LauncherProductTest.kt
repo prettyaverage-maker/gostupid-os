@@ -70,8 +70,11 @@ class LauncherProductTest {
      */
     @Test
     fun itDeclaresNothingBeyondItsOwnTools() {
-        val manifest = File("src/main/AndroidManifest.xml").readText()
-        assertFalse("the launcher has no manifest of its own to add things in", File("src/launcher/AndroidManifest.xml").exists())
+        val own = File("src/launcher/AndroidManifest.xml").readText()
+        // The launcher's own manifest holds one thing: the key for Google's map. Nothing else may be added there.
+        assertEquals(1, Regex("<(meta-data|uses-permission|activity|service|receiver|provider)\\b").findAll(own).count())
+        assertTrue(own.contains("com.google.android.geo.API_KEY"))
+        val manifest = File("src/main/AndroidManifest.xml").readText() + own
         listOf(
             "BIND_DEVICE_ADMIN", "BIND_TRUST_AGENT", "BIND_NOTIFICATION_LISTENER_SERVICE", "BIND_ACCESSIBILITY_SERVICE",
             "WRITE_SECURE_SETTINGS", "MODIFY_PHONE_STATE", "MANAGE_ROLE_HOLDERS", "PROVIDE_TRUST_AGENT", "USE_BIOMETRIC_INTERNAL",
@@ -80,6 +83,26 @@ class LauncherProductTest {
         // Everything it asks for at run time is declared, and the calendar is read, never written.
         Product.permissions.forEach { assertTrue(it, manifest.contains(it.substringAfterLast('.'))) }
         assertFalse(Product.WHOLE_PHONE)
+    }
+
+    /**
+     * The launcher has no lock screen of its own, so it must never be allowed to show over a locked
+     * phone. 0.36.0 to 0.40.0 did: set as the home app, GoStupid opened without unlocking.
+     */
+    @Test
+    fun itNeverShowsOverALockedPhone() {
+        assertFalse(Product.WHOLE_PHONE)
+        val activity = File("src/main/java/com/gostupid/launcher/MainActivity.kt").readText()
+        assertTrue(activity.contains("setShowWhenLocked(Product.WHOLE_PHONE)"))
+        assertFalse(activity.contains("setShowWhenLocked(true)"))
+        // In the manifest only an incoming call and a ringing alarm may show over the lock.
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        val over = Regex("android:name=\"([^\"]+)\"[^>]*?android:showWhenLocked=\"true\"", RegexOption.DOT_MATCHES_ALL).findAll(manifest).map { it.groupValues[1] }.toList()
+        assertEquals(listOf(".phone.InCallActivity", ".clock.RingActivity"), over)
+        // And GoStupid's own lock screen is never armed: the phone's lock is the only one.
+        val app = File("src/main/java/com/gostupid/launcher/GoStupidApp.kt").readText()
+        assertTrue(app.contains("if (!Product.WHOLE_PHONE) return"))
+        assertFalse(com.gostupid.launcher.lock.LockState.locked)
     }
 
     @Test

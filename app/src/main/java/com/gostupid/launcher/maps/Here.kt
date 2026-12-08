@@ -94,9 +94,11 @@ class HereKeyReceiver : BroadcastReceiver() {
     }
 }
 
-class HereClient(private val apiKey: String) {
+class HereClient(private val apiKey: String) : MapData {
 
-    suspend fun autosuggest(query: String, near: LatLng): List<Suggestion> = parseSuggestions(
+    override suspend fun transit(from: LatLng, to: LatLng): List<TransitRoute> = hereTransit(from, to)
+
+    override suspend fun autosuggest(query: String, near: LatLng): List<Suggestion> = parseSuggestions(
         get(
             "https://autosuggest.search.hereapi.com/v1/autosuggest",
             "q" to query, "at" to near.toString(), "limit" to "10", "lang" to language(),
@@ -104,7 +106,7 @@ class HereClient(private val apiKey: String) {
     )
 
     /** Free-text or category search. With a [corridor], only places along that route are returned. */
-    suspend fun discover(query: String, near: LatLng, corridor: List<LatLng>? = null): List<Place> {
+    override suspend fun discover(query: String, near: LatLng, corridor: List<LatLng>?): List<Place> {
         val params = mutableListOf("q" to query, "at" to near.toString(), "limit" to "20", "lang" to language())
         if (corridor != null && corridor.size >= 2) {
             params += "route" to "${FlexiblePolyline.encode(simplify(corridor, 120))};w=1000"
@@ -112,15 +114,15 @@ class HereClient(private val apiKey: String) {
         return parsePlaces(get("https://discover.search.hereapi.com/v1/discover", *params.toTypedArray()))
     }
 
-    suspend fun details(id: String): PlaceDetails =
+    override suspend fun details(id: String): PlaceDetails =
         parseDetails(get("https://lookup.search.hereapi.com/v1/lookup", "id" to id, "lang" to language()))
 
-    suspend fun reverse(at: LatLng): Place? =
+    override suspend fun reverse(at: LatLng): Place? =
         parsePlaces(get("https://revgeocode.search.hereapi.com/v1/revgeocode", "at" to at.toString(), "lang" to language()))
             .firstOrNull()
 
     /** Up to three alternative routes, fastest first. Stops ([via]) disable alternatives, as HERE requires. */
-    suspend fun routes(from: LatLng, to: LatLng, mode: Mode, via: List<LatLng> = emptyList()): List<Route> {
+    override suspend fun routes(from: LatLng, to: LatLng, mode: Mode, via: List<LatLng>): List<Route> {
         val params = mutableListOf(
             "transportMode" to mode.api,
             "origin" to from.toString(),

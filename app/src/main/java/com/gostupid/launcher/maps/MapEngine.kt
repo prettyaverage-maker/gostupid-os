@@ -43,11 +43,11 @@ private const val TRANSIT = "transit"
 private const val LABELS_START = "water-label"
 
 /** Everything the Maps screens need from the map, without exposing MapLibre. */
-class MapController internal constructor(private val map: MapLibreMap, private val style: Style) {
-    var onUserMove: () -> Unit = {}
-    var onRouteTap: (Int) -> Unit = {}
-    var onPinTap: (Int) -> Unit = {}
-    var onLongPress: (LatLng) -> Unit = {}
+class MapController internal constructor(private val map: MapLibreMap, private val style: Style) : MapSurface {
+    override var onUserMove: () -> Unit = {}
+    override var onRouteTap: (Int) -> Unit = {}
+    override var onPinTap: (Int) -> Unit = {}
+    override var onLongPress: (LatLng) -> Unit = {}
 
     init {
         map.addOnCameraMoveStartedListener { reason ->
@@ -66,11 +66,11 @@ class MapController internal constructor(private val map: MapLibreMap, private v
         }
     }
 
-    val bearing: Float get() = map.cameraPosition.bearing.toFloat()
-    val zoom: Double get() = map.cameraPosition.zoom
-    val tilt: Double get() = map.cameraPosition.tilt
+    override val bearing: Float get() = map.cameraPosition.bearing.toFloat()
+    override val zoom: Double get() = map.cameraPosition.zoom
+    override val tilt: Double get() = map.cameraPosition.tilt
 
-    fun showRoutes(routes: List<Route>, selected: Int) {
+    override fun showRoutes(routes: List<Route>, selected: Int) {
         val features = routes.mapIndexed { i, route ->
             Feature.fromGeometry(LineString.fromLngLats(route.path.map { Point.fromLngLat(it.lng, it.lat) })).apply {
                 addNumberProperty("index", i)
@@ -81,7 +81,7 @@ class MapController internal constructor(private val map: MapLibreMap, private v
     }
 
     /** During navigation, only the part of the route still ahead is drawn. */
-    fun showRemaining(route: Route, fromSegment: Int, position: LatLng?) {
+    override fun showRemaining(route: Route, fromSegment: Int, position: LatLng?) {
         val ahead = listOfNotNull(position) + route.path.drop(fromSegment + 1)
         if (ahead.size < 2) return clearRoutes()
         val line = Feature.fromGeometry(LineString.fromLngLats(ahead.map { Point.fromLngLat(it.lng, it.lat) })).apply {
@@ -91,13 +91,13 @@ class MapController internal constructor(private val map: MapLibreMap, private v
         source(ROUTES).setGeoJson(FeatureCollection.fromFeature(line))
     }
 
-    fun clearRoutes() {
+    override fun clearRoutes() {
         source(ROUTES).setGeoJson(FeatureCollection.fromFeatures(emptyList()))
         source(TRANSIT).setGeoJson(FeatureCollection.fromFeatures(emptyList()))
     }
 
     /** Public transport: rides drawn solid white, walking legs dashed grey. */
-    fun showTransit(route: TransitRoute) {
+    override fun showTransit(route: TransitRoute) {
         source(ROUTES).setGeoJson(FeatureCollection.fromFeatures(emptyList()))
         source(TRANSIT).setGeoJson(FeatureCollection.fromFeatures(route.legs.filter { it.path.size >= 2 }.map { leg ->
             Feature.fromGeometry(LineString.fromLngLats(leg.path.map { Point.fromLngLat(it.lng, it.lat) })).apply {
@@ -106,7 +106,7 @@ class MapController internal constructor(private val map: MapLibreMap, private v
         }))
     }
 
-    fun showPins(places: List<Place>) {
+    override fun showPins(places: List<Place>) {
         source(PINS).setGeoJson(FeatureCollection.fromFeatures(places.mapIndexed { i, p ->
             Feature.fromGeometry(Point.fromLngLat(p.position.lng, p.position.lat)).apply {
                 addNumberProperty("index", i)
@@ -115,14 +115,14 @@ class MapController internal constructor(private val map: MapLibreMap, private v
         }))
     }
 
-    fun showSelected(place: Place?) {
+    override fun showSelected(place: Place?) {
         source(SELECTED).setGeoJson(
             FeatureCollection.fromFeatures(listOfNotNull(place?.let { Feature.fromGeometry(Point.fromLngLat(it.position.lng, it.position.lat)) }))
         )
     }
 
     /** The user's position: an arrow when a heading is known, otherwise a dot. */
-    fun showPuck(position: LatLng?, heading: Float?) {
+    override fun showPuck(position: LatLng?, heading: Float?) {
         source(PUCK).setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(position?.let {
             Feature.fromGeometry(Point.fromLngLat(it.lng, it.lat)).apply {
                 addBooleanProperty("heading", heading != null)
@@ -132,22 +132,22 @@ class MapController internal constructor(private val map: MapLibreMap, private v
     }
 
     /** Instant camera move; called every frame by the navigation animator. */
-    fun place(target: LatLng, zoom: Double, bearing: Float, tilt: Double) {
+    override fun place(target: LatLng, zoom: Double, bearing: Float, tilt: Double) {
         map.moveCamera(CameraUpdateFactory.newCameraPosition(position(target, zoom, bearing, tilt)))
     }
 
-    fun ease(target: LatLng, zoom: Double, bearing: Float = this.bearing, tilt: Double = 0.0, durationMs: Int = 800) {
+    override fun ease(target: LatLng, zoom: Double, bearing: Float, tilt: Double, durationMs: Int) {
         map.easeCamera(CameraUpdateFactory.newCameraPosition(position(target, zoom, bearing, tilt)), durationMs)
     }
 
-    fun fit(points: List<LatLng>, top: Int, bottom: Int, side: Int) {
+    override fun fit(points: List<LatLng>, top: Int, bottom: Int, side: Int) {
         if (points.isEmpty()) return
         if (points.size == 1) return ease(points[0], 15.5)
         val bounds = LatLngBounds.Builder().includes(points.map { MapPoint(it.lat, it.lng) }).build()
         map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, side, top, side, bottom), 700)
     }
 
-    fun northUp() {
+    override fun northUp() {
         val c = map.cameraPosition
         map.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(c).bearing(0.0).tilt(0.0).build()), 500)
     }
@@ -156,7 +156,7 @@ class MapController internal constructor(private val map: MapLibreMap, private v
     private var padBottom = 0.0
 
     /** Keeps the camera's focus clear of panels; a large top padding puts the arrow low on screen while navigating. */
-    fun setPadding(top: Int, bottom: Int) {
+    override fun setPadding(top: Int, bottom: Int) {
         if (top.toDouble() == padTop && bottom.toDouble() == padBottom) return
         padTop = top.toDouble()
         padBottom = bottom.toDouble()

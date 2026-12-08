@@ -128,6 +128,13 @@ fun MapsScreen(onExit: () -> Unit) {
     val status = rememberStatus()
 
     when {
+        !hasPermission -> MobileBlankShell {
+            Message("Maps needs your location to show where you are and plan routes.", null, "ALLOW LOCATION") {
+                permissionLauncher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+            }
+        }
+        // A build with Google's map and places has its key built in; nothing to send.
+        MapsProvider.usesGoogle(context) -> MapsApp(remember { MapsProvider.client(context, null) }, onExit, status)
         apiKey == null -> MobileBlankShell {
             Message(
                 "Maps needs your HERE API key. Send it from your PC once:",
@@ -135,12 +142,7 @@ fun MapsScreen(onExit: () -> Unit) {
                 "CHECK AGAIN",
             ) { keyVersion++ }
         }
-        !hasPermission -> MobileBlankShell {
-            Message("Maps needs your location to show where you are and plan routes.", null, "ALLOW LOCATION") {
-                permissionLauncher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
-            }
-        }
-        else -> MapsApp(remember(apiKey) { HereClient(apiKey) }, onExit, status)
+        else -> MapsApp(remember(apiKey) { MapsProvider.client(context, apiKey) }, onExit, status)
     }
 }
 
@@ -176,7 +178,7 @@ private val alongChips = listOf(
 )
 
 @Composable
-private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
+private fun MapsApp(client: MapData, onExit: () -> Unit, status: Status) {
     val context = LocalContext.current
     val view = LocalView.current
     val density = LocalDensity.current
@@ -185,7 +187,7 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
     val saved = remember { SavedPlaces(context) }
     val voice = remember { Voice(context) }
 
-    var controller by remember { mutableStateOf<MapController?>(null) }
+    var controller by remember { mutableStateOf<MapSurface?>(null) }
     var state by remember { mutableStateOf<MapState>(MapState.Explore) }
     var fix by remember { mutableStateOf<Fix?>(null) }
     var following by remember { mutableStateOf(true) }
@@ -480,10 +482,11 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
         immersive = true,
         content = {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                GoMap(Modifier.fillMaxSize()) { controller = it }
+                MapsProvider.Map(Modifier.fillMaxSize()) { controller = it }
 
                 when (val s = state) {
                     MapState.Explore -> ExploreOverlay(
+                        attribution = MapsProvider.attribution(context),
                         places = remember(savedVersion, driveTimes) {
                             listOf("Home" to saved.home, "Work" to saved.work).map { (label, place) ->
                                 PlaceChip(label, if (place == null) "set" else driveTimes[label]?.let { "${(it + 30) / 60} min" })
@@ -512,7 +515,7 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
                         work = remember(savedVersion) { saved.work },
                         message = searchMessage,
                         distanceTo = ::distanceTo,
-                        onPick = { open(it, MapState.Explore) },
+                        onPick = { picked -> scope.launch { open(runCatching { client.locate(picked) }.getOrDefault(picked), MapState.Explore) } },
                         onQueryPick = ::runQuery,
                         nearby = exploreChips.filter { it.query != null },
                     )
@@ -546,7 +549,10 @@ private fun MapsApp(client: HereClient, onExit: () -> Unit, status: Status) {
                             transit = transit,
                             onSelect = { selectedRoute = it },
                             onSteps = { showSteps = true },
+                            startLabel = MapsProvider.startLabel(context),
                             onStart = {
+                                // A build on Google's map hands the drive itself to Google Maps.
+                                if (MapsProvider.handsOffNavigation(context)) { MapsProvider.navigate(context, s.destination, mode); return@RoutePreviewOverlay }
                                 val route = (routes as? Loadable.Ready)?.value?.getOrNull(selectedRoute) ?: return@RoutePreviewOverlay
                                 progress = null
                                 following = true
