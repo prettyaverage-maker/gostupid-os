@@ -1,0 +1,20 @@
+# Sketch Manifest
+
+## Design Direction
+GoStupid's locked look (black, white, Outfit with a typewriter face for labels, one red dot for "waiting",
+no dividing lines, everything by the thumb) taking on the central idea of the original Blloc phone's
+home: things come to you in one place and you answer from there, instead of going into apps. The say-it
+line by the camera hole stays the way in. The question is how far the home screen moves towards a stream.
+
+## Reference Points
+- The original Blloc phone's home (user's screenshots, 2026-12-08): a command line at the top, one stream of
+  messages, ride updates and headlines, a row of chips above an always-present keyboard, and a people-first
+  inbox with a mark for the service each message came through.
+- GoStupid 0.36.0: say-it line, what-needs-you card, tool words packed at the bottom, tools open in place.
+- Carried over from earlier decisions: lists stack up from the thumb; a text is drafted, never sent for you.
+
+## Sketches
+
+| # | Name | Design Question | Winner | Tags |
+|---|------|----------------|--------|------|
+| 001 | stream-home | How much of the stream idea should the home screen take on? | — | home, stream, chips, inbox |

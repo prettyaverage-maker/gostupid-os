@@ -1,0 +1,25 @@
+/* GoStupid's look, as tokens. Every sketch links this file; the same values are repeated inside each
+   sketch so it also opens on its own. Black, white, one red for "waiting", Outfit and a typewriter face. */
+:root {
+  --color-bg: #000000;
+  --color-page: #0d0d0d;
+  --color-surface: #101010;
+  --color-border: #2b2b2b;
+  --color-text: #f4f4f4;
+  --color-text-muted: #8c8c8c;
+  --color-ghost: #3a3a3a;
+  --color-danger: #ff453a;
+
+  --font-sans: "Outfit", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+
+  --text-meta: 11px;
+  --text-action: 13px;
+  --text-row: 20px;
+  --text-field: 22px;
+  --text-word: 34px;
+
+  --space-page: 24px;
+  --radius-key: 999px;
+  --radius-card: 22px;
+}
