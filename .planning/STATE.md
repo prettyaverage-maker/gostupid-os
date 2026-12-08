@@ -21,7 +21,7 @@ current_phase: 10
 # LightOS — Project State
 
 ## Current Status
-**Phase 13 complete** on `prototype/together` (0.35.0 release build, 167 tests): the user's build notes from the phone. Notes are one page of text, tools are one-handed, the say-it rules know many more ways of asking, the keyboard has bigger keys and predictive text, Android's settings are themed black, and there is a standalone launcher APK for other phones. Next: phase 14 (MMS and other apps' messages), phase 15 (talk to it), and the OS rebuild items (first-boot lock screen, direct fingerprint, boot animation).
+**Phase 13.1 complete** on `prototype/together` (0.36.0, 167 OS tests + 4 launcher tests): one codebase now builds two apps, GoStupidOS (`os` flavor, `com.gostupid.launcher`) and GoStupid Launcher (`launcher` flavor, `com.gostupid.home`, its own key, the phone's own phone/messages/mail/wallet). See docs/two-apps.md. GSD Core 1.24.0 is installed in `.claude/`. Next: whether Play Protect accepts the launcher; then phase 14 (MMS and other apps' messages), phase 15 (talk to it), and the OS rebuild items (first-boot lock screen, direct fingerprint, boot animation).
 
 ## Phase Progress
 | Phase | Name | Status | Started | Completed | Notes |
@@ -36,6 +36,7 @@ current_phase: 10
 | 11 | Say it, understood | ✅ Done (0.34.0) | 2026-12-06 | 2026-12-06 | Instant rules, then Qwen3 1.7B through llama.cpp for what they miss; grammar-locked to eleven actions, checked in code, nothing runs without Go. Phone measurements pending. See phases/11-say-it-understood/SUMMARY.md |
 | 12 | Tools as picked | ✅ Done (0.34.0) | 2026-12-06 | 2026-12-06 | Phone C (keypad that spells names), Messages A (inbox, bubbles), Notes B, Camera A (in the card, roll in place), Maps B (map first, Where to? at the bottom). See phases/12-tools-as-picked/SUMMARY.md |
 | 13 | Build notes from the phone | ✅ Done (0.35.0) | 2026-12-07 | 2026-12-07 | One-page notes, one-handed tools, smarter say-it rules, predictive keyboard, black Android settings, standalone launcher APK. See phases/13-build-notes/SUMMARY.md |
+| 13.1 | Two products, one codebase | ✅ Done (0.36.0) | 2026-12-08 | 2026-12-08 | `os` and `launcher` flavors, split manifest, Product.kt per app, handoffs to the phone's own apps, launcher key. See phases/13.1-two-products/SUMMARY.md |
 | 14 | Messages, wider | ⏳ Next | — | — | MMS; Telegram/WhatsApp/Messenger through their notifications. RCS is not possible |
 | 15 | Talk to it | ⏳ Planned | — | — | On-device speech-to-text (whisper.cpp) into the say-it line, spoken replies |
 | 16 | Every page in the new look | ⏳ Planned | — | — | Map sheets and navigation, in-call, Contacts, Clock, Calculator, Markets, Wi-Fi list |

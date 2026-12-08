@@ -175,7 +175,7 @@ fun MusicSetup(fingerprint: String?) {
             item {
                 Section("Spotify")
                 Text("Music needs the client ID of your Spotify developer app. Send it from your PC:", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                Code("adb shell am broadcast -n com.gostupid.launcher/.music.SpotifyKeyReceiver --es id YOUR_CLIENT_ID")
+                Code("adb shell am broadcast -n ${androidx.compose.ui.platform.LocalContext.current.packageName}/com.gostupid.launcher.music.SpotifyKeyReceiver --es id YOUR_CLIENT_ID")
                 Section("In your Spotify dashboard")
                 Fact("Redirect URI", SpotifyConfig.REDIRECT_URI)
                 Fact("Android package", "com.gostupid.launcher")

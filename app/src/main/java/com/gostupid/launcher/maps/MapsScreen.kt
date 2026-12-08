@@ -131,7 +131,7 @@ fun MapsScreen(onExit: () -> Unit) {
         apiKey == null -> MobileBlankShell {
             Message(
                 "Maps needs your HERE API key. Send it from your PC once:",
-                "adb shell am broadcast -n com.gostupid.launcher/.maps.HereKeyReceiver --es key YOUR_KEY",
+                "adb shell am broadcast -n ${context.packageName}/com.gostupid.launcher.maps.HereKeyReceiver --es key YOUR_KEY",
                 "CHECK AGAIN",
             ) { keyVersion++ }
         }

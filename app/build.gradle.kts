@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -10,19 +12,19 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.gostupid.launcher"
         minSdk = 31
         targetSdk = 35
-        versionCode = 43
-        versionName = "0.35.0"
+        versionCode = 44
+        versionName = "0.36.0"
         // The Nothing Phone (1) is arm64; skipping other ABIs keeps MapLibre's native code small.
         ndk { abiFilters += "arm64-v8a" }
-        // -Pstandalone: an ordinary launcher APK for another phone. Same code; it finds out at run time what it may do.
-        manifestPlaceholders["testOnly"] = if (project.hasProperty("standalone")) "false" else "true"
     }
 
-    // One fixed key for every build, so `adb install -r` keeps updating the device-owner app
-    // and the SHA-1 registered with Spotify stays valid. Falls back to the machine's debug key.
+    // Each app has its own fixed key, kept out of the repo (app/signing/ is ignored). The OS key is the
+    // platform key GoStupidOS was built with, so `adb install -r` keeps updating the system app and the
+    // SHA-1 registered with Spotify stays valid. The launcher's key is only ever the launcher's.
+    // Without the files a build falls back to this machine's debug key: fine for tests, not for a phone
+    // that already has the app, which will refuse an update signed by a different key.
     signingConfigs {
         getByName("debug") {
             val shared = file("signing/gostupid-debug.keystore")
@@ -33,12 +35,40 @@ android {
                 keyPassword = "android"
             }
         }
+        create("launcher") {
+            val store = file("signing/gostupid-launcher.keystore")
+            val secrets = file("signing/gostupid-launcher.properties")
+            if (store.exists() && secrets.exists()) {
+                val p = Properties().apply { secrets.inputStream().use { load(it) } }
+                storeFile = store
+                storePassword = p.getProperty("storePassword")
+                keyAlias = p.getProperty("keyAlias")
+                keyPassword = p.getProperty("keyPassword")
+            }
+        }
+    }
+
+    // One codebase, two apps. Shared code is in src/main; what only one of them is lives in src/os or
+    // src/launcher (its manifest, and Product.kt: its home words, its permissions, what it hands off).
+    flavorDimensions += "product"
+    productFlavors {
+        // GoStupidOS: the whole phone. A privileged system app on the OS build in os/.
+        create("os") {
+            dimension = "product"
+            applicationId = "com.gostupid.launcher"
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        // GoStupid Launcher: a home screen over another phone's own apps. An ordinary app.
+        create("launcher") {
+            dimension = "product"
+            applicationId = "com.gostupid.home"
+            signingConfig = signingConfigs.getByName("launcher").takeIf { it.storeFile != null } ?: signingConfigs.getByName("debug")
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {

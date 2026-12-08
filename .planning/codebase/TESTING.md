@@ -21,15 +21,16 @@ last_mapped_at: 2026-11-30
 **Run Commands:**
 ```bash
 ./gradlew test                          # Run all unit tests
-./gradlew testDebugUnitTest             # Debug variant unit tests
-./gradlew recordRoborazziDebug          # Record screenshot baselines
+./gradlew testOsDebugUnitTest           # The OS app's tests (also covers all shared code)
+./gradlew testLauncherDebugUnitTest     # The launcher's own tests
+./gradlew recordRoborazziOsDebug        # Record screenshot baselines (recordRoborazziLauncherDebug for the launcher)
 ./gradlew verifyRoborazziDebug          # Verify screenshots against baselines
 ```
 
 ## Test File Organization
 
 **Location:**
-- `app/src/test/java/com/gostupid/launcher/<feature>/<Name>Test.kt`
+- `app/src/testOs/java/com/gostupid/launcher/<feature>/<Name>Test.kt`
 - Mirrors source package structure exactly
 
 **Naming:**
@@ -38,7 +39,7 @@ last_mapped_at: 2026-11-30
 
 **Structure:**
 ```
-app/src/test/java/com/gostupid/launcher/
+app/src/testOs/java/com/gostupid/launcher/
 ├── apps/
 │   ├── AppsLogicTest.kt
 │   ├── AppsScreenshotTest.kt
@@ -136,8 +137,8 @@ class MapsLogicTest {
 - `MapsScreenshotTest.kt`: Map overlays with rendered backgrounds
 - `AppsScreenshotTest.kt`, `SettingsLockScreenshotTest.kt`: Feature-specific UI states
 - Compose rules: `createAndroidComposeRule<MainActivity>()` for full Activity, `createComposeRule()` for isolated Composables
-- Background images loaded from `app/src/test/resources/maps/bg-*.png`
-- Screenshots saved to `app/src/test/screenshots/` (git-tracked baselines)
+- Background images loaded from `app/src/testOs/resources/maps/bg-*.png`
+- Screenshots saved to `app/src/testOs/screenshots/` (git-tracked baselines)
 - `@Config(qualifiers = "w412dp-h915dp-xxhdpi")` for consistent device config
 
 **E2E Tests:**

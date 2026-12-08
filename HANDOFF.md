@@ -80,13 +80,13 @@ import com.gostupid.launcher.ui.InnerBack
 
 ```bash
 # Check compilation
-./gradlew :app:compileDebugKotlin --no-daemon
+./gradlew :app:compileOsDebugKotlin --no-daemon
 
 # Build release APK (for phone install)
-./gradlew :app:assembleRelease --no-daemon
+./gradlew :app:assembleOsRelease --no-daemon
 
 # Install to Nothing Phone (1) via USB (-t: test-only app; -s: pick the phone when two are connected)
-adb -s d56f2021 install -r -t app/build/outputs/apk/release/app-release.apk
+adb -s d56f2021 install -r -t app/build/outputs/apk/os/release/app-os-release.apk
 ```
 
 ---
@@ -127,7 +127,7 @@ After APK builds and deploys:
 ```bash
 cd C:\Users\Jerry\gostupid-os
 # Fix the 4 files above, then:
-./gradlew :app:assembleRelease --no-daemon
+./gradlew :app:assembleOsRelease --no-daemon
 ```
 
 **Estimated fix time:** 10-15 minutes for remaining compilation errors.

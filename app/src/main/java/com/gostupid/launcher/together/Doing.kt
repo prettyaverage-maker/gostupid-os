@@ -48,8 +48,10 @@ fun perform(context: Context, act: Act, now: Long = System.currentTimeMillis()):
         Done("Added to ${note.name}")
     }
     is Act.Directions -> { MapsLaunch.ask(act.to, route = !act.nearby); Done(null, Word.Maps) }
-    is Act.Call -> { com.gostupid.launcher.phone.placeCall(context, act.person.number); Done(null, Word.Phone) }
-    is Act.Text -> { Router.go(Route.Conversation(act.person.number, act.body)); Done(null, Word.Messages) }
+    is Act.Call -> { com.gostupid.launcher.phone.placeCall(context, act.person.number); Done(null, if (com.gostupid.launcher.Product.WHOLE_PHONE) Word.Phone else null) }
+    is Act.Text -> if (com.gostupid.launcher.Product.WHOLE_PHONE) { Router.go(Route.Conversation(act.person.number, act.body)); Done(null, Word.Messages) }
+        // On the launcher the phone's messaging app opens with the words written. Either way, you press send.
+        else { com.gostupid.launcher.system.Handoff.open(context, com.gostupid.launcher.system.Handoff.text(act.person.number, act.body)); Done(null) }
     is Act.Switch -> {
         val ok = when (act.what) {
             Control.Wifi -> Wifi(context).setEnabled(act.on)

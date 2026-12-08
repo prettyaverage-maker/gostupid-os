@@ -32,8 +32,9 @@ if [ ! -f "$KEYSTORE" ]; then
     echo "Copy gostupid-debug.keystore from your PC first (see os/README.md)."
     exit 1
 fi
-(cd "$REPO_ROOT" && ./gradlew --no-daemon -q assembleDebug)
-APK="$REPO_ROOT/app/build/outputs/apk/debug/app-debug.apk"
+# The OS app only: the launcher is a separate product that is never built into the system.
+(cd "$REPO_ROOT" && ./gradlew --no-daemon -q assembleOsDebug)
+APK="$REPO_ROOT/app/build/outputs/apk/os/debug/app-os-debug.apk"
 SIGNER="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | sed -n 's/.*SHA-1 digest: //p' | head -1)"
 if [ "$SIGNER" != "$EXPECTED_SHA1" ]; then
     echo "The app is signed with the wrong key ($SIGNER). Use the gostupid-debug.keystore from your PC."

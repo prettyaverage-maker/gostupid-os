@@ -70,7 +70,8 @@ fun SettingsScreen(
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
             ) {
                 key(tick) {
-                    SettingsSection("Connectivity") {
+                    // GoStupid's own, where it is the whole phone; the launcher leaves this to the phone.
+                    if (Product.WHOLE_PHONE) SettingsSection("Connectivity") {
                         SettingRow("Wi-Fi", when {
                             !wifi.enabled -> "Off"
                             else -> wifi.connectedSsid ?: "On"
@@ -90,7 +91,8 @@ fun SettingsScreen(
                         SystemPages.network.forEach { page -> SettingRow(page.label, "", detail = page.detail) { SystemPages.open(context, page) } }
                     }
 
-                    SettingsSection("Unlock") {
+                    // GoStupid's own, where it is the whole phone; the launcher leaves this to the phone.
+                    if (Product.WHOLE_PHONE) SettingsSection("Unlock") {
                         com.gostupid.launcher.lock.DirectUnlock.load(context)
                         val direct = com.gostupid.launcher.lock.DirectUnlock
                         SettingRow(

@@ -189,7 +189,7 @@ gostupid-os/
 - Contains: `Common.kt` (GoTheme, Notice, ScreenChrome, SearchField, buttons), `Router.kt` (Route + Router)
 - Key files: `Common.kt` (design system), `Router.kt` (navigation)
 
-**app/src/test/...:**
+**app/src/testOs/...:**
 - Purpose: Unit + screenshot tests (Robolectric + Roborazzi)
 - Contains: Per-feature test files mirroring main structure
 - Key files: `MapsLogicTest.kt` (comprehensive routing/navigation tests), `AppsScreenshotTest.kt` (Compose UI tests)
@@ -222,9 +222,9 @@ gostupid-os/
 - System: `app/src/main/java/com/gostupid/launcher/system/Radios.kt`
 
 **Testing:**
-- `app/src/test/java/com/gostupid/launcher/maps/MapsLogicTest.kt` — Routing, navigation, voice tests
-- `app/src/test/java/com/gostupid/launcher/apps/` — Home, Clock, Music logic + screenshot tests
-- `app/src/test/java/com/gostupid/launcher/lock/` — Lock screen tests
+- `app/src/testOs/java/com/gostupid/launcher/maps/MapsLogicTest.kt` — Routing, navigation, voice tests
+- `app/src/testOs/java/com/gostupid/launcher/apps/` — Home, Clock, Music logic + screenshot tests
+- `app/src/testOs/java/com/gostupid/launcher/lock/` — Lock screen tests
 
 ## Naming Conventions
 
@@ -262,7 +262,7 @@ gostupid-os/
   - Add `Screen.{Feature}` to `Screen` enum in `MainActivity.kt:118`
   - Add case to `when (screen)` in `App` composable (`MainActivity.kt:167`)
   - Add to `BottomNav` if tab (`MainActivity.kt:254`) or `ToolsScreen` if tool (`HomeScreens.kt:28`)
-- Tests: `app/src/test/java/com/gostupid/launcher/{feature}/`
+- Tests: `app/src/testOs/java/com/gostupid/launcher/{feature}/`
 
 **New Screen within Existing Feature:**
 - Add `@Composable` function in existing `{Feature}Screen.kt` or new file in feature package

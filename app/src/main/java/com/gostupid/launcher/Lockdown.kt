@@ -47,6 +47,7 @@ object Lockdown {
 
     /** Pins the device to GoStupid. Does nothing until the app is device owner. */
     fun enforce(activity: Activity) {
+        if (!Product.WHOLE_PHONE) return
         com.gostupid.launcher.system.Roles.claim(activity)
         if (!isActive(activity)) return
         val dpm = activity.getSystemService(DevicePolicyManager::class.java)

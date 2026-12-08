@@ -15,8 +15,8 @@ import android.provider.Settings
 object Privilege {
     fun builtIn(context: Context) = context.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
 
-    /** What an ordinary install has to be allowed by hand; on GoStupidOS these are granted for it. */
-    val runtime = listOf(
+    /** Everything GoStupid's own tools use. What a build actually asks for is its Product's list. */
+    val everything = listOf(
         Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS,
         Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG, Manifest.permission.CALL_PHONE,
         Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_PHONE_NUMBERS, Manifest.permission.ANSWER_PHONE_CALLS,
@@ -25,7 +25,7 @@ object Privilege {
         Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.POST_NOTIFICATIONS,
     )
 
-    fun missing(context: Context): List<String> = runtime.filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+    fun missing(context: Context): List<String> = com.gostupid.launcher.Product.permissions.filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
 
     /** Opens one of Android's own screens or sheets. Returns false if this phone has nothing for it. */
     fun open(context: Context, action: String): Boolean = runCatching {

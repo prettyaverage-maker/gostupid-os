@@ -21,6 +21,9 @@ enum class Word(val label: String, val aliases: List<String>) {
     Notes("notes", listOf("notes", "note", "write")),
     Maps("maps", listOf("maps", "map", "where", "go", "directions")),
     Music("music", listOf("music", "songs", "spotify", "play", "playlist")),
+    // The launcher's: these open the phone's own apps. GoStupidOS doesn't have them.
+    Mail("mail", listOf("mail", "email", "e-mail", "gmail", "inbox")),
+    Wallet("wallet", listOf("wallet", "pay", "cards", "card")),
 }
 
 /** Everything else is still one word away: type it on the say-it line. */
@@ -86,7 +89,7 @@ fun matches(text: String, people: List<Person>, apps: List<AppEntry> = emptyList
             .distinctBy { it.number }.take(4)
             .forEach { out += Match("$verb ${it.first}", word = if (verb == "call") Word.Phone else Word.Messages, person = it, verb = verb) }
     } else {
-        Word.entries.filter { w -> w.aliases.any { it.startsWith(head) } }.forEach { out += Match(it.label, word = it) }
+        com.gostupid.launcher.Product.words.filter { w -> w.aliases.any { it.startsWith(head) } }.forEach { out += Match(it.label, word = it) }
         OtherScreens.filter { (_, a) -> a.any { it.startsWith(q) } }.forEach { (s, _) -> out += Match(s.title.lowercase(), screen = s) }
         if (head.length >= 2) people.filter { it.first.startsWith(head) }.distinctBy { it.number }.take(2)
             .forEach { out += Match("call ${it.first}", word = Word.Phone, person = it, verb = "call") }

@@ -179,6 +179,13 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     fun dismissKeyboard() { keyboard?.hide(); focus.clearFocus() }
     fun close() { if (word != null) Halo.emit(HaloEvent.Close); word = null; text = ""; notesStart = NotesStart.List; onChanged() }
     fun openWord(w: Word) {
+        // On the launcher some words are the phone's own apps: they open there, not in place.
+        if (com.gostupid.launcher.Product.handoff(context, w) != null || w !in com.gostupid.launcher.Product.words) {
+            dismissKeyboard(); text = ""
+            if (com.gostupid.launcher.system.Handoff.open(context, com.gostupid.launcher.Product.handoff(context, w))) Halo.emit(HaloEvent.Open)
+            else com.gostupid.launcher.ui.Notice.show("No ${w.label} app on this phone")
+            return
+        }
         dismissKeyboard(); word = w; text = ""; Halo.emit(HaloEvent.Open)
         // Looking is enough: opening a tool clears its dot and its card.
         when (w) {
@@ -198,7 +205,10 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                 done.notice?.let { com.gostupid.launcher.ui.Notice.show(it) }
                 if (done.open != null) openWord(done.open) else { dismissKeyboard(); text = ""; onChanged() }
             }
-            p != null && m.verb == "call" -> { placeCall(context, p.number); openWord(Word.Phone) }
+            // Where GoStupid is the phone it rings and opens its own tools; on the launcher the phone's dialler
+            // and messaging app open with the number filled in.
+            p != null && m.verb == "call" -> { placeCall(context, p.number); if (com.gostupid.launcher.Product.WHOLE_PHONE) openWord(Word.Phone) else { dismissKeyboard(); text = "" } }
+            p != null && !com.gostupid.launcher.Product.WHOLE_PHONE -> { dismissKeyboard(); text = ""; com.gostupid.launcher.system.Handoff.open(context, com.gostupid.launcher.system.Handoff.text(p.number, "")) }
             p != null -> { Router.go(Route.Conversation(p.number)); openWord(Word.Messages) }
             m.word != null -> openWord(m.word)
             m.screen != null -> { dismissKeyboard(); text = ""; open(m.screen) }
@@ -310,11 +320,12 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             val lit = found.mapNotNull { it.word }.toSet()
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val total = maxHeight
-                val count = Word.entries.size
+                val words = com.gostupid.launcher.Product.words
+                val count = words.size
                 val row = minOf(66.dp, total / count)
                 Column(Modifier.fillMaxSize()) {
                     Spacer(Modifier.height((total - row * count) * (1f - p)))
-                    Word.entries.forEach { w ->
+                    words.forEach { w ->
                         val mine = w == shown
                         val dim by animateFloatAsState(if (word == null && text.isNotBlank() && w !in lit) .18f else 1f, Motion, label = "dim")
                         ToolSection(
@@ -426,6 +437,8 @@ private fun ToolContent(word: Word, notesStart: NotesStart, onClose: () -> Unit,
                 Word.Maps -> Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, bottom = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp))) {
                     com.gostupid.launcher.maps.MapsScreen(onExit = onClose)
                 }
+                // The phone's own apps: these never open in place.
+                Word.Mail, Word.Wallet -> Unit
             }
         }
     }

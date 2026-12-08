@@ -8,3 +8,4 @@ local.properties
 
 # The signing key stays off GitHub (the repo is public). Keep a copy on your PC.
 app/signing/*.keystore
+app/signing/*.properties

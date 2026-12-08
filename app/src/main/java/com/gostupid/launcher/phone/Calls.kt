@@ -162,6 +162,11 @@ private fun cancelIncomingNotification(context: Context) =
 fun placeCall(context: Context, number: String) {
     val clean = number.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
     if (clean.isEmpty()) return
+    // The launcher doesn't ring anyone itself: the phone's dialler opens with the number in it.
+    if (!com.gostupid.launcher.Product.WHOLE_PHONE) {
+        if (!com.gostupid.launcher.system.Handoff.open(context, com.gostupid.launcher.system.Handoff.dial(clean))) Notice.show("No phone app on this phone")
+        return
+    }
     if (context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
         Notice.show("Calling needs the phone permission (the lockdown grants it automatically)")
         return
