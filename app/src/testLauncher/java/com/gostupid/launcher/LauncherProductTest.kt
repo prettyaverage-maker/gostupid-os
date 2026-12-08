@@ -65,8 +65,12 @@ class LauncherProductTest {
 
     /**
      * The launcher has its own Phone and Messages by choice (2026-12-08), so it declares texts and the
-     * call log. What it must still never declare: anything that administers the phone, reads other
-     * apps' notifications, draws over them, installs things, or needs a system signature.
+     * call log. What it must still never declare: anything that administers the phone, draws over
+     * other apps, watches the screen, installs things, or needs a system signature.
+     *
+     * Changed 2026-12-08: the user asked for a notification filter and for other chat apps to sit in
+     * Messages. Only notification access can do either, so the listener is now declared. It stays
+     * inert until the user switches access on in Android's settings, and only Android may connect to it.
      */
     @Test
     fun itDeclaresNothingBeyondItsOwnTools() {
@@ -76,10 +80,20 @@ class LauncherProductTest {
         assertTrue(own.contains("com.google.android.geo.API_KEY"))
         val manifest = File("src/main/AndroidManifest.xml").readText() + own
         listOf(
-            "BIND_DEVICE_ADMIN", "BIND_TRUST_AGENT", "BIND_NOTIFICATION_LISTENER_SERVICE", "BIND_ACCESSIBILITY_SERVICE",
+            "BIND_DEVICE_ADMIN", "BIND_TRUST_AGENT", "BIND_ACCESSIBILITY_SERVICE",
             "WRITE_SECURE_SETTINGS", "MODIFY_PHONE_STATE", "MANAGE_ROLE_HOLDERS", "PROVIDE_TRUST_AGENT", "USE_BIOMETRIC_INTERNAL",
             "SYSTEM_ALERT_WINDOW", "REQUEST_INSTALL_PACKAGES", "QUERY_ALL_PACKAGES", "WRITE_CALENDAR", "testOnly",
         ).forEach { assertFalse("$it is in the shared manifest", manifest.contains(it)) }
+        // One notification listener, and only the system can bind it: no other app can feed it or read through it.
+        val listeners = Regex("<service\\b[^>]*>", RegexOption.DOT_MATCHES_ALL).findAll(manifest).map { it.value }.filter { it.contains("NOTIFICATION_LISTENER") }.toList()
+        assertEquals(1, listeners.size)
+        assertTrue(listeners.single().contains("android:name=\".notify.GoListener\""))
+        assertTrue(listeners.single().contains("android:permission=\"android.permission.BIND_NOTIFICATION_LISTENER_SERVICE\""))
+        // What it reads from notifications is never sent anywhere: the notify package has no network code.
+        File("src/main/java/com/gostupid/launcher/notify").listFiles()!!.forEach { f ->
+            val code = f.readText()
+            listOf("java.net.", "HttpURLConnection", "okhttp", "Socket(").forEach { assertFalse("${f.name} uses $it", code.contains(it)) }
+        }
         // Everything it asks for at run time is declared, and the calendar is read, never written.
         Product.permissions.forEach { assertTrue(it, manifest.contains(it.substringAfterLast('.'))) }
         assertFalse(Product.WHOLE_PHONE)

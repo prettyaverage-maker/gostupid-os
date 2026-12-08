@@ -17,4 +17,5 @@ enum class Screen(val title: String) {
     Camera("Camera"),
     Clock("Clock"),
     Music("Music"),
+    Notifications("Notifications"),
 }

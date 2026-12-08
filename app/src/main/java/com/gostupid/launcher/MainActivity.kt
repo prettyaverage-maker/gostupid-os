@@ -301,6 +301,7 @@ private fun App(onUnlock: () -> Unit) {
                                     onMessage = { Router.go(Route.Conversation(it)) },
                                 )
                                 Screen.Clock -> ClockScreen()
+                                Screen.Notifications -> com.gostupid.launcher.notify.NotificationsScreen()
                                 else -> Unit
                             }
                         }

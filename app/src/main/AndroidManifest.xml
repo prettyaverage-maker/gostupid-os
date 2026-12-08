@@ -141,6 +141,18 @@
             <meta-data android:name="android.view.im" android:resource="@xml/method" />
         </service>
 
+        <!-- Off until you give GoStupid notification access in Android's settings. Then it can hold
+             back notifications that can wait and show other chat apps' messages in Messages. -->
+        <service
+            android:name=".notify.GoListener"
+            android:exported="true"
+            android:label="GoStupid"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <receiver android:name=".clock.AlarmReceiver" android:exported="false" />
 
         <receiver android:name=".clock.AlarmBootReceiver" android:exported="true">

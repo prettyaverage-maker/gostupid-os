@@ -132,6 +132,13 @@ fun SettingsScreen(
                         SettingRow("Add an app", "${onHome.size + homeApps.size} of ${shelf.HOME_MAX}", detail = "Push up on the home screen, then swipe an app sideways and choose + HOME")
                     }
 
+                    SettingsSection("Notifications") {
+                        val filter = com.gostupid.launcher.notify.Filter
+                        val allowed = remember(tick) { filter.allowed(context) }
+                        SettingRow("Notification filter", if (!allowed) "Needs access" else if (filter.on(context)) "On" else "Off",
+                            detail = "Hold back what can wait, and bring other chat apps into Messages") { open(Screen.Notifications) }
+                    }
+
                     SettingsSection("Say it") {
                         val model = com.gostupid.launcher.sayit.SayModel
                         val file = com.gostupid.launcher.sayit.ModelFile

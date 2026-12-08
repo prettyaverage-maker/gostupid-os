@@ -60,6 +60,19 @@ import kotlinx.coroutines.withContext
 private val Big = TextStyle(fontFamily = Outfit, fontSize = 34.sp, letterSpacing = (-.5).sp, color = Look.Ink)
 private val AppName = TextStyle(fontFamily = Outfit, fontSize = 22.sp, color = Look.Muted)
 
+/** Counts each time the screen comes back to the front, so what Android's own pages changed is read again. */
+@Composable
+fun rememberResumes(): Int {
+    var count by remember { mutableIntStateOf(0) }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) count++ }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    return count
+}
+
 /** One of GoStupid's own: a screen, a tool that's been taken off the home screen, or the phone's settings. */
 private data class Own(val label: String, val word: Word? = null, val run: () -> Unit)
 
@@ -76,13 +89,7 @@ fun MoreTools(onClose: () -> Unit, open: (Screen) -> Unit, apps: List<AppInfo>? 
     val focus = LocalFocusManager.current
     val shelf = AppShelf.version
     // Coming back from Android's uninstall or app page: read the list again.
-    var returned by remember { mutableIntStateOf(0) }
-    val owner = LocalLifecycleOwner.current
-    DisposableEffect(owner) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) returned++ }
-        owner.lifecycle.addObserver(observer)
-        onDispose { owner.lifecycle.removeObserver(observer) }
-    }
+    val returned = rememberResumes()
     var installed by remember { mutableStateOf(apps ?: emptyList()) }
     LaunchedEffect(shelf, returned) { if (apps == null) installed = withContext(Dispatchers.IO) { AppShelf.load(context) } }
 
@@ -101,7 +108,7 @@ fun MoreTools(onClose: () -> Unit, open: (Screen) -> Unit, apps: List<AppInfo>? 
     val own = remember(homeWords, query) {
         val q = query.trim().lowercase()
         val list = Product.words.filterNot { it in homeWords }.map { w -> Own(w.label, w) { leave(); TogetherLayout.wanted = w } } +
-            listOf(Screen.Contacts, Screen.Clock, Screen.Calculator, Screen.Markets, Screen.Settings).map { s -> Own(s.title.lowercase()) { leave(); open(s) } } +
+            listOf(Screen.Contacts, Screen.Clock, Screen.Calculator, Screen.Markets, Screen.Notifications, Screen.Settings).map { s -> Own(s.title.lowercase()) { leave(); open(s) } } +
             listOfNotNull(Own("phone settings") { leave(); com.gostupid.launcher.system.Privilege.open(context, android.provider.Settings.ACTION_SETTINGS) }.takeIf { !Product.WHOLE_PHONE })
         if (q.isEmpty()) list else list.filter { q in it.label }
     }

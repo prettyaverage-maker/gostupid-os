@@ -41,3 +41,20 @@ If an update is refused, the version already installed keeps working.
 ## To go back
 Give calls and texts back first (Android Settings → Apps → Default apps → Phone app, SMS app), then
 Android Settings → Apps → Default apps → Home app → the phone's own launcher. Uninstall like any app.
+
+## Notifications and other chat apps (0.42.0)
+Optional, and off until you turn it on. Push up on home, open **notifications**, and allow notification
+access when it asks. On a sideloaded install Android may call the setting restricted: open GoStupid's
+app page, tap the three dots, choose *Allow restricted settings*, then allow access.
+
+With access on:
+- Message notifications from other chat apps (WhatsApp, Telegram, Signal, Messenger and the like)
+  appear as conversations in Messages, marked with the app's name. You can reply from there while that
+  app's notification is still live; otherwise OPEN <APP> takes you to it. Only what the notifications
+  carried is shown: older history, pictures and voice notes stay in the app.
+- FILTER ON holds back notifications from every app you haven't let through and keeps them in a quiet
+  list. Calls, alarms, directions and anything running (music, timers) always get through.
+
+Notification access lets GoStupid see every notification on the phone, including one-time codes.
+It keeps what it needs in its own files on the phone and sends nothing anywhere. Switching access off
+in Android's settings stops all of it at once.

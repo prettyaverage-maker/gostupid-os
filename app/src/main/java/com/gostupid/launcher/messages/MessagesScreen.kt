@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.sp
 import com.gostupid.launcher.Outfit
 import com.gostupid.launcher.contacts.Contact
 import com.gostupid.launcher.contacts.ContactsRepository
+import com.gostupid.launcher.notify.Chat
+import com.gostupid.launcher.notify.Chats
 import com.gostupid.launcher.phone.DefaultAppHint
 import com.gostupid.launcher.phone.placeCall
 import com.gostupid.launcher.together.Flow
@@ -99,14 +101,21 @@ fun MessagesScreen() {
     val events = SmsEvents.version
     var conversations by remember { mutableStateOf(emptyList<Pair<Conversation, String>>()) }
     var away by remember { mutableStateOf(Archive.load(context)) }
-    LaunchedEffect(events) {
-        conversations = withContext(Dispatchers.IO) { repo.conversations().map { it to (contacts.nameFor(it.address) ?: it.address) } }
+    val chatsVersion = Chats.version
+    LaunchedEffect(events, chatsVersion) {
+        conversations = withContext(Dispatchers.IO) {
+            (repo.conversations().map { it to (contacts.nameFor(it.address) ?: it.address) } + chatConversations(context)).sortedByDescending { it.first.date }
+        }
     }
     val (live, putAway) = remember(conversations, away) { sortAway(conversations, away) }
     val scope = rememberCoroutineScope()
     val delete: (Conversation) -> Unit = { c ->
         scope.launch {
-            if (withContext(Dispatchers.IO) { repo.delete(c.threadId, c.address) }) {
+            if (c.address.startsWith(Chat.PREFIX)) {
+                // Another app's conversation: GoStupid forgets its copy. The app keeps its own.
+                withContext(Dispatchers.IO) { Chats.remove(context, c.address.removePrefix(Chat.PREFIX)); Archive.take(context, c.threadId) }
+                away = Archive.load(context)
+            } else if (withContext(Dispatchers.IO) { repo.delete(c.threadId, c.address) }) {
                 away = Archive.load(context)
             } else {
                 // Only the phone's messaging app may delete texts. Put it away rather than pretend.
@@ -144,7 +153,28 @@ fun MessagesScreen() {
                     LaunchedEffect(Unit) { all = withContext(Dispatchers.IO) { contacts.all() } }
                     NewMessage(all, onBack = { view = MessagesView.Inbox }) { view = MessagesView.Thread(it) }
                 }
-                is MessagesView.Thread -> {
+                is MessagesView.Thread -> if (v.address.startsWith(Chat.PREFIX)) {
+                    // A conversation from another messaging app, as its notifications told it.
+                    val chat = remember(v.address, chatsVersion) { Chats.byAddress(context, v.address) }
+                    ScreenTitle(chat?.name ?: "messages")
+                    LaunchedEffect(chat?.id, chatsVersion) { chat?.let { Chats.markRead(context, it.id) } }
+                    val openApp = { chat?.let { com.gostupid.launcher.apps.AppShelf.launch(context, it.app) }; Unit }
+                    Thread(
+                        messages = remember(chat) { chatMessages(chat) },
+                        onSend = {},
+                        onSendTracked = { text, token ->
+                            if (chat == null || !Chats.reply(context, chat.id, text)) {
+                                Outgoing.status[token] = Delivery.Failed
+                                Notice.show("Can't reply from here now: its notification has gone. Reply in ${chat?.label ?: "the app"}.")
+                            }
+                        },
+                        onCall = openApp,
+                        startDraft = v.draft,
+                        name = chat?.name.orEmpty(),
+                        onBack = { view = MessagesView.Inbox },
+                        otherWord = "OPEN ${chat?.label?.uppercase() ?: "APP"}",
+                    )
+                } else {
                     val name = remember(v.address) { contacts.nameFor(v.address) ?: v.address }
                     ScreenTitle(name)
                     var threadId by remember(v.address) { mutableStateOf(-1L) }
@@ -292,6 +322,19 @@ fun NewMessage(contacts: List<Contact>, onBack: () -> Unit = {}, onPick: (String
     }
 }
 
+/** Other messaging apps' conversations as inbox rows: the app's name leads the line under the person's. */
+fun chatConversations(context: android.content.Context): List<Pair<Conversation, String>> =
+    if (!Chats.on(context)) emptyList() else Chats.all(context).mapNotNull { c ->
+        val last = c.last ?: return@mapNotNull null
+        val said = (if (last.fromMe) "You: " else if (c.group && last.sender != null) "${last.sender}: " else "") + last.text
+        Conversation(c.threadId, c.address, "${c.label.uppercase()} · $said", last.time, if (c.unread) 1 else 0, fromMe = false) to c.name
+    }
+
+/** A chat's messages as bubbles. In a group each one says who it's from. */
+fun chatMessages(chat: Chat?): List<Message> = chat?.messages.orEmpty().mapIndexed { i, m ->
+    Message(i + 1L, if (chat!!.group && !m.fromMe && m.sender != null) "${m.sender}: ${m.text}" else m.text, m.time, m.fromMe, if (m.fromMe) Delivery.Sent else Delivery.Received)
+}
+
 private val stamp = SimpleDateFormat("EEE d MMM · HH:mm", Locale.getDefault())
 
 /**
@@ -323,7 +366,7 @@ fun startsNewStretch(previous: Message?, m: Message): Boolean = previous == null
 @Composable
 fun Thread(
     messages: List<Message>, onSend: (String) -> Unit, onCall: () -> Unit, onSendTracked: ((String, Long) -> Unit)? = null,
-    startDraft: String = "", name: String = "", onBack: () -> Unit = {},
+    startDraft: String = "", name: String = "", onBack: () -> Unit = {}, otherWord: String = "CALL",
 ) {
     var draft by remember(startDraft) { mutableStateOf(startDraft) }
     val list = rememberLazyListState()
@@ -402,7 +445,7 @@ fun Thread(
         Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             WordAction("‹ MESSAGES", onClick = onBack)
             Spacer(Modifier.weight(1f))
-            WordAction("CALL", color = Look.Muted, onClick = onCall)
+            WordAction(otherWord, color = Look.Muted, onClick = onCall)
         }
     }
 }

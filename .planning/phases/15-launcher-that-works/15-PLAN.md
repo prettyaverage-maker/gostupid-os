@@ -13,8 +13,8 @@ messages swipe to archive or delete, and the inbox shows ten at a time.
 | # | What | Status |
 |---|------|--------|
 | 15-01 | Lock fix (0.40.1); Messages swipe + ten at a time; app list with find, sort, hide, info, uninstall; any app on the home screen; tools can be taken off home; phone settings one word away (0.41.0) | built, not yet tried on a phone |
-| 15-02 | Notification filter: a listener that lets chosen apps through and holds the rest in a quiet list | planned |
-| 15-03 | Other messaging apps (WhatsApp, Telegram, Messenger) as conversations in Messages, from their notifications, replying while the notification is live | planned, needs 15-02's listener |
+| 15-02 | Notification filter: a listener that lets chosen apps through and holds the rest in a quiet list (0.42.0). Off until switched on; calls, alarms, navigation and anything running always get through | built, not yet tried on a phone |
+| 15-03 | Other messaging apps as conversations in Messages, read from their message notifications, replying through the notification's own reply button while GoStupid still holds it (0.42.0) | built, not yet tried on a phone |
 | 15-04 | Small things: weather and unlock count beside the date, folders in the app list, reordering home | planned |
 | — | Google's map on the launcher | code in place behind `MapsProvider`; waits for the user's key |
 
@@ -32,3 +32,14 @@ messages swipe to archive or delete, and the inbox shows ten at a time.
 
 - Notification access is a restricted setting for a sideloaded app (same switch as Phone/Messages).
 - A held app's notification may still make its sound before GoStupid can put it away.
+
+## 15-02 / 15-03 notes
+
+- One `NotificationListenerService` (`notify/GoListener`) does both jobs. It does nothing until the
+  user gives GoStupid notification access, and the filter itself starts off.
+- Held notifications are cancelled in Android's shade and kept in `held.json`; chats in `chats.json`.
+  Both are GoStupid's own files on the phone. Nothing is sent anywhere.
+- A chat's history is only what its notifications carried since access was given. Older history,
+  pictures and voice notes stay in the app; OPEN <APP> is one word away in the conversation.
+- Replies use the notification's reply action. Once GoStupid has been restarted, or the app has
+  withdrawn the notification, the reply has to be written in the app, and the screen says so.

@@ -31,6 +31,7 @@ enum class Word(val label: String, val aliases: List<String>) {
 /** Everything else is still one word away: type it on the say-it line. */
 val OtherScreens: List<Pair<Screen, List<String>>> = listOf(
     Screen.Settings to listOf("settings"),
+    Screen.Notifications to listOf("notifications", "held", "filter"),
     Screen.Clock to listOf("clock", "alarm", "timer", "stopwatch"),
     Screen.Contacts to listOf("contacts", "people"),
     Screen.Calculator to listOf("calculator", "calc"),
@@ -145,10 +146,17 @@ fun nowItems(data: HomeData, now: Long = System.currentTimeMillis()): List<Now> 
 
 internal fun loadHomeData(context: Context): HomeData {
     val contacts = runCatching { ContactsRepository(context) }.getOrNull()
-    val threads = runCatching { SmsRepository(context).conversations() }.getOrDefault(emptyList()).take(20).map {
-        val name = runCatching { contacts?.nameFor(it.address) }.getOrNull() ?: it.address
-        Thread(it.address, name, (if (it.fromMe) "You: " else "") + it.snippet, shortTime(it.date), it.date, it.unread > 0, it.threadId)
-    }
+    // Texts, and other messaging apps' conversations beside them. What's been archived doesn't ask for attention.
+    val away = runCatching { com.gostupid.launcher.messages.Archive.load(context) }.getOrDefault(emptyMap())
+    val texts = runCatching { SmsRepository(context).conversations() }.getOrDefault(emptyList())
+        .filterNot { com.gostupid.launcher.messages.Archive.isAway(it, away) }.take(20).map {
+            val name = runCatching { contacts?.nameFor(it.address) }.getOrNull() ?: it.address
+            Thread(it.address, name, (if (it.fromMe) "You: " else "") + it.snippet, shortTime(it.date), it.date, it.unread > 0, it.threadId)
+        }
+    val chats = runCatching { com.gostupid.launcher.messages.chatConversations(context) }.getOrDefault(emptyList())
+        .filterNot { com.gostupid.launcher.messages.Archive.isAway(it.first, away) }
+        .map { (c, name) -> Thread(c.address, name, c.snippet, shortTime(c.date), c.date, c.unread > 0, c.threadId) }
+    val threads = (texts + chats).sortedByDescending { it.date }.take(20)
     val saved = runCatching { SavedPlaces(context) }.getOrNull()
     val places = runCatching { listOfNotNull(saved?.home?.let { "Home" }, saved?.work?.let { "Work" }) + saved?.recents.orEmpty().map { it.title } }.getOrDefault(emptyList())
     val recents = runCatching { recentCalls(context, 30) }.getOrDefault(emptyList())

@@ -21,7 +21,7 @@ current_phase: 10
 # LightOS — Project State
 
 ## Current Status
-**0.41.0** on `prototype/together` (188 OS tests + 14 launcher tests). Phase 15 (a launcher that works like a launcher) is under way: slice 15-01 is built. The launcher no longer opens over a locked phone (a bug from 0.36.0, fixed in 0.40.1). Messages swipe to archive or delete and show ten conversations at a time. Pushing up on home gives every app on the phone with find, sort, hide, info and uninstall; any app can sit on the home screen and any tool can be taken off it. Google's map is wired in for the launcher behind `MapsProvider` and waits for a key. Next: 15-02 notification filter, 15-03 other messaging apps in Messages. Nothing since 0.39.0 has been confirmed on a phone yet.
+**0.42.0** on `prototype/together` (198 OS tests + 14 launcher tests). Phase 15 (a launcher that works like a launcher): slices 15-01 to 15-03 are built and none has been confirmed on a phone yet. The launcher no longer opens over a locked phone (a bug from 0.36.0, fixed in 0.40.1). Messages swipe to archive or delete and show ten conversations at a time. Pushing up on home lists every app with find, sort, hide, info and uninstall; any app can sit on the home screen and any tool can be taken off it. With notification access, a filter holds back what can wait and other chat apps' conversations sit in Messages with replies. Google's map is wired in for the launcher behind `MapsProvider` and waits for a key. Next: 15-04 small things (weather, unlock count, folders, reordering home), then whatever the phone shows.
 
 ## Phase Progress
 | Phase | Name | Status | Started | Completed | Notes |

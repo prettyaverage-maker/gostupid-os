@@ -35,8 +35,13 @@ Shared code never asks "which app am I?" by name. It asks `Product`:
 - `Product.permissions`: what it asks to be allowed.
 
 To give one app something the other shouldn't have, change that app's `Product.kt` (and, for the OS,
-`src/os/AndroidManifest.xml`). Nothing that administers the device, reads other apps' notifications or
-needs a system signature goes in `src/main/AndroidManifest.xml`; `LauncherProductTest` fails if it does.
+`src/os/AndroidManifest.xml`). Nothing that administers the device, draws over other apps, watches the
+screen or needs a system signature goes in `src/main/AndroidManifest.xml`; `LauncherProductTest` fails if it does.
+
+One exception was made on purpose (2026-12-08, 0.42.0): both apps declare a notification listener
+(`notify/GoListener`), because the notification filter and other chat apps in Messages can't work
+without one. It does nothing until notification access is switched on in Android's settings, only
+Android can connect to it, and the `notify` package has no network code; the same test checks all three.
 
 ## Adding to the launcher's home screen
 A new word that opens one of the phone's apps is three lines: an entry in `Word` (`together/TogetherModel.kt`),
