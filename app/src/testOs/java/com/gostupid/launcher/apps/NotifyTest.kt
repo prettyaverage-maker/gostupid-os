@@ -210,4 +210,78 @@ class NotifyTest {
         compose.onAllNodesWithTag("clear").assertCountEquals(0)
         assertNotNull(compose.onNodeWithTag("clear-all"))
     }
+
+    /** Stands in for copying a picture out of a notification: remembers what it was asked to keep. */
+    private class FakeKeeper : com.gostupid.launcher.notify.MediaKeeper {
+        val kept = mutableListOf<String>()
+        override fun keep(uri: android.net.Uri, name: String): String? { kept += uri.toString(); return "/kept/$name" }
+        override fun keep(bitmap: android.graphics.Bitmap, name: String): String? { kept += "bitmap"; return "/kept/$name" }
+    }
+
+    @Test
+    fun aPictureInAMessageIsKept() {
+        val style = NotificationCompat.MessagingStyle(Person.Builder().setName("Me").build())
+        val maya = Person.Builder().setName("Maya").build()
+        style.addMessage(NotificationCompat.MessagingStyle.Message("Look at this", now, maya).setData("image/jpeg", android.net.Uri.parse("content://org.telegram/photo/1")))
+        style.addMessage(NotificationCompat.MessagingStyle.Message("", now + 1, maya).setData("image/png", android.net.Uri.parse("content://org.telegram/photo/2")))
+        style.addMessage(NotificationCompat.MessagingStyle.Message("a voice note", now + 2, maya).setData("audio/ogg", android.net.Uri.parse("content://org.telegram/voice/3")))
+        val n = NotificationCompat.Builder(context, "c").setSmallIcon(android.R.drawable.ic_dialog_info).setStyle(style).setShortcutId("jid-1").setCategory(NotificationCompat.CATEGORY_MESSAGE).build()
+        val keeper = FakeKeeper()
+        val chat = readChat("org.telegram.messenger", "Telegram", n, null, now, keeper)!!
+        assertEquals(listOf("content://org.telegram/photo/1", "content://org.telegram/photo/2"), keeper.kept)
+        assertEquals(3, chat.messages.size)
+        assertNotNull(chat.messages[0].image)
+        assertEquals("a picture with no words is still a message", "", chat.messages[1].text)
+        assertNotNull(chat.messages[1].image)
+        assertNull("sound is left in the app", chat.messages[2].image)
+        // Without anywhere to keep pictures (a notification being removed), words alone are read.
+        assertEquals(listOf("Look at this", "a voice note"), readChat("org.telegram.messenger", "Telegram", n, null, now)!!.messages.map { it.text })
+        // In the inbox a picture with no words says so, and the bubble carries the file.
+        Chats.take(context, chat.copy(messages = chat.messages.take(2)))
+        assertEquals("TELEGRAM · Photo", chatConversations(context).single().first.snippet)
+        assertEquals(chat.messages[1].image, chatMessages(Chats.all(context).single())[1].image)
+    }
+
+    @Test
+    fun aPictureThatArrivesLateJoinsItsMessage() {
+        val first = Chat("a|1", "a", "A", "Maya", false, listOf(ChatMessage("Maya", "Photo", now, false)), true)
+        val later = first.copy(messages = listOf(ChatMessage("Maya", "Photo", now, false, image = "/kept/1.jpg")))
+        val merged = mergeChat(first, later)
+        assertEquals(1, merged.messages.size)
+        assertEquals("/kept/1.jpg", merged.messages.single().image)
+    }
+
+    @Test
+    fun muchMoreOfAConversationIsKept() {
+        var chat: Chat? = null
+        repeat(520) { i -> chat = mergeChat(chat, Chat("a|1", "a", "A", "Maya", false, listOf(ChatMessage("Maya", "message $i", now + i, false)), true)) }
+        assertEquals(500, chat!!.messages.size)
+        assertEquals("message 519", chat!!.last!!.text)
+    }
+
+    @Test
+    fun webAddressesAreFoundInAMessage() {
+        val links = com.gostupid.launcher.messages.linksIn("see https://example.com/a?b=1 and www.gostupid.app, or t.me/maya. mail me@example.com")
+        assertEquals(listOf("https://example.com/a?b=1", "https://www.gostupid.app", "https://t.me/maya"), links.map { it.second })
+        assertEquals("https://example.com/a?b=1", "see https://example.com/a?b=1 and".substring(links[0].first.first, links[0].first.last + 1))
+        assertTrue(com.gostupid.launcher.messages.linksIn("no links here. just words").isEmpty())
+        val text = com.gostupid.launcher.messages.withLinks("go to example.com now")
+        assertEquals("https://example.com", (text.getLinkAnnotations(0, text.length).single().item as androidx.compose.ui.text.LinkAnnotation.Url).url)
+    }
+
+    @Test
+    fun aConversationShowsItsPictureAndOpensItWhole() {
+        val file = java.io.File(Chats.mediaDir(context), "p.jpg")
+        file.outputStream().use { android.graphics.Bitmap.createBitmap(40, 30, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }
+        val messages = listOf(
+            com.gostupid.launcher.messages.Message(1, "Look at this https://example.com", now, false, com.gostupid.launcher.messages.Delivery.Received, image = file.path),
+        )
+        compose.setContent { GoTheme { com.gostupid.launcher.messages.Thread(messages, onSend = {}, onCall = {}, otherWord = "OPEN TELEGRAM") } }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("picture").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("OPEN TELEGRAM").assertExists()
+        compose.onNodeWithTag("picture").performClick()
+        compose.onNodeWithTag("picture-whole").assertExists()
+        compose.onNodeWithTag("picture-whole").performClick()
+        compose.onAllNodesWithTag("picture-whole").assertCountEquals(0)
+    }
 }

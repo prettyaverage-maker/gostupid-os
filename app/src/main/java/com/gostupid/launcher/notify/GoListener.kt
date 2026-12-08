@@ -36,7 +36,7 @@ class GoListener : NotificationListenerService() {
 
         // Other messaging apps' conversations go to Messages. The phone's own texting app is already there.
         val chat = if (Chats.on(this) && app != runCatching { android.provider.Telephony.Sms.getDefaultSmsPackage(this) }.getOrNull())
-            readChat(app, label, n, sbn.tag, sbn.postTime) else null
+            readChat(app, label, n, sbn.tag, sbn.postTime, Chats.keeper(this)) else null
         if (chat != null) Chats.take(this, chat, n)
 
         val decided = verdict(

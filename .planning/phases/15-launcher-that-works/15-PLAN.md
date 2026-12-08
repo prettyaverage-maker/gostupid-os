@@ -43,3 +43,16 @@ messages swipe to archive or delete, and the inbox shows ten at a time.
   pictures and voice notes stay in the app; OPEN <APP> is one word away in the conversation.
 - Replies use the notification's reply action. Once GoStupid has been restarted, or the app has
   withdrawn the notification, the reply has to be written in the app, and the screen says so.
+
+## 0.42.1 (first report from the phone, 2026-12-08)
+
+Notification access works on the Phone 4a: Telegram chats appear in Messages. Reported: no pictures,
+links not tappable, no full history.
+
+- Pictures: a message's attached image (MessagingStyle data, or the big picture) is copied into
+  `files/chat-media` while the notification is live, and shown in the conversation in black and white;
+  tap to see it whole. Depends on the app attaching the picture to its notification.
+- Links: web addresses in every bubble are underlined and open in the browser.
+- History: 500 messages a conversation instead of 60. Anything before access was given, or that never
+  raised a notification, cannot come from notifications. A real Telegram client (TDLib, signing in to
+  Telegram inside GoStupid) would give full history for Telegram only; offered to the user, not started.

@@ -51,7 +51,10 @@ With access on:
 - Message notifications from other chat apps (WhatsApp, Telegram, Signal, Messenger and the like)
   appear as conversations in Messages, marked with the app's name. You can reply from there while that
   app's notification is still live; otherwise OPEN <APP> takes you to it. Only what the notifications
-  carried is shown: older history, pictures and voice notes stay in the app.
+  carried is shown, from the day access was switched on: up to 500 messages a conversation, with a
+  picture where the app attached one to its notification (0.42.1). Earlier history, messages you sent
+  from the app itself, muted chats, videos and voice notes stay in the app. Web addresses in any
+  message, texts included, are underlined and open in the browser.
 - FILTER ON holds back notifications from every app you haven't let through and keeps them in a quiet
   list. Calls, alarms, directions and anything running (music, timers) always get through.
 

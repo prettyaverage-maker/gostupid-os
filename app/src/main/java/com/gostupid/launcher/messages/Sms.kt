@@ -29,7 +29,8 @@ data class Conversation(val threadId: Long, val address: String, val snippet: St
 
 enum class Delivery { Received, Sending, Sent, Failed }
 
-data class Message(val id: Long, val body: String, val date: Long, val fromMe: Boolean, val delivery: Delivery)
+/** [image] is a picture that came with the message, as a file GoStupid keeps; only other chat apps' messages have one. */
+data class Message(val id: Long, val body: String, val date: Long, val fromMe: Boolean, val delivery: Delivery, val image: String? = null)
 
 /** Bumped whenever a text arrives or a send finishes, so open screens reload. */
 object SmsEvents {

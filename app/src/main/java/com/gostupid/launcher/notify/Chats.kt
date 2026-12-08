@@ -14,7 +14,14 @@ import org.json.JSONObject
 import java.io.File
 import kotlin.math.abs
 
-data class ChatMessage(val sender: String?, val text: String, val time: Long, val fromMe: Boolean)
+/** [image] is the picture that came with it, copied into GoStupid's own files, or null. */
+data class ChatMessage(val sender: String?, val text: String, val time: Long, val fromMe: Boolean, val image: String? = null)
+
+/** Keeps a picture a notification carried. Returns the file it was kept in, or null if it couldn't be read. */
+interface MediaKeeper {
+    fun keep(uri: android.net.Uri, name: String): String?
+    fun keep(bitmap: android.graphics.Bitmap, name: String): String?
+}
 
 /** A conversation in another messaging app, as its notifications told it. */
 data class Chat(val id: String, val app: String, val label: String, val name: String, val group: Boolean, val messages: List<ChatMessage>, val unread: Boolean) {
@@ -32,7 +39,7 @@ data class Chat(val id: String, val app: String, val label: String, val name: St
  * What a messaging app's notification says, as a conversation: who, and the messages it carries.
  * Null if it isn't a message (a summary of several, a backup notice, a call).
  */
-fun readChat(app: String, label: String, n: Notification, tag: String?, postTime: Long): Chat? {
+fun readChat(app: String, label: String, n: Notification, tag: String?, postTime: Long, media: MediaKeeper? = null): Chat? {
     if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
     val extras = n.extras ?: return null
     val style = runCatching { NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n) }.getOrNull()
@@ -45,29 +52,48 @@ fun readChat(app: String, label: String, n: Notification, tag: String?, postTime
         return Chat("$app|${n.shortcutId ?: tag ?: title}", app, label, title, false, listOf(ChatMessage(null, text, postTime, false)), true)
     }
     val me = style.user.name?.toString()
-    val messages = style.messages.mapNotNull { m ->
+    val place = "$app|${n.shortcutId ?: tag ?: title}"
+    var messages = style.messages.mapNotNull { m ->
         val text = m.text?.toString()?.trim().orEmpty()
-        if (text.isEmpty()) return@mapNotNull null
+        val time = m.timestamp.takeIf { it > 0 } ?: postTime
+        // A picture the app attached to the message. It can only be read while the notification is live, so it's copied now.
+        val picture = m.dataUri?.takeIf { m.dataMimeType?.startsWith("image/") == true }?.let { media?.keep(it, mediaName(place, time, text)) }
+        if (text.isEmpty() && picture == null) return@mapNotNull null
         val sender = m.person?.name?.toString()
-        ChatMessage(sender, text, m.timestamp.takeIf { it > 0 } ?: postTime, fromMe = m.person == null || (me != null && sender == me))
+        ChatMessage(sender, text, time, fromMe = m.person == null || (me != null && sender == me), image = picture)
     }
     if (messages.isEmpty()) return null
+    // Some apps show the picture as the notification's big picture instead: it belongs to the newest message.
+    if (media != null && messages.last().image == null) {
+        val big = runCatching { extras.getParcelable<android.graphics.Bitmap>(Notification.EXTRA_PICTURE) }.getOrNull()
+        val last = messages.last()
+        big?.let { media.keep(it, mediaName(place, last.time, last.text)) }?.let { file -> messages = messages.dropLast(1) + last.copy(image = file) }
+    }
     val name = style.conversationTitle?.toString()?.trim().takeUnless { it.isNullOrEmpty() }
         ?: title.ifEmpty { messages.lastOrNull { !it.fromMe }?.sender ?: label }
     return Chat("$app|${n.shortcutId ?: tag ?: name}", app, label, name, style.isGroupConversation, messages, messages.last().fromMe.not())
 }
 
+/** One file name per message, so the same message posted again keeps the same picture. */
+fun mediaName(place: String, time: Long, text: String) = "${abs((place + time + text).hashCode())}-$time.jpg"
+
+/** How many messages of each conversation GoStupid keeps. */
+const val CHAT_KEEP = 500
+
 /** Adds what a notification carried to what's already known, without repeating a message. */
-fun mergeChat(known: Chat?, fresh: Chat, keep: Int = 60): Chat {
+fun mergeChat(known: Chat?, fresh: Chat, keep: Int = CHAT_KEEP): Chat {
     if (known == null) return fresh.copy(messages = fresh.messages.sortedBy { it.time }.takeLast(keep))
     val have = known.messages.map { Triple(it.text, it.time, it.fromMe) }.toSet()
+    // A picture can arrive a moment after its message was first seen (once the app has downloaded it).
+    val pictures = fresh.messages.filter { it.image != null }.associate { Triple(it.text, it.time, it.fromMe) to it.image }
+    val knownMessages = known.messages.map { m -> if (m.image == null) pictures[Triple(m.text, m.time, m.fromMe)]?.let { m.copy(image = it) } ?: m else m }
     // Your own replies were added the moment you sent them; the app then reports them back with its own time.
     val added = fresh.messages.filter { m ->
         Triple(m.text, m.time, m.fromMe) !in have && !(m.fromMe && known.messages.any { it.fromMe && it.text == m.text && abs(it.time - m.time) < 120_000 })
     }
     return known.copy(
-        name = fresh.name, label = fresh.label, group = fresh.group,
-        messages = (known.messages + added).sortedBy { it.time }.takeLast(keep),
+        name = fresh.name, label = fresh.label.ifEmpty { known.label }, group = fresh.group,
+        messages = (knownMessages + added).sortedBy { it.time }.takeLast(keep),
         unread = known.unread || added.any { !it.fromMe },
     )
 }
@@ -97,7 +123,7 @@ object Chats {
             val ms = o.getJSONArray("messages")
             Chat(
                 o.getString("id"), o.getString("app"), o.getString("label"), o.getString("name"), o.optBoolean("group"),
-                (0 until ms.length()).map { j -> ms.getJSONObject(j).let { m -> ChatMessage(m.optString("sender").ifEmpty { null }, m.getString("text"), m.getLong("time"), m.optBoolean("me")) } },
+                (0 until ms.length()).map { j -> ms.getJSONObject(j).let { m -> ChatMessage(m.optString("sender").ifEmpty { null }, m.getString("text"), m.getLong("time"), m.optBoolean("me"), m.optString("image").ifEmpty { null }) } },
                 o.optBoolean("unread"),
             )
         }
@@ -107,10 +133,49 @@ object Chats {
         runCatching {
             file(context).writeText(JSONArray(chats.map { c ->
                 JSONObject().put("id", c.id).put("app", c.app).put("label", c.label).put("name", c.name).put("group", c.group).put("unread", c.unread)
-                    .put("messages", JSONArray(c.messages.map { JSONObject().put("sender", it.sender.orEmpty()).put("text", it.text).put("time", it.time).put("me", it.fromMe) }))
+                    .put("messages", JSONArray(c.messages.map { JSONObject().put("sender", it.sender.orEmpty()).put("text", it.text).put("time", it.time).put("me", it.fromMe).put("image", it.image.orEmpty()) }))
             }).toString())
         }
+        // Pictures no conversation points at any more (deleted, or scrolled out of what's kept) are removed.
+        runCatching {
+            val used = chats.flatMap { c -> c.messages.mapNotNull { it.image } }.toSet()
+            mediaDir(context).listFiles()?.forEach { if (it.path !in used) it.delete() }
+        }
         version++
+    }
+
+    /** Where kept pictures live: GoStupid's own files, which no other app can read. */
+    fun mediaDir(context: Context) = File(context.filesDir, "chat-media").apply { mkdirs() }
+
+    /** Copies a notification's picture into [mediaDir], scaled down to a sensible size. */
+    fun keeper(context: Context): MediaKeeper = object : MediaKeeper {
+        private fun save(bitmap: android.graphics.Bitmap, name: String): String? = runCatching {
+            val file = File(mediaDir(context), name)
+            val longest = maxOf(bitmap.width, bitmap.height)
+            val scaled = if (longest > 1600) android.graphics.Bitmap.createScaledBitmap(bitmap, bitmap.width * 1600 / longest, bitmap.height * 1600 / longest, true) else bitmap
+            file.outputStream().use { scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }
+            file.path
+        }.getOrNull()
+
+        override fun keep(uri: android.net.Uri, name: String): String? {
+            val file = File(mediaDir(context), name)
+            if (file.exists()) return file.path
+            return runCatching {
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+                var sample = 1
+                while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 3200) sample *= 2
+                val bitmap = context.contentResolver.openInputStream(uri)?.use {
+                    android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+                } ?: return null
+                save(bitmap, name)
+            }.getOrNull()
+        }
+
+        override fun keep(bitmap: android.graphics.Bitmap, name: String): String? {
+            val file = File(mediaDir(context), name)
+            return if (file.exists()) file.path else save(bitmap, name)
+        }
     }
 
     fun byAddress(context: Context, address: String): Chat? = all(context).firstOrNull { it.address == address }

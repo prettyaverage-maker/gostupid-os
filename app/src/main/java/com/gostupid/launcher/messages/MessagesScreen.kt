@@ -44,6 +44,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -326,13 +327,54 @@ fun NewMessage(contacts: List<Contact>, onBack: () -> Unit = {}, onPick: (String
 fun chatConversations(context: android.content.Context): List<Pair<Conversation, String>> =
     if (!Chats.on(context)) emptyList() else Chats.all(context).mapNotNull { c ->
         val last = c.last ?: return@mapNotNull null
-        val said = (if (last.fromMe) "You: " else if (c.group && last.sender != null) "${last.sender}: " else "") + last.text
+        val said = (if (last.fromMe) "You: " else if (c.group && last.sender != null) "${last.sender}: " else "") + last.text.ifEmpty { "Photo" }
         Conversation(c.threadId, c.address, "${c.label.uppercase()} · $said", last.time, if (c.unread) 1 else 0, fromMe = false) to c.name
     }
 
 /** A chat's messages as bubbles. In a group each one says who it's from. */
 fun chatMessages(chat: Chat?): List<Message> = chat?.messages.orEmpty().mapIndexed { i, m ->
-    Message(i + 1L, if (chat!!.group && !m.fromMe && m.sender != null) "${m.sender}: ${m.text}" else m.text, m.time, m.fromMe, if (m.fromMe) Delivery.Sent else Delivery.Received)
+    val words = if (chat!!.group && !m.fromMe && m.sender != null) "${m.sender}: ${m.text}".trimEnd(' ', ':').let { if (m.text.isEmpty()) m.sender else it } else m.text
+    Message(i + 1L, words, m.time, m.fromMe, if (m.fromMe) Delivery.Sent else Delivery.Received, image = m.image)
+}
+
+/** Where the web addresses are in a message, and the address each one opens. */
+fun linksIn(text: String): List<Pair<IntRange, String>> {
+    val found = mutableListOf<Pair<IntRange, String>>()
+    val m = android.util.Patterns.WEB_URL.matcher(text)
+    while (m.find()) {
+        val shown = m.group()
+        // An email address is not a web page, and a bare word with a dot needs a real start to count.
+        if (m.start() > 0 && text[m.start() - 1] == '@') continue
+        val address = if (shown.startsWith("http://", true) || shown.startsWith("https://", true)) shown else "https://$shown"
+        found += (m.start() until m.end()) to address
+    }
+    return found
+}
+
+/** A message's words with its web addresses underlined and tappable. They open in the phone's browser. */
+fun withLinks(text: String): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
+    append(text)
+    linksIn(text).forEach { (range, address) ->
+        addLink(
+            androidx.compose.ui.text.LinkAnnotation.Url(address, androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))),
+            range.first, range.last + 1,
+        )
+    }
+}
+
+/** A picture that came with a message, in black and white like everything else. Tap it to see it whole. */
+@Composable
+private fun Picture(path: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val bitmap by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, path) {
+        value = withContext(Dispatchers.IO) { runCatching { android.graphics.BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull() }
+    }
+    bitmap?.let {
+        androidx.compose.foundation.Image(
+            it, contentDescription = "Picture", contentScale = androidx.compose.ui.layout.ContentScale.FillWidth,
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }),
+            modifier = modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+        )
+    }
 }
 
 private val stamp = SimpleDateFormat("EEE d MMM · HH:mm", Locale.getDefault())
@@ -369,6 +411,9 @@ fun Thread(
     startDraft: String = "", name: String = "", onBack: () -> Unit = {}, otherWord: String = "CALL",
 ) {
     var draft by remember(startDraft) { mutableStateOf(startDraft) }
+    // A picture being looked at whole. Back, or a tap, puts it away.
+    var viewing by remember { mutableStateOf<String?>(null) }
+    InnerBack(viewing != null) { viewing = null }
     val list = rememberLazyListState()
     // What you've just sent shows at once, before the phone has stored it, and rises into place.
     var pending by remember { mutableStateOf(emptyList<Message>()) }
@@ -382,6 +427,7 @@ fun Thread(
         onSendTracked?.invoke(text, token) ?: onSend(text)
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val widest = maxWidth * .8f
@@ -407,11 +453,14 @@ fun Thread(
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
                         val shape = RoundedCornerShape(18.dp)
-                        Box(
+                        m.image?.let { path ->
+                            Picture(path, Modifier.widthIn(max = widest).padding(bottom = if (m.body.isEmpty()) 0.dp else 4.dp).clip(shape).testTag("picture")) { viewing = path }
+                        }
+                        if (m.body.isNotEmpty()) Box(
                             Modifier.widthIn(max = widest).clip(shape)
                                 .then(if (m.fromMe) Modifier.background(Look.Ink) else Modifier.border(1.dp, Look.Faint, shape))
                                 .padding(horizontal = 13.dp, vertical = 9.dp),
-                        ) { Text(m.body, style = TextStyle(fontFamily = Outfit, fontSize = 17.sp, lineHeight = 23.sp, color = if (m.fromMe) Color.Black else Look.Ink)) }
+                        ) { Text(remember(m.body) { withLinks(m.body) }, style = TextStyle(fontFamily = Outfit, fontSize = 17.sp, lineHeight = 23.sp, color = if (m.fromMe) Color.Black else Look.Ink)) }
                         when (deliveryShown(m, Outgoing.status[-m.id])) {
                             Delivery.Sending -> Text("SENDING…", style = Look.Meta.copy(fontSize = 10.sp), modifier = Modifier.padding(top = 4.dp))
                             Delivery.Failed -> Text("NOT SENT · TAP TO RETRY", style = Look.Meta.copy(fontSize = 10.sp, color = Look.Alert),
@@ -447,5 +496,14 @@ fun Thread(
             Spacer(Modifier.weight(1f))
             WordAction(otherWord, color = Look.Muted, onClick = onCall)
         }
+    }
+    // Over the conversation, which stays as it was underneath: nothing typed or scrolled is lost.
+    viewing?.let { path ->
+        Box(
+            Modifier.fillMaxSize().background(Color.Black).testTag("picture-whole")
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { viewing = null },
+            contentAlignment = Alignment.Center,
+        ) { Picture(path, Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))) { viewing = null } }
+    }
     }
 }
