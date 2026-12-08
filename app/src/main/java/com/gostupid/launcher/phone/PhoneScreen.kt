@@ -156,19 +156,34 @@ private fun DeleteWord(enabled: Boolean, onDelete: () -> Unit, onClear: () -> Un
     ) { Text("DELETE", style = Look.Action.copy(color = if (enabled) Look.Muted else Look.Ghost)) }
 }
 
-/** One quiet line, shown only until GoStupid is the phone's phone (or messaging) app. */
+/**
+ * One quiet line, shown only until GoStupid is the phone's phone (or messaging) app. Android refuses
+ * these roles to an app that didn't come from an app store until its owner allows it by hand, so after a
+ * refusal the line says where that switch is.
+ */
 @Composable
 fun DefaultAppHint(what: String, role: String) {
     val context = LocalContext.current
     var held by remember { mutableStateOf(com.gostupid.launcher.system.Roles.held(context, role)) }
+    var refused by remember { mutableStateOf(false) }
     val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) {
         held = com.gostupid.launcher.system.Roles.held(context, role)
+        refused = !held
     }
     if (held) return
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         Text("GoStupid isn't your $what app yet, so it can't show everything here.", style = Look.Meta.copy(fontSize = 12.sp, lineHeight = 17.sp))
         WordAction("MAKE IT THE $what APP →".uppercase(), underlined = true) {
             runCatching { ask.launch(context.getSystemService(android.app.role.RoleManager::class.java).createRequestRoleIntent(role)) }
+        }
+        if (refused && !com.gostupid.launcher.Product.WHOLE_PHONE) {
+            Text("If Android said no: it holds this back from apps that didn't come from a store. In GoStupid's app page tap ⋮ at the top right, then Allow restricted settings, and try again.",
+                style = Look.Meta.copy(fontSize = 12.sp, lineHeight = 17.sp), modifier = Modifier.padding(top = 4.dp))
+            WordAction("OPEN GOSTUPID'S APP PAGE →", color = Look.Muted, modifier = Modifier.testTag("app-page")) {
+                runCatching {
+                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
         }
     }
 }

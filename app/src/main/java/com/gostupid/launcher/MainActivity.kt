@@ -76,10 +76,7 @@ class MainActivity : ComponentActivity() {
         window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
+        takeTheScreen()
         handle(intent)
         // A cold start (not a rotation or a return): the home screen plays its arrival.
         if (savedInstanceState == null && !LockState.locked) TogetherLayout.freshStart = true
@@ -87,7 +84,48 @@ class MainActivity : ComponentActivity() {
         askOnce()
     }
 
-    private val askPermissions = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { }
+    /**
+     * The whole screen is GoStupid's: Android's status bar and navigation bar are put away, with no
+     * shading left where they were. A swipe from the very top or bottom edge still brings Android's own
+     * bars back for a moment, which only the OS build can prevent. Android shows them again by itself
+     * after a dialog, the keyboard or another app, so this is done every time the screen comes back.
+     */
+    private fun takeTheScreen() {
+        runCatching {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+        }
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) takeTheScreen()
+    }
+
+    private val askHome = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { }
+    private val askPermissions = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { offerAsHome() }
+
+    /**
+     * As a launcher on someone's phone, GoStupid offers itself as the home app once, with Android's own
+     * "set as default home app" question. Declined, it can be chosen later in Settings → Android → Home app.
+     */
+    private fun offerAsHome() {
+        if (Product.WHOLE_PHONE) return
+        val prefs = getSharedPreferences("layout", MODE_PRIVATE)
+        if (prefs.getBoolean("asked_home", false)) return
+        runCatching {
+            val roles = getSystemService(android.app.role.RoleManager::class.java)
+            if (!roles.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) || roles.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) return
+            prefs.edit().putBoolean("asked_home", true).apply()
+            askHome.launch(roles.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME))
+        }
+    }
 
     /**
      * On GoStupidOS the tools' permissions are granted for them. Installed as an ordinary launcher,
@@ -97,7 +135,7 @@ class MainActivity : ComponentActivity() {
         if (Lockdown.isActive(this)) return
         val prefs = getSharedPreferences("layout", MODE_PRIVATE)
         val missing = com.gostupid.launcher.system.Privilege.missing(this)
-        if (missing.isEmpty() || prefs.getBoolean("asked_permissions", false)) return
+        if (missing.isEmpty() || prefs.getBoolean("asked_permissions", false)) { offerAsHome(); return }
         prefs.edit().putBoolean("asked_permissions", true).apply()
         runCatching { askPermissions.launch(missing.toTypedArray()) }
     }
@@ -109,6 +147,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        takeTheScreen()
         Lockdown.enforce(this)
         SystemTheme.apply(this)
         // Started while Android's lock was still up (e.g. right after the boot PIN)? Catch up once it's gone.
