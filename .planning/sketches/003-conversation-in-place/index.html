@@ -1,0 +1,245 @@
+<title>GoStupid Conversation in Place</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+/* Layout: one phone in the type-first home, with three ways a conversation could open and be answered from the stream. */
+:root {
+  --color-bg: #000000; --color-page: #0d0d0d; --color-surface: #101010; --color-border: #2b2b2b;
+  --color-text: #f4f4f4; --color-text-muted: #8c8c8c; --color-ghost: #3a3a3a; --color-danger: #ff453a;
+  --font-sans: "Outfit", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-page); color: var(--color-text); font-family: var(--font-sans); padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+button:focus-visible { outline: 1px solid var(--color-text); outline-offset: 3px; }
+.wrap { max-width: 900px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; justify-content: center; }
+.side { flex: 1 1 300px; min-width: 0; max-width: 440px; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-weight: 400; font-size: 26px; letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+.lab { font: 400 11px var(--font-mono); letter-spacing: .14em; color: var(--color-text-muted); text-transform: uppercase; }
+.tabs { display: flex; flex-direction: column; gap: 8px; }
+.tabs button { border: 1px solid var(--color-border); border-radius: 16px; padding: 12px 14px; transition: all .15s ease; }
+.tabs button b { display: block; font-weight: 400; font-size: 17px; }
+.tabs button span { display: block; font-size: 13px; color: var(--color-text-muted); line-height: 1.45; margin-top: 3px; }
+.tabs button:hover { border-color: var(--color-text-muted); }
+.tabs button[aria-pressed="true"] { border-color: var(--color-text); background: var(--color-surface); }
+.note { font-size: 14px; line-height: 1.55; color: var(--color-text-muted); margin: 0; }
+.note b { color: var(--color-text); font-weight: 400; }
+.try { display: flex; flex-wrap: wrap; gap: 8px; }
+.try button { font: 400 12px var(--font-mono); color: var(--color-text-muted); border: 1px solid var(--color-border); border-radius: 999px; padding: 7px 12px; transition: all .15s ease; }
+.try button:hover { color: var(--color-text); border-color: var(--color-text-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; line-height: 1.45; }
+td, th { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; color: var(--color-text-muted); font-weight: 400; }
+th { font: 400 10px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
+td:first-child { color: var(--color-text); white-space: nowrap; }
+
+/* ---------- the phone ---------- */
+.phone { position: relative; flex: 0 0 auto; width: 390px; max-width: 100%; height: 800px; background: var(--color-bg); border: 1px solid #262626; border-radius: 44px; overflow: hidden; user-select: none; }
+.punch { position: absolute; left: 22px; top: 19px; width: 17px; height: 17px; border-radius: 50%; background: #000; box-shadow: 0 0 0 1px #202020, inset 0 0 0 4px #050505; z-index: 3; }
+.screen { position: absolute; inset: 0; padding: 16px 0 0; display: flex; flex-direction: column; }
+.pad { padding: 0 24px; }
+.sayit { display: flex; align-items: center; gap: 12px; padding: 0 24px 0 66px; min-height: 30px; flex: none; }
+.sayit .car { font: 400 20px var(--font-mono); color: var(--color-text-muted); }
+.sayit .line { flex: 1; min-width: 0; font-size: 22px; white-space: nowrap; overflow: hidden; }
+.sayit .line.empty { color: var(--color-ghost); }
+.caret { display: inline-block; width: 2px; height: 22px; background: var(--color-text); vertical-align: -4px; margin-left: 1px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } * { transition: none !important; } }
+.sayit .tm { font: 400 11px var(--font-mono); color: var(--color-text-muted); flex: none; }
+.k { font: 400 11px var(--font-mono); letter-spacing: .14em; color: var(--color-text-muted); text-transform: uppercase; }
+.m { font: 400 11px var(--font-mono); color: var(--color-text-muted); }
+.act { font: 400 13px var(--font-mono); letter-spacing: .1em; white-space: nowrap; }
+.act.under { border-bottom: 1px solid var(--color-text); padding-bottom: 5px; }
+.act.mut { color: var(--color-text-muted); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-danger); box-shadow: 0 0 0 3px rgba(255,69,58,.25); flex: none; }
+
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 14px; }
+.stream { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 24px; }
+.stream.top { justify-content: flex-start; }
+.item { display: block; width: 100%; padding: 11px 0; transition: opacity .15s ease; }
+.item:hover .n { opacity: .8; }
+.item .hd { display: flex; align-items: center; gap: 10px; }
+.item .n { font-size: 20px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .t { font-size: 15px; color: var(--color-text-muted); line-height: 1.35; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.item .svc { font: 400 9px var(--font-mono); letter-spacing: .14em; color: var(--color-text-muted); border: 1px solid var(--color-border); border-radius: 999px; padding: 2px 6px; flex: none; }
+.open { padding: 4px 0 10px; display: flex; flex-direction: column; gap: 8px; }
+.bub { max-width: 80%; font-size: 16px; line-height: 1.35; padding: 8px 13px; border-radius: 18px; border: 1px solid var(--color-border); align-self: flex-start; }
+.bub.me { align-self: flex-end; background: var(--color-text); color: #000; border-color: var(--color-text); }
+.reply { display: flex; align-items: center; gap: 12px; background: var(--color-surface); border-radius: 22px; padding: 10px 16px; font-size: 17px; }
+.reply .line { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+.reply .line.empty { color: var(--color-ghost); }
+.acts { display: flex; gap: 22px; align-items: center; padding-top: 2px; }
+.big { font-size: 34px; letter-spacing: -.015em; line-height: 1.1; }
+.words { flex: none; padding: 6px 24px 20px; display: flex; flex-direction: column; }
+.words button { font-size: 34px; letter-spacing: -.015em; padding: 7px 0; display: flex; align-items: center; justify-content: space-between; transition: opacity .15s ease; }
+.words button:hover { opacity: .75; }
+.small-words { flex: none; display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 10px 24px 22px; }
+.small-words button { font-size: 20px; color: var(--color-text-muted); transition: color .15s ease; }
+.small-words button:hover { color: var(--color-text); }
+.also { padding: 0 24px 4px; display: flex; gap: 10px; align-items: center; }
+
+/* chips and keyboard */
+.chips { flex: none; display: flex; gap: 8px; padding: 10px 14px 8px; overflow-x: auto; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; font-size: 15px; border: 1px solid var(--color-border); border-radius: 999px; padding: 7px 13px; white-space: nowrap; transition: all .15s ease; }
+.chips button:hover { border-color: var(--color-text-muted); }
+.chips button.ctx { border-color: var(--color-text); }
+.chips button.done { color: var(--color-text-muted); border-color: var(--color-border); }
+.kb { flex: none; padding: 2px 4px 14px; display: flex; flex-direction: column; gap: 7px; }
+.kb .r { display: flex; justify-content: center; gap: 5px; }
+.kb button { width: 33px; height: 44px; border-radius: 999px; background: #181818; font-size: 20px; text-align: center; transition: background .1s ease; }
+.kb button:active { background: var(--color-text); color: #000; }
+.kb button.w { width: 50px; background: #0c0c0c; color: #9a9a9a; font-size: 15px; }
+.kb button.sp { width: 172px; }
+.grab { flex: none; width: 108px; height: 4px; border-radius: 2px; background: #2a2a2a; margin: 0 auto 8px; }
+
+#sketch-tools { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); z-index: 9999; font: 12px system-ui; background: rgba(30,30,30,.85); color: #fff; padding: 8px 12px; border-radius: 8px; opacity: .45; transition: opacity .2s; }
+#sketch-tools:hover, #sketch-tools:focus-within { opacity: 1; }
+#sketch-tools label { cursor: pointer; }
+.why { display: none; font: 400 10px var(--font-mono); color: #6fb1ff; letter-spacing: .04em; padding: 2px 24px 0; }
+.annot .why { display: block; }
+
+.chips.two { flex-wrap: nowrap; }
+.rowlab { font: 400 9px var(--font-mono); letter-spacing: .14em; color: var(--color-ghost); padding: 6px 16px 0; text-transform: uppercase; }
+.chips button .dot { display: inline-block; margin-left: 7px; vertical-align: 2px; }
+.chips button.first { background: var(--color-text); color: #000; border-color: var(--color-text); }
+.sit { display: flex; flex-wrap: wrap; gap: 8px; }
+.sit button { font-size: 14px; border: 1px solid var(--color-border); border-radius: 999px; padding: 7px 13px; color: var(--color-text-muted); transition: all .15s ease; }
+.sit button:hover { border-color: var(--color-text-muted); color: var(--color-text); }
+.sit button[aria-pressed="true"] { color: #000; background: var(--color-text); border-color: var(--color-text); }
+.toast { position: absolute; left: 24px; right: 24px; top: 58px; background: #f4f4f4; color: #000; border-radius: 14px; padding: 10px 14px; font-size: 15px; z-index: 5; }
+</style>
+
+<div class="wrap">
+  <div class="phone" id="phone" aria-label="Phone mock-up"></div>
+  <div class="side">
+    <h1>Someone writes. Where does the conversation go, and where do you type?</h1>
+    <div class="tabs" id="tabs" role="group" aria-label="Variants"></div>
+    <div>
+      <div class="lab" style="margin-bottom:8px">Try on the phone</div>
+      <div class="try" id="try"></div>
+    </div>
+    <p class="note" id="blurb"></p>
+    <p class="note"><b>What's real about other apps.</b> GoStupid can only see another app's messages as they arrive in its notifications. So there is no older history, and it can answer only while that notification is still there. After that the row can only open the app. Texts (SMS) have none of these limits on GoStupidOS.</p>
+  </div>
+</div>
+
+<div id="sketch-tools"><label><input type="checkbox" id="annot"> notes on the phone</label></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* One conversation per person, whatever it came through. Each message keeps the mark of its service. */
+const PEOPLE = {
+  maya: { who: 'Maya Chen', time: '21:40', unread: true, via: 'SMS', live: true,
+          thread: [['them', 'WA', 'are you still coming tonight?', '18:02'], ['me', 'WA', 'yes, leaving at 6:30', '18:05'], ['them', 'SMS', 'no signal on wifi here, texting instead', '21:38'], ['them', 'SMS', 'see you at 7?', '21:40']] },
+  dad:  { who: 'Dad', time: '19:55', unread: true, via: 'SMS', live: true, thread: [['them', 'CALL', 'missed call', '19:55']] },
+  sam:  { who: 'Sam', time: '14:12', via: 'WA', live: false, thread: [['them', 'WA', 'ha, classic', '14:12']] },
+  priya:{ who: 'Priya', time: '17:02', via: 'TG', live: true, thread: [['them', 'TG', 'thanks for today', '17:02']] },
+};
+const ORDER = ['sam', 'priya', 'dad', 'maya'];
+const VARIANTS = {
+  a: { name: 'A: Opens in the stream', sub: 'The conversation unfolds where the message was. A reply field appears under it.',
+       blurb: '<b>Nothing leaves.</b> You answer and the rest of the stream is still there around it. Long conversations get cramped: only the last few messages fit.' },
+  b: { name: 'B: Takes the screen', sub: 'The conversation takes everything above the keys. The name moves into the top line.',
+       blurb: '<b>Room to read.</b> The whole conversation, with the reply field just above the chips. One gesture back to the stream. It is the nearest to how Messages works today.' },
+  c: { name: 'C: The line is the reply', sub: 'No reply field. Their name goes on the say-it line and what you type after it is the message.',
+       blurb: '<b>One place to type, always.</b> The top line is the only field on the phone: a command, a search or a reply. Your words are at the top while the conversation is at the bottom, which is a long way for the eyes.' },
+};
+const state = { v: 'b', open: null, text: '', sent: {} };
+try { const s = localStorage.getItem('gs-convo-variant'); if (s && VARIANTS[s]) state.v = s; } catch (e) {}
+let toast = null, timer;
+const say = t => { toast = t; clearTimeout(timer); timer = setTimeout(() => { toast = null; draw(); }, 1400); };
+const KEYS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+const keyboard = () => `<div class="kb">${KEYS.map((r, n) => `<div class="r">${n === 2 ? '<button class="w" data-key="clear" aria-label="Clear">⇧</button>' : ''}${[...r].map(k => `<button data-key="${k}">${k}</button>`).join('')}${n === 2 ? '<button class="w" data-key="back" aria-label="Delete">⌫</button>' : ''}</div>`).join('')}<div class="r"><button class="w" data-key="hide">▾</button><button data-key=",">,</button><button class="sp" data-key=" " aria-label="Space"></button><button data-key=".">.</button><button class="w" data-key="enter" aria-label="Send">↵</button></div></div>`;
+
+const thread = id => PEOPLE[id].thread.concat((state.sent[id] || []).map(t => ['me', PEOPLE[id].via, t, 'now']));
+const last = id => { const t = thread(id); const m = t[t.length - 1]; return (m[0] === 'me' ? 'You: ' : '') + m[2]; };
+function bubbles(id, n) {
+  let prev = null;
+  return thread(id).slice(-n).map(([w, svc, text]) => {
+    const mark = svc !== prev ? `<div class="m" style="font-size:9px;letter-spacing:.14em;align-self:${w === 'me' ? 'flex-end' : 'flex-start'};padding-top:4px">${svc}</div>` : '';
+    prev = svc;
+    return mark + (svc === 'CALL' ? `<div class="m" style="padding:2px 0 6px">${esc(text)}</div>` : `<div class="bub${w === 'me' ? ' me' : ''}">${esc(text)}</div>`);
+  }).join('');
+}
+function row(id) {
+  const p = PEOPLE[id];
+  return `<button class="item" data-open="${id}"><div class="hd">${p.unread && !state.sent[id] ? '<i class="dot"></i>' : ''}<span class="n">${esc(p.who)}</span><span class="svc">${p.via}</span><span class="m">${p.time}</span></div><div class="t">${esc(last(id))}</div></button>`;
+}
+function replyField(id) {
+  const p = PEOPLE[id];
+  if (!p.live) return `<div class="acts" style="padding:4px 0 6px"><button class="act under" data-say="Opening WhatsApp">OPEN WHATSAPP →</button><span class="m">its notification has gone</span></div>`;
+  return `<div class="reply" style="margin-top:4px"><span class="line${state.text ? '' : ' empty'}">${esc(state.text) || 'Reply to ' + esc(p.who.split(' ')[0])}<i class="caret"></i></span><button class="act mut" data-say="Would switch between SMS and WhatsApp" style="font-size:10px">VIA ${p.via}</button><button class="act${state.text ? '' : ' mut'}" data-send>SEND →</button></div>`;
+}
+function chips() {
+  const id = state.open;
+  if (!id) return `<div class="chips">${['inbox', 'news', 'maps', 'music', 'notes', 'camera', 'phone'].map(t => `<button data-say="Opening ${t}">${t}</button>`).join('')}</div>`;
+  const p = PEOPLE[id];
+  const quick = p.live ? ['Okay', 'On my way', 'Call you later'].map(t => `<button class="ctx" data-quick="${t}">${t}</button>`).join('') : '';
+  return `<div class="chips">${quick}<button data-say="Calling ${esc(p.who.split(' ')[0])}">call ${esc(p.who.split(' ')[0].toLowerCase())}</button><button data-back>‹ stream</button></div>`;
+}
+function view() {
+  const id = state.open, p = id && PEOPLE[id];
+  let line, body;
+  if (!id) {
+    line = `<span class="line empty">say it<i class="caret"></i></span>`;
+    body = `<div class="stream"><div class="why">one row per person, whatever it came through</div>${ORDER.map(row).join('')}</div>`;
+  } else if (state.v === 'a') {
+    line = `<span class="line empty">say it</span>`;
+    const others = ORDER.filter(o => o !== id).slice(-2);
+    body = `<div class="stream">${others.map(row).join('')}<button class="item" data-back><div class="hd"><span class="n">${esc(p.who)}</span><span class="m">${p.time}</span></div></button><div class="open">${bubbles(id, 3)}${replyField(id)}</div></div>`;
+  } else if (state.v === 'b') {
+    line = `<span class="line">${esc(p.who.toLowerCase())}</span>`;
+    body = `<div class="stream"><div class="open" style="gap:7px">${bubbles(id, 7)}${replyField(id)}</div></div>`;
+  } else {
+    const typed = p.live ? `<span style="color:var(--color-text-muted)">${esc(p.who.split(' ')[0].toLowerCase())}: </span>${esc(state.text)}<i class="caret"></i>` : `${esc(p.who.toLowerCase())}`;
+    line = `<span class="line">${typed}</span>`;
+    body = `<div class="stream"><div class="open" style="gap:7px">${bubbles(id, 7)}${p.live ? `<div class="m" style="padding-top:6px">TYPE ON THE TOP LINE · RETURN SENDS VIA ${p.via}</div>` : replyField(id)}</div></div>`;
+  }
+  return `<div class="punch"></div><div class="screen"><div class="sayit"><span class="car">${id && state.v !== 'a' ? '‹' : '›'}</span>${line}<span class="tm">21:52 · 84%</span></div><div class="body">${body}</div>${chips()}${keyboard()}</div>${toast ? `<div class="toast">${esc(toast)}</div>` : ''}`;
+}
+function draw() {
+  $('#phone').innerHTML = view();
+  $('#tabs').innerHTML = Object.entries(VARIANTS).map(([k, v]) => `<button aria-pressed="${k === state.v}" data-v="${k}" id="variant-${k}"><b>${v.name}</b><span>${v.sub}</span></button>`).join('');
+  $('#blurb').innerHTML = VARIANTS[state.v].blurb;
+  $('#try').innerHTML = `<button data-open="maya">open Maya (SMS and WhatsApp)</button><button data-open="sam">open Sam (notification gone)</button><button data-open="dad">open Dad (missed call)</button><button data-reset>start again</button>`;
+}
+function send(text) {
+  const id = state.open, t = (text || state.text).trim();
+  if (!id || !t || !PEOPLE[id].live) return;
+  (state.sent[id] = state.sent[id] || []).push(t); state.text = '';
+}
+function key(k) {
+  if (!state.open) { if (k.length === 1) say('Typing here is the say-it line: see sketch 001'); return; }
+  if (k === 'back') state.text = state.text.slice(0, -1);
+  else if (k === 'clear') state.text = '';
+  else if (k === 'hide') { state.open = null; state.text = ''; }
+  else if (k === 'enter') send();
+  else if (k.length === 1 && PEOPLE[state.open].live) state.text += k;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-v],[data-open],[data-key],[data-quick],[data-send],[data-say],[data-back],[data-reset]'); if (!t) return;
+  const d = t.dataset;
+  if (d.v) { state.v = d.v; state.text = ''; try { localStorage.setItem('gs-convo-variant', d.v); } catch (e) {} }
+  else if (d.reset !== undefined) Object.assign(state, { open: null, text: '', sent: {} });
+  else if (d.open) { state.open = d.open; state.text = ''; }
+  else if (d.back !== undefined) { state.open = null; state.text = ''; }
+  else if (d.key) key(d.key);
+  else if (d.quick) send(d.quick);
+  else if (d.send !== undefined) send();
+  else if (d.say) say(d.say);
+  draw();
+});
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input,textarea,select')) return;
+  if (e.key === 'Backspace') key('back'); else if (e.key === 'Enter') key('enter'); else if (e.key === 'Escape') key('hide');
+  else if (e.key.length === 1 && /[a-z0-9 ,.'?!]/i.test(e.key)) key(e.key.toLowerCase()); else return;
+  e.preventDefault(); draw();
+});
+$('#annot').addEventListener('change', e => $('#phone').classList.toggle('annot', e.target.checked));
+draw();
+</script>

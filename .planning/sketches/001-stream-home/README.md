@@ -2,7 +2,7 @@
 sketch: 001
 name: stream-home
 question: "How much of the stream idea should the home screen take on?"
-winner: null
+winner: "B"
 tags: [home, stream, chips, inbox]
 ---
 
@@ -29,3 +29,7 @@ open .planning/sketches/001-stream-home/index.html
 - Tap a message, the ride, a headline: is answering from the stream enough, or do you want the full tool?
 - Tap the chips: `turn on wi-fi`, a quick reply like `Okay`, a source like `news`.
 - Which screen would you rather see fifty times a day?
+
+## Result (2026-12-08)
+**B: Type first.** The keyboard and chip row are always present, the stream fills the screen above them,
+and the tools move off the home screen into the chips. Sketches 002 and 003 work inside this frame.
