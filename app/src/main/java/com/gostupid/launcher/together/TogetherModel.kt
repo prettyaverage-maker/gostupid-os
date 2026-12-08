@@ -21,7 +21,9 @@ enum class Word(val label: String, val aliases: List<String>) {
     Notes("notes", listOf("notes", "note", "write")),
     Maps("maps", listOf("maps", "map", "where", "go", "directions")),
     Music("music", listOf("music", "songs", "spotify", "play", "playlist")),
-    // The launcher's: these open the phone's own apps. GoStupidOS doesn't have them.
+    // The launcher's. Calendar is GoStupid's own screen over the calendar the phone keeps.
+    Calendar("calendar", listOf("calendar", "agenda", "diary", "schedule", "today", "events")),
+    // These open the phone's own apps. GoStupidOS doesn't have them.
     Mail("mail", listOf("mail", "email", "e-mail", "gmail", "inbox")),
     Wallet("wallet", listOf("wallet", "pay", "cards", "card")),
 }

@@ -238,25 +238,36 @@ fun TopLine(title: String, onBack: (() -> Unit)?) {
     val status = rememberStatus()
     val start = with(density) { (hole.center.x + hole.radius).toDp() } + 16.dp
     val top = (with(density) { hole.center.y.toDp() } - 17.dp).coerceAtLeast(8.dp)
+    val muted = androidx.compose.ui.graphics.Color(0xFF8C8C8C)
+    val meta = TextStyle(fontFamily = Mono, fontSize = 11.sp, color = muted)
+    val back = Modifier
+        .then(if (onBack != null) Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onBack) else Modifier)
+        .semantics { contentDescription = "Back" }
+    val name = TextStyle(fontFamily = Outfit, fontSize = 22.sp, color = androidx.compose.ui.graphics.Color(0xFFF4F4F4))
+
+    // A hole in the middle: the clock and battery sit either side of it, and the title is centred under it.
+    if (com.gostupid.launcher.together.holeIsCentred(hole)) {
+        Column(Modifier.fillMaxWidth().padding(top = top, bottom = 10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(status.time, style = meta)
+                Spacer(Modifier.weight(1f))
+                Text(status.battery, style = meta)
+            }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+                Text("‹", style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = muted), modifier = back.align(Alignment.CenterStart).padding(end = 12.dp))
+                Text(title.lowercase(), style = name, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 30.dp))
+            }
+        }
+        return
+    }
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = start, top = top, end = 24.dp, bottom = 10.dp).height(34.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            "‹",
-            style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = androidx.compose.ui.graphics.Color(0xFF8C8C8C)),
-            modifier = Modifier
-                .then(if (onBack != null) Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onBack) else Modifier)
-                .semantics { contentDescription = "Back" }
-                .padding(end = 12.dp),
-        )
-        Text(
-            title.lowercase(),
-            style = TextStyle(fontFamily = Outfit, fontSize = 22.sp, color = androidx.compose.ui.graphics.Color(0xFFF4F4F4)),
-            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text("${status.time} · ${status.battery}", style = TextStyle(fontFamily = Mono, fontSize = 11.sp, color = androidx.compose.ui.graphics.Color(0xFF8C8C8C)))
+        Text("‹", style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = muted), modifier = back.padding(end = 12.dp))
+        Text(title.lowercase(), style = name, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text("${status.time} · ${status.battery}", style = meta)
     }
 }
 

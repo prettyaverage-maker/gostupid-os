@@ -21,7 +21,7 @@ current_phase: 10
 # LightOS — Project State
 
 ## Current Status
-**0.38.0** on `prototype/together` (167 OS tests + 4 launcher tests). The home screen is the word list and what-needs-you card (the 0.36.0 design). A type-first stream home (phase 14, from sketches in `.planning/sketches/`) was built as 0.37.0 and reverted at the user's request. One codebase builds two apps (docs/two-apps.md); GSD Core 1.24.0 is in `.claude/`. Open: how much of the launcher should be GoStupid's own screens on a Google Android phone, against what Play Protect will accept.
+**0.39.0** on `prototype/together` (167 OS tests + 5 launcher tests). The home screen is the word list and what-needs-you card; the type-first stream home (phase 14) was built as 0.37.0 and withdrawn. The launcher now has GoStupid's own Phone, Messages and a new Calendar on a Google Android phone, with mail and wallet opening the phone's apps, and lays its top line out around a camera hole in the middle of the screen. One codebase builds two apps (docs/two-apps.md); GSD Core 1.24.0 is in `.claude/`. Open: whether Play Protect accepts the 0.39.0 launcher, which reads texts and the call log again.
 
 ## Phase Progress
 | Phase | Name | Status | Started | Completed | Notes |
@@ -37,6 +37,7 @@ current_phase: 10
 | 12 | Tools as picked | ✅ Done (0.34.0) | 2026-12-06 | 2026-12-06 | Phone C (keypad that spells names), Messages A (inbox, bubbles), Notes B, Camera A (in the card, roll in place), Maps B (map first, Where to? at the bottom). See phases/12-tools-as-picked/SUMMARY.md |
 | 13 | Build notes from the phone | ✅ Done (0.35.0) | 2026-12-07 | 2026-12-07 | One-page notes, one-handed tools, smarter say-it rules, predictive keyboard, black Android settings, standalone launcher APK. See phases/13-build-notes/SUMMARY.md |
 | 13.1 | Two products, one codebase | ✅ Done (0.36.0) | 2026-12-08 | 2026-12-08 | `os` and `launcher` flavors, split manifest, Product.kt per app, handoffs to the phone's own apps, launcher key. See phases/13.1-two-products/SUMMARY.md |
+| 13.2 | The launcher's own screens | ✅ Done (0.39.0) | 2026-12-08 | 2026-12-08 | Own Phone, Messages and Calendar on the launcher; top line laid out around a centred camera hole. See phases/13.2-launcher-own-screens/SUMMARY.md |
 | 14 | Stream home | ↩ Set aside | 2026-12-08 | 2026-12-08 | Type-first home built as 0.37.0, reverted in 0.38.0: the user preferred the word-list home. Sketches kept. See phases/14-stream-home/PLAN.md |
 | 15 | Talk to it | ⏳ Planned | — | — | On-device speech-to-text (whisper.cpp) into the say-it line, spoken replies |
 | 16 | Every page in the new look | ⏳ Planned | — | — | Map sheets and navigation, in-call, Contacts, Clock, Calculator, Markets, Wi-Fi list |

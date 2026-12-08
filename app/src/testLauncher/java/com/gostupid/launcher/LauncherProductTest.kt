@@ -2,23 +2,36 @@ package com.gostupid.launcher
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.gostupid.launcher.calendar.Agenda
+import com.gostupid.launcher.calendar.Event
+import com.gostupid.launcher.calendar.agenda
 import com.gostupid.launcher.system.Handoff
 import com.gostupid.launcher.together.Act
+import com.gostupid.launcher.together.Hole
+import com.gostupid.launcher.together.HoleOverride
 import com.gostupid.launcher.together.HomeData
 import com.gostupid.launcher.together.Person
 import com.gostupid.launcher.together.TogetherScreen
 import com.gostupid.launcher.together.Word
+import com.gostupid.launcher.together.holeIsCentred
 import com.gostupid.launcher.together.matches
 import com.gostupid.launcher.together.perform
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -32,8 +45,11 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 
-/** GoStupid Launcher: a home screen over the phone's own apps, asking for nothing it shouldn't. */
+/** GoStupid Launcher: GoStupid's own screens on a Google Android phone that otherwise stays itself. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
@@ -43,59 +59,52 @@ class LauncherProductTest {
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
     private val app get() = shadowOf(context as android.app.Application)
     private val maya = Person("Maya Chen", "+61400000001")
+    private val status = Status("22:14", "Sun 6 Dec", "", "84%")
+
+    @After fun noOverride() { HoleOverride.hole = null }
 
     /**
-     * What got the first launcher build blocked: it declared everything the OS does. The launcher's
-     * manifest is src/main alone, and src/main must never grow any of this back.
+     * The launcher has its own Phone and Messages by choice (2026-12-08), so it declares texts and the
+     * call log. What it must still never declare: anything that administers the phone, reads other
+     * apps' notifications, draws over them, installs things, or needs a system signature.
      */
     @Test
-    fun itDeclaresNothingThePhoneShouldWorryAbout() {
+    fun itDeclaresNothingBeyondItsOwnTools() {
         val manifest = File("src/main/AndroidManifest.xml").readText()
         assertFalse("the launcher has no manifest of its own to add things in", File("src/launcher/AndroidManifest.xml").exists())
         listOf(
-            "READ_SMS", "RECEIVE_SMS", "SEND_SMS", "RECEIVE_MMS", "RECEIVE_WAP_PUSH", "READ_CALL_LOG", "WRITE_CALL_LOG", "CALL_PHONE",
-            "ANSWER_PHONE_CALLS", "READ_PHONE_STATE", "READ_PHONE_NUMBERS", "WRITE_CONTACTS", "BIND_DEVICE_ADMIN", "BIND_TRUST_AGENT",
-            "BIND_INCALL_SERVICE", "BIND_NOTIFICATION_LISTENER_SERVICE", "BIND_ACCESSIBILITY_SERVICE", "WRITE_SECURE_SETTINGS",
-            "MODIFY_PHONE_STATE", "MANAGE_ROLE_HOLDERS", "PROVIDE_TRUST_AGENT", "SYSTEM_ALERT_WINDOW", "REQUEST_INSTALL_PACKAGES", "testOnly",
+            "BIND_DEVICE_ADMIN", "BIND_TRUST_AGENT", "BIND_NOTIFICATION_LISTENER_SERVICE", "BIND_ACCESSIBILITY_SERVICE",
+            "WRITE_SECURE_SETTINGS", "MODIFY_PHONE_STATE", "MANAGE_ROLE_HOLDERS", "PROVIDE_TRUST_AGENT", "USE_BIOMETRIC_INTERNAL",
+            "SYSTEM_ALERT_WINDOW", "REQUEST_INSTALL_PACKAGES", "QUERY_ALL_PACKAGES", "WRITE_CALENDAR", "testOnly",
         ).forEach { assertFalse("$it is in the shared manifest", manifest.contains(it)) }
-        // And it only asks at run time for what its own tools use.
-        assertTrue(Product.permissions.none { it.contains("SMS") || it.contains("CALL") || it.contains("PHONE") })
+        // Everything it asks for at run time is declared, and the calendar is read, never written.
+        Product.permissions.forEach { assertTrue(it, manifest.contains(it.substringAfterLast('.'))) }
         assertFalse(Product.WHOLE_PHONE)
     }
 
     @Test
-    fun theHomeScreenReachesThePhonesOwnApps() {
-        assertEquals(listOf("phone", "messages", "mail", "wallet", "camera", "notes", "maps", "music"), Product.words.map { it.label })
-        // Phone, messages and mail hand off; GoStupid's own tools don't.
-        assertEquals(Intent.ACTION_DIAL, Product.handoff(context, Word.Phone)?.action)
-        assertNotNull(Product.handoff(context, Word.Messages))
+    fun itsOwnScreensAndThePhonesApps() {
+        assertEquals(listOf("phone", "messages", "calendar", "mail", "wallet", "camera", "notes", "maps", "music"), Product.words.map { it.label })
+        // Phone, messages, calendar and the rest are GoStupid's own screens. Mail and the wallet are the phone's apps.
+        listOf(Word.Phone, Word.Messages, Word.Calendar, Word.Camera, Word.Notes, Word.Maps, Word.Music).forEach { assertNull(it.label, Product.handoff(context, it)) }
         assertTrue(Product.handoff(context, Word.Mail)?.selector?.hasCategory(Intent.CATEGORY_APP_EMAIL) == true)
-        listOf(Word.Camera, Word.Notes, Word.Maps, Word.Music).forEach { assertNull(Product.handoff(context, it)) }
-        // The say-it line knows the new words.
+        assertTrue(Product.OWN_CALLS); assertTrue(Product.OWN_TEXTS)
+        // The say-it line knows the launcher's words.
         assertEquals(Word.Wallet, matches("wal", emptyList()).first().word)
-        assertEquals(Word.Mail, matches("email", emptyList()).first().word)
-    }
-
-    @Test
-    fun callsAndTextsOpenThePhonesAppsWithTheDetailsFilledIn() {
-        // "ring maya": the dialler with her number in it. Nobody is rung by the launcher.
-        perform(context, Act.Call(maya))
-        val dial = app.nextStartedActivity
-        assertEquals(Intent.ACTION_DIAL, dial.action)
-        assertEquals("tel", dial.data?.scheme); assertEquals("+61400000001", dial.data?.schemeSpecificPart)
-        // "tell maya running late": the messaging app with the words written. Nothing is sent.
+        assertEquals(Word.Calendar, matches("cale", emptyList()).first().word)
+        // A text is still only ever written for you to send, in GoStupid's own Messages.
         val done = perform(context, Act.Text(maya, "Running late"))
-        val text = app.nextStartedActivity
-        assertEquals(Intent.ACTION_SENDTO, text.action)
-        assertEquals("smsto", text.data?.scheme); assertEquals("+61400000001", text.data?.schemeSpecificPart)
-        assertEquals("Running late", text.getStringExtra("sms_body"))
-        assertNull("no GoStupid tool opens for it", done.open)
-        assertEquals("sms_body", Handoff.text("1", "x").extras?.keySet()?.single())
+        assertEquals(Word.Messages, done.open)
+        assertNull("nothing was handed to another app", app.nextStartedActivity)
+        // The hand-offs a build without its own Phone or Messages would use still say the right thing.
+        assertEquals("+61400000001", Handoff.dial("+61400000001").data?.schemeSpecificPart)
+        assertEquals("Running late", Handoff.text("+61400000001", "Running late").getStringExtra("sms_body"))
+        assertNotNull(Handoff.messaging(context))
     }
 
     @Test
     fun home() {
-        compose.setContent { GoTheme { TogetherScreen(status = Status("22:14", "Sun 6 Dec", "", "84%"), data = HomeData(people = listOf(maya))) } }
+        compose.setContent { GoTheme { TogetherScreen(status = status, data = HomeData(people = listOf(maya))) } }
         compose.mainClock.advanceTimeBy(900)
         Product.words.forEach { compose.onNodeWithText(it.label).assertExists() }
         compose.onAllNodes(isRoot())[0].captureRoboImage("screenshots/launcher/01-home.png")
@@ -103,10 +112,67 @@ class LauncherProductTest {
         compose.onNodeWithText("mail").performClick()
         compose.mainClock.advanceTimeBy(600)
         assertTrue(app.nextStartedActivity?.selector?.hasCategory(Intent.CATEGORY_APP_EMAIL) == true)
-        compose.onNodeWithText("wallet").assertExists()
-        // Typing still finds its own tools.
-        compose.onNodeWithTag("say-it").performTextInput("not")
+    }
+
+    /**
+     * A camera hole in the middle of the top edge (the Phone (4a)) instead of the corner: the clock and
+     * battery sit either side of it and the say-it line is centred under it, with the full width to type in.
+     */
+    @Test
+    fun aCameraHoleInTheMiddle() {
+        // 412dp wide at 3x: the middle is x = 618.
+        assertTrue(holeIsCentred(Hole(Offset(618f, 60f), 30f), 1236f))
+        assertTrue(holeIsCentred(Hole(Offset(560f, 60f), 30f), 1236f))
+        assertFalse("the Phone (1)'s corner hole", holeIsCentred(Hole(Offset(92f, 83f), 26f), 1236f))
+        assertFalse(holeIsCentred(Hole(Offset(1140f, 83f), 26f), 1236f))
+
+        HoleOverride.hole = Hole(Offset(618f, 66f), 30f)
+        compose.setContent { GoTheme { TogetherScreen(status = status, data = HomeData(people = listOf(maya))) } }
+        compose.mainClock.advanceTimeBy(900)
+        compose.onNodeWithTag("clock").assertTextEquals("22:14")
+        // The line is below the hole, not beside it, and spans the screen.
+        val line = compose.onNodeWithTag("say-it").fetchSemanticsNode().boundsInRoot
+        assertTrue("under the hole", line.top > 66f + 30f)
+        assertTrue("the whole width", line.width > 1000f)
+        compose.onAllNodes(isRoot())[0].captureRoboImage("screenshots/launcher/02-centre-hole.png")
+        compose.onNodeWithTag("say-it").performTextInput("ring maya")
         compose.mainClock.advanceTimeBy(600)
-        assertTrue(compose.onAllNodesWithText("notes").fetchSemanticsNodes().isNotEmpty())
+        compose.onAllNodes(isRoot())[0].captureRoboImage("screenshots/launcher/03-centre-hole-typing.png")
+        // A tool opens under the same top line, its name centred.
+        compose.onNodeWithTag("say-it").performTextInput("")
+        HoleOverride.hole = null
+    }
+
+    @Test
+    fun calendar() {
+        val zone = TimeZone.getTimeZone("Australia/Sydney")
+        fun at(day: Int, h: Int, m: Int = 0) = Calendar.getInstance(zone).apply { clear(); set(2026, Calendar.DECEMBER, day, h, m) }.timeInMillis
+        fun allDay(day: Int) = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { clear(); set(2026, Calendar.DECEMBER, day) }.timeInMillis
+        val now = at(8, 10, 30)
+        val events = listOf(
+            Event(1, "Standup", at(8, 9), at(8, 9, 15)),                                   // already over
+            Event(2, "Dentist", at(8, 14), at(8, 14, 45), place = "Level 2, 80 Pitt St"),
+            Event(3, "Rego due", allDay(8), allDay(9), allDay = true),
+            Event(4, "Dinner with Maya", at(9, 19), at(9, 21), place = "The Loft", calendar = "Personal"),
+            Event(5, "Flight to Melbourne", at(12, 6, 40), at(12, 8, 15)),
+            Event(6, "Next year", at(8, 9) + 40L * 24 * 3_600_000, at(8, 10) + 40L * 24 * 3_600_000),
+        )
+        val days = agenda(events, now, zone, locale = Locale.ENGLISH)
+        assertEquals(listOf("TODAY · TUE 8 DEC", "TOMORROW · WED 9 DEC", "SAT 12 DEC"), days.map { it.label })
+        // Today: the all-day thing first, then what's still to come. The meeting that's over is gone.
+        assertEquals(listOf("Rego due", "Dentist"), days[0].events.map { it.title })
+        assertEquals(listOf("Dinner with Maya"), days[1].events.map { it.title })
+        assertEquals("14:00 – 14:45", com.gostupid.launcher.calendar.whenLabel(events[1], zone))
+        assertEquals("ALL DAY", com.gostupid.launcher.calendar.whenLabel(events[2], zone))
+        assertEquals("Dentist", com.gostupid.launcher.calendar.nextUp(events, now)?.title)
+        // An empty today still says so.
+        assertEquals(listOf("TODAY · TUE 8 DEC"), agenda(emptyList(), now, zone, locale = Locale.ENGLISH).map { it.label })
+        assertTrue(agenda(emptyList(), now, zone).single().events.isEmpty())
+
+        compose.setContent { GoTheme { Box(Modifier.fillMaxSize().background(Color.Black)) { Agenda(days) } } }
+        compose.onNodeWithTag("event-Dinner with Maya").performClick()
+        compose.onNodeWithText("CHANGE IT →").assertExists()
+        compose.onNodeWithTag("new-event").assertExists()
+        compose.onAllNodes(isRoot())[0].captureRoboImage("screenshots/launcher/04-calendar.png")
     }
 }

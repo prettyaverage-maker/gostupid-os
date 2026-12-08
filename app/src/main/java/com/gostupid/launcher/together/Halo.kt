@@ -45,6 +45,9 @@ object Halo {
 /** Where the camera hole is, in this window's pixels. Falls back to the Nothing Phone (1)'s top-left hole. */
 data class Hole(val center: Offset, val radius: Float)
 
+/** Lets a test (or a preview) say where the camera hole is, since only a real screen has one. */
+object HoleOverride { var hole: Hole? by mutableStateOf(null) }
+
 @Composable
 fun rememberHole(): Hole {
     val view = LocalView.current
@@ -58,8 +61,21 @@ fun rememberHole(): Hole {
             delay(50)
         }
     }
-    return hole
+    return HoleOverride.hole ?: hole
 }
+
+/**
+ * Whether the camera hole sits in the middle of the top edge instead of a corner. A corner hole has
+ * the top line beside it; a middle one has the clock and battery either side of it and the line
+ * centred underneath.
+ */
+@Composable
+fun holeIsCentred(hole: Hole = rememberHole()): Boolean {
+    val width = with(LocalDensity.current) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    return holeIsCentred(hole, width)
+}
+
+fun holeIsCentred(hole: Hole, screenWidthPx: Float): Boolean = screenWidthPx > 0 && kotlin.math.abs(hole.center.x - screenWidthPx / 2f) < screenWidthPx * .18f
 
 /**
  * The hole's exact centre and size. The cutout path is the hole itself; the bounding rect can be

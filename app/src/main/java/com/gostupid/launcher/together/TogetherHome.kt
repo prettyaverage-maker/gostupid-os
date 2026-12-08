@@ -175,6 +175,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     var frame by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     val rest = remember { androidx.compose.runtime.mutableStateMapOf<Word, Offset>() }
     var promptAt by remember { mutableStateOf<Offset?>(null) }
+    var titleLeft by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
 
     fun dismissKeyboard() { keyboard?.hide(); focus.clearFocus() }
     fun close() { if (word != null) Halo.emit(HaloEvent.Close); word = null; text = ""; notesStart = NotesStart.List; onChanged() }
@@ -205,10 +206,10 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                 done.notice?.let { com.gostupid.launcher.ui.Notice.show(it) }
                 if (done.open != null) openWord(done.open) else { dismissKeyboard(); text = ""; onChanged() }
             }
-            // Where GoStupid is the phone it rings and opens its own tools; on the launcher the phone's dialler
-            // and messaging app open with the number filled in.
-            p != null && m.verb == "call" -> { placeCall(context, p.number); if (com.gostupid.launcher.Product.WHOLE_PHONE) openWord(Word.Phone) else { dismissKeyboard(); text = "" } }
-            p != null && !com.gostupid.launcher.Product.WHOLE_PHONE -> { dismissKeyboard(); text = ""; com.gostupid.launcher.system.Handoff.open(context, com.gostupid.launcher.system.Handoff.text(p.number, "")) }
+            // GoStupid rings and opens its own Phone and Messages; a build that leaves those to the phone's own
+            // apps opens them with the number filled in instead.
+            p != null && m.verb == "call" -> { placeCall(context, p.number); if (com.gostupid.launcher.Product.OWN_CALLS) openWord(Word.Phone) else { dismissKeyboard(); text = "" } }
+            p != null && !com.gostupid.launcher.Product.OWN_TEXTS -> { dismissKeyboard(); text = ""; com.gostupid.launcher.system.Handoff.open(context, com.gostupid.launcher.system.Handoff.text(p.number, "")) }
             p != null -> { Router.go(Route.Conversation(p.number)); openWord(Word.Messages) }
             m.word != null -> openWord(m.word)
             m.screen != null -> { dismissKeyboard(); text = ""; open(m.screen) }
@@ -268,32 +269,49 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
 
     Box(Modifier.fillMaxSize().background(Color.Black).onGloballyPositioned { frame = it }) {
         Column(Modifier.fillMaxSize().imePadding().navigationBarsPadding()) {
-            // The top line: say it, or where you are inside the open tool.
-            Row(
+            // The top line: say it, or where you are inside the open tool. [titleLeft] is where its words
+            // start inside the field, so the opening tool's name can land exactly on them.
+            val line: @Composable (TextAlign) -> Unit = { align ->
+                val here = word?.let { (chrome.title ?: it.label).lowercase() }
+                if (text.isEmpty()) Text(here ?: "say it", maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = align,
+                    onTextLayout = { titleLeft = it.getLineLeft(0) },
+                    style = TextStyle(fontFamily = Grotesk, fontSize = 22.sp, color = if (here != null) Ink else Color(0xFF3A3A3A)),
+                    modifier = Modifier.fillMaxWidth())
+                BasicTextField(
+                    value = text,
+                    onValueChange = { v ->
+                        if (word != null) word = null
+                        text = v.lowercase()
+                        Halo.emit(if (v.isEmpty()) HaloEvent.Close else HaloEvent.Type)
+                    },
+                    singleLine = true,
+                    textStyle = TextStyle(fontFamily = Grotesk, fontSize = 22.sp, color = Ink, textAlign = align),
+                    cursorBrush = SolidColor(Ink),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+                    keyboardActions = KeyboardActions(onGo = { found.firstOrNull()?.let(::run) }),
+                    modifier = Modifier.fillMaxWidth().testTag("say-it"),
+                )
+            }
+            val lineBox = Modifier.alpha(if (inFlight) 0f else 1f).onGloballyPositioned { c -> frame?.let { promptAt = it.localPositionOf(c, Offset.Zero) } }
+            if (holeIsCentred(hole)) {
+                // A camera hole in the middle of the top edge: the clock and the battery sit either side of it,
+                // and the say-it line is centred under it, with the whole width to type in.
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 24.dp, top = promptTop.coerceAtLeast(8.dp), end = 24.dp).height(34.dp).arrive(0),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(status.time, style = Meta, modifier = Modifier.testTag("clock"))
+                    Spacer(Modifier.weight(1f))
+                    Text(status.battery, style = Meta)
+                }
+                Box(Modifier.fillMaxWidth().padding(start = 24.dp, top = 4.dp, end = 24.dp).arrive(1).then(lineBox)) { line(TextAlign.Center) }
+            } else Row(
                 Modifier.fillMaxWidth().padding(start = promptStart, top = promptTop.coerceAtLeast(8.dp), end = 24.dp).height(34.dp).arrive(0),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("›", style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = Muted))
                 Spacer(Modifier.width(12.dp))
-                Box(Modifier.weight(1f).alpha(if (inFlight) 0f else 1f).onGloballyPositioned { c -> frame?.let { promptAt = it.localPositionOf(c, Offset.Zero) } }) {
-                    val here = word?.let { (chrome.title ?: it.label).lowercase() }
-                    if (text.isEmpty()) Text(here ?: "say it", maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(fontFamily = Grotesk, fontSize = 22.sp, color = if (here != null) Ink else Color(0xFF3A3A3A)))
-                    BasicTextField(
-                        value = text,
-                        onValueChange = { v ->
-                            if (word != null) word = null
-                            text = v.lowercase()
-                            Halo.emit(if (v.isEmpty()) HaloEvent.Close else HaloEvent.Type)
-                        },
-                        singleLine = true,
-                        textStyle = TextStyle(fontFamily = Grotesk, fontSize = 22.sp, color = Ink),
-                        cursorBrush = SolidColor(Ink),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
-                        keyboardActions = KeyboardActions(onGo = { found.firstOrNull()?.let(::run) }),
-                        modifier = Modifier.fillMaxWidth().testTag("say-it"),
-                    )
-                }
+                Box(Modifier.weight(1f).then(lineBox)) { line(TextAlign.Start) }
                 Spacer(Modifier.width(12.dp))
                 Text("${status.time} · ${status.battery}", style = Meta)
             }
@@ -347,7 +365,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
         // text is never laid out again mid-flight.
         val w = shown
         val from = w?.let { rest[it] }
-        val to = promptAt
+        val to = promptAt?.let { it + Offset(titleLeft, 0f) }
         if (w != null && inFlight && from != null && to != null) {
             Text(
                 w.label,
@@ -437,6 +455,7 @@ private fun ToolContent(word: Word, notesStart: NotesStart, onClose: () -> Unit,
                 Word.Maps -> Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, bottom = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp))) {
                     com.gostupid.launcher.maps.MapsScreen(onExit = onClose)
                 }
+                Word.Calendar -> com.gostupid.launcher.calendar.CalendarScreen()
                 // The phone's own apps: these never open in place.
                 Word.Mail, Word.Wallet -> Unit
             }

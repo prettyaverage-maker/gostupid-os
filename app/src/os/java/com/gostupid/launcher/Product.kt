@@ -13,6 +13,9 @@ object Product {
     const val NAME = "GoStupidOS"
     /** GoStupid is the phone: it locks it, rings and texts with it, and switches its radios. */
     const val WHOLE_PHONE = true
+    /** Calls and texts go through GoStupid's own Phone and Messages. */
+    const val OWN_CALLS = true
+    const val OWN_TEXTS = true
 
     /** The home screen, top to bottom. */
     val words = listOf(Word.Phone, Word.Messages, Word.Camera, Word.Notes, Word.Maps, Word.Music)
