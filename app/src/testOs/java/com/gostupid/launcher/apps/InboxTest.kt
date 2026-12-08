@@ -1,0 +1,148 @@
+package com.gostupid.launcher.apps
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.test.core.app.ApplicationProvider
+import com.gostupid.launcher.GoTheme
+import com.gostupid.launcher.messages.Archive
+import com.gostupid.launcher.messages.Conversation
+import com.gostupid.launcher.messages.Inbox
+import com.gostupid.launcher.messages.sortAway
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The inbox: ten at a time, and a sideways swipe to put a conversation away or delete it. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+class InboxTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val now = 1_800_000_000_000L
+    private fun conversation(i: Int, unread: Int = 0) = Conversation(i.toLong(), "+6140000000$i", "message $i", now - i * 60_000L, unread, false) to "Person $i"
+    private val fourteen = (1..14).map { conversation(it) }
+
+    private var putAway = mutableListOf<Long>()
+    private var deleted = mutableListOf<Long>()
+    private var opened = mutableListOf<Long>()
+
+    private fun show(conversations: List<Pair<Conversation, String>> = fourteen, archived: Int = 0) = compose.setContent {
+        GoTheme {
+            Box(Modifier.fillMaxSize()) {
+                Inbox(
+                    conversations, onOpen = { opened += it.threadId }, onNew = {}, archived = archived,
+                    onPutAway = { putAway += it.threadId }, onDelete = { deleted += it.threadId },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun onlyTheLatestTenUntilAskedForMore() {
+        show()
+        compose.onNodeWithText("Person 1").assertExists()
+        compose.onNodeWithText("Person 10").assertExists()
+        compose.onAllNodesWithText("Person 11").assertCountEquals(0)
+        compose.onNodeWithTag("show-more").assertExists()
+        compose.onNodeWithText("SHOW MORE  4").performClick()
+        compose.onAllNodesWithTag("show-more").assertCountEquals(0)
+    }
+
+    @Test
+    fun tenOrFewerNeedNoMore() {
+        show(fourteen.take(10))
+        compose.onAllNodesWithTag("show-more").assertCountEquals(0)
+        compose.onAllNodesWithTag("archived").assertCountEquals(0)
+    }
+
+    @Test
+    fun aSwipePutsAConversationAway() {
+        show()
+        compose.onNodeWithTag("conversation-2").performTouchInput { swipeLeft() }
+        compose.onNodeWithTag("put-away").assertExists()
+        assertTrue("swiping does nothing by itself", putAway.isEmpty() && opened.isEmpty())
+        compose.onNodeWithTag("put-away").performClick()
+        assertEquals(listOf(2L), putAway)
+        compose.onAllNodesWithTag("put-away").assertCountEquals(0)
+    }
+
+    @Test
+    fun deletingAsksOnceMore() {
+        show()
+        compose.onNodeWithTag("conversation-3").performTouchInput { swipeRight() }
+        compose.onNodeWithTag("delete").performClick()
+        assertTrue("one tap is not enough to delete", deleted.isEmpty())
+        compose.onNodeWithText("Delete it for good?").assertExists()
+        compose.onNodeWithTag("delete-sure").performClick()
+        assertEquals(listOf(3L), deleted)
+    }
+
+    @Test
+    fun keepLeavesItAlone() {
+        show()
+        compose.onNodeWithTag("conversation-3").performTouchInput { longClick() }
+        compose.onNodeWithTag("delete").performClick()
+        compose.onNodeWithTag("keep").performClick()
+        assertTrue(deleted.isEmpty())
+        compose.onNodeWithText("Person 3").assertExists()
+        compose.onAllNodesWithTag("delete").assertCountEquals(0)
+    }
+
+    @Test
+    fun swipingBackClosesIt() {
+        show()
+        compose.onNodeWithTag("conversation-1").performTouchInput { swipeLeft() }
+        compose.onNodeWithTag("put-away").assertExists()
+        compose.onNodeWithTag("conversation-1").performTouchInput { swipeRight() }
+        compose.onAllNodesWithTag("put-away").assertCountEquals(0)
+    }
+
+    @Test
+    fun whatIsPutAwayIsCounted() {
+        show(archived = 3)
+        compose.onNodeWithText("ARCHIVED  3").assertExists()
+    }
+
+    @Test
+    fun aNewerMessageBringsAConversationBack() {
+        val (c, _) = conversation(5)
+        val away = mapOf(c.threadId to c.date)
+        assertTrue(Archive.isAway(c, away))
+        assertFalse("something newer arrived", Archive.isAway(c.copy(date = c.date + 1), away))
+        assertFalse(Archive.isAway(conversation(6).first, away))
+        val (live, gone) = sortAway(fourteen, away)
+        assertEquals(13, live.size)
+        assertEquals(listOf(5L), gone.map { it.first.threadId })
+    }
+
+    @Test
+    fun whatIsPutAwayIsRemembered() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val (c, _) = conversation(7)
+        assertTrue(Archive.load(context).isEmpty())
+        Archive.put(context, c)
+        assertEquals(mapOf(7L to c.date), Archive.load(context))
+        Archive.take(context, 7)
+        assertTrue(Archive.load(context).isEmpty())
+    }
+}

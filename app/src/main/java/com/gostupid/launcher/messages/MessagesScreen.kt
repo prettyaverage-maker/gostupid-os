@@ -5,6 +5,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +30,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,11 +45,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gostupid.launcher.Outfit
@@ -63,20 +71,24 @@ import com.gostupid.launcher.ui.Router
 import com.gostupid.launcher.ui.ScreenTitle
 import com.gostupid.launcher.ui.shortTime
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 
 private sealed interface MessagesView {
     data object Inbox : MessagesView
+    data object Archived : MessagesView
     data object New : MessagesView
     data class Thread(val address: String, val draft: String = "") : MessagesView
 }
 
 /**
  * Messages: a plain inbox, unread marked with a dot. Tap someone for the whole conversation, with
- * the reply at the bottom. The inbox and a conversation trade places with a slide, in the same card.
+ * the reply at the bottom. Swipe someone sideways to put the conversation away or delete it. The
+ * inbox and a conversation trade places with a slide, in the same card.
  */
 @Composable
 fun MessagesScreen() {
@@ -85,6 +97,24 @@ fun MessagesScreen() {
     val contacts = remember { ContactsRepository(context) }
     var view by remember { mutableStateOf<MessagesView>(MessagesView.Inbox) }
     val events = SmsEvents.version
+    var conversations by remember { mutableStateOf(emptyList<Pair<Conversation, String>>()) }
+    var away by remember { mutableStateOf(Archive.load(context)) }
+    LaunchedEffect(events) {
+        conversations = withContext(Dispatchers.IO) { repo.conversations().map { it to (contacts.nameFor(it.address) ?: it.address) } }
+    }
+    val (live, putAway) = remember(conversations, away) { sortAway(conversations, away) }
+    val scope = rememberCoroutineScope()
+    val delete: (Conversation) -> Unit = { c ->
+        scope.launch {
+            if (withContext(Dispatchers.IO) { repo.delete(c.threadId, c.address) }) {
+                away = Archive.load(context)
+            } else {
+                // Only the phone's messaging app may delete texts. Put it away rather than pretend.
+                away = Archive.put(context, c)
+                Notice.show("Only the phone's messaging app can delete. Archived it instead.")
+            }
+        }
+    }
 
     LaunchedEffect(Router.pending) { Router.take<Route.Conversation>()?.let { view = MessagesView.Thread(it.address, it.draft) } }
     InnerBack(view != MessagesView.Inbox) { view = MessagesView.Inbox }
@@ -93,12 +123,20 @@ fun MessagesScreen() {
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
             when (v) {
                 MessagesView.Inbox -> {
-                    var conversations by remember { mutableStateOf(emptyList<Pair<Conversation, String>>()) }
-                    LaunchedEffect(events) {
-                        conversations = withContext(Dispatchers.IO) { repo.conversations().map { it to (contacts.nameFor(it.address) ?: it.address) } }
-                    }
                     if (!remember { repo.isDefault }) DefaultAppHint("messaging", "android.app.role.SMS")
-                    Inbox(conversations, onOpen = { view = MessagesView.Thread(it.address) }, onNew = { view = MessagesView.New })
+                    Inbox(
+                        live, onOpen = { view = MessagesView.Thread(it.address) }, onNew = { view = MessagesView.New },
+                        archived = putAway.size, onArchived = { view = MessagesView.Archived },
+                        onPutAway = { away = Archive.put(context, it) }, onDelete = delete,
+                    )
+                }
+                MessagesView.Archived -> {
+                    ScreenTitle("archived")
+                    Inbox(
+                        putAway, onOpen = { view = MessagesView.Thread(it.address) }, onNew = { view = MessagesView.Inbox },
+                        onPutAway = { away = Archive.take(context, it.threadId) }, onDelete = delete,
+                        putAwayWord = "BRING BACK", bottomWord = "‹ MESSAGES", empty = "Nothing archived",
+                    )
                 }
                 MessagesView.New -> {
                     ScreenTitle("new message")
@@ -133,17 +171,94 @@ fun MessagesScreen() {
     }
 }
 
-/** The inbox stacks up from the thumb: the latest conversation lowest, + NEW MESSAGE under it. */
+/**
+ * The inbox stacks up from the thumb: the latest conversation lowest, + NEW MESSAGE under it. Only
+ * the latest [Archive.SHOWN] are listed until SHOW MORE, which sits above the oldest of them.
+ * Swiping a conversation sideways (or holding it) trades it for what can be done with it.
+ */
 @Composable
-fun Inbox(conversations: List<Pair<Conversation, String>>, onOpen: (Conversation) -> Unit, onNew: () -> Unit) {
+fun Inbox(
+    conversations: List<Pair<Conversation, String>>,
+    onOpen: (Conversation) -> Unit,
+    onNew: () -> Unit,
+    archived: Int = 0,
+    onArchived: () -> Unit = {},
+    onPutAway: (Conversation) -> Unit = {},
+    onDelete: (Conversation) -> Unit = {},
+    putAwayWord: String = "ARCHIVE",
+    bottomWord: String = "+ NEW MESSAGE",
+    empty: String = "No messages yet",
+) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    var open by remember { mutableStateOf<Long?>(null) }
+    val shown = if (all) conversations else conversations.take(Archive.SHOWN)
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true) {
-            items(conversations, key = { it.first.threadId }) { (c, name) ->
-                ListRow(name, (if (c.fromMe) "You: " else "") + c.snippet, trailing = shortTime(c.date), dot = c.unread > 0) { onOpen(c) }
+            items(shown, key = { it.first.threadId }) { (c, name) ->
+                SwipeRow(
+                    open = open == c.threadId,
+                    onOpen = { open = if (it) c.threadId else null },
+                    modifier = Modifier.testTag("conversation-${c.threadId}"),
+                    actions = { RowActions(name, putAwayWord, onClose = { open = null }, onPutAway = { open = null; onPutAway(c) }, onDelete = { open = null; onDelete(c) }) },
+                ) {
+                    ListRow(
+                        name, (if (c.fromMe) "You: " else "") + c.snippet, trailing = shortTime(c.date), dot = c.unread > 0,
+                        onHold = { open = c.threadId },
+                    ) { open = null; onOpen(c) }
+                }
             }
-            if (conversations.isEmpty()) item { Text("No messages yet", style = Look.Meta, modifier = Modifier.padding(vertical = 12.dp)) }
+            if (conversations.size > shown.size) item(key = "more") {
+                WordAction("SHOW MORE  ${conversations.size - shown.size}", color = Look.Muted, modifier = Modifier.testTag("show-more")) { all = true }
+            }
+            if (conversations.isEmpty()) item { Text(empty, style = Look.Meta, modifier = Modifier.padding(vertical = 12.dp)) }
         }
-        WordAction("+ NEW MESSAGE", onClick = onNew, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp).testTag("new-message"))
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            WordAction(bottomWord, onClick = onNew, modifier = Modifier.testTag("new-message"))
+            Spacer(Modifier.weight(1f))
+            if (archived > 0) WordAction("ARCHIVED  $archived", color = Look.Muted, onClick = onArchived, modifier = Modifier.testTag("archived"))
+        }
+    }
+}
+
+/** What a swiped conversation turns into: who it is, and the two things you can do. Delete asks once more. */
+@Composable
+private fun RowActions(name: String, putAwayWord: String, onClose: () -> Unit, onPutAway: () -> Unit, onDelete: () -> Unit) {
+    var sure by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (sure) "Delete it for good?" else name, style = Look.Name.copy(color = Look.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+        )
+        if (sure) {
+            WordAction("KEEP", modifier = Modifier.padding(start = 16.dp).testTag("keep"), onClick = onClose)
+            WordAction("DELETE", underlined = true, modifier = Modifier.padding(start = 20.dp).testTag("delete-sure"), onClick = onDelete)
+        } else {
+            WordAction(putAwayWord, modifier = Modifier.padding(start = 16.dp).testTag("put-away"), onClick = onPutAway)
+            WordAction("DELETE", modifier = Modifier.padding(start = 20.dp).testTag("delete")) { sure = true }
+        }
+    }
+}
+
+/**
+ * A row that follows a sideways drag. Past a short pull, in either direction, it trades places
+ * with its [actions]; the same swipe on the actions puts the row back.
+ */
+@Composable
+fun SwipeRow(open: Boolean, onOpen: (Boolean) -> Unit, modifier: Modifier = Modifier, actions: @Composable () -> Unit, content: @Composable () -> Unit) {
+    var pull by remember { mutableFloatStateOf(0f) }
+    val reach = with(LocalDensity.current) { 48.dp.toPx() }
+    val isOpen by rememberUpdatedState(open)
+    Box(
+        modifier.fillMaxWidth().pointerInput(Unit) {
+            detectHorizontalDragGestures(
+                onDragEnd = { if (abs(pull) > reach) onOpen(!isOpen); pull = 0f },
+                onDragCancel = { pull = 0f },
+            ) { change, amount -> change.consume(); pull += amount }
+        },
+    ) {
+        Box(Modifier.graphicsLayer { translationX = pull * 0.6f; alpha = 1f - (abs(pull) / (reach * 3f)).coerceAtMost(0.7f) }) {
+            if (open) actions() else content()
+        }
     }
 }
 

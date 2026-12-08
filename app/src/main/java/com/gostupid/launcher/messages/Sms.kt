@@ -110,7 +110,25 @@ class SmsRepository(context: Context) {
         }
     }
 
-    fun unreadCount(): Int = conversations().sumOf { it.unread }
+    /** Unread texts in conversations that haven't been put away. */
+    fun unreadCount(): Int = Archive.load(app).let { away -> conversations().filterNot { Archive.isAway(it, away) }.sumOf { it.unread } }
+
+    /**
+     * Deletes a whole conversation from the phone. Android only lets the phone's messaging app do
+     * this; for anyone else the store quietly refuses, and this says so by returning false.
+     */
+    fun delete(threadId: Long, address: String): Boolean {
+        val gone = runCatching {
+            resolver.delete(android.content.ContentUris.withAppendedId(Telephony.Threads.CONTENT_URI, threadId), null, null)
+        }.getOrDefault(0)
+        val empty = gone > 0 || messages(threadId).isEmpty()
+        if (empty) {
+            LocalSent.forget(app, address)
+            Archive.take(app, threadId)
+            SmsEvents.version++
+        }
+        return empty
+    }
 
     fun saveIncoming(address: String, body: String, date: Long): Uri? = runCatching {
         resolver.insert(Sms.Inbox.CONTENT_URI, ContentValues().apply {
@@ -211,6 +229,13 @@ object LocalSent {
     @Synchronized fun forAddress(context: Context, address: String): List<Message> =
         read(context).filter { sameNumber(it.address, address) }
             .map { Message(-it.date, it.body, it.date, fromMe = true, delivery = if (it.failed) Delivery.Failed else Delivery.Sent) }
+
+    /** The conversation with [address] was deleted: its kept copies go too. */
+    @Synchronized fun forget(context: Context, address: String) {
+        val entries = read(context)
+        val left = entries.filterNot { sameNumber(it.address, address) }
+        if (left.size != entries.size) write(context, left)
+    }
 
     /** GoStupid is the messaging app now: hand the copies to the phone's store, with their original times. */
     @Synchronized fun moveIntoStore(context: Context, repo: SmsRepository) {

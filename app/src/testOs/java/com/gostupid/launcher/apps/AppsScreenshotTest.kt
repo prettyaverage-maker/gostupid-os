@@ -121,7 +121,7 @@ class AppsScreenshotTest {
                 Conversation(2, "+61412000111", "How are the piano lessons going?", now - 26 * hour, 0, false) to "Mum",
                 Conversation(3, "+61400000000", "See you at 7", now - 5 * 24 * hour, 0, true) to "Alex Kim",
             ),
-            {}, {},
+            {}, {}, archived = 2,
         )
     }
 
