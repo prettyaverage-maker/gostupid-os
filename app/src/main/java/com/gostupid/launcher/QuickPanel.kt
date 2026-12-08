@@ -185,7 +185,7 @@ fun QuickPanelHost(
             .testTag(if (down) "controls" else "more-tools")
     ) {
         if (down) QuickPanel(status, onClose = close, open = open)
-        else MoreTools(onClose = close, open = { close(); open(it) })
+        else com.gostupid.launcher.apps.MoreTools(onClose = close, open = { close(); open(it) })
     }
 }
 
@@ -212,42 +212,6 @@ fun panelTarget(origin: Float, progress: Float, velocity: Float): Float {
         else -> 0f
     }
     return target.coerceIn(low, high)
-}
-
-/** Everything that isn't one of the home screen's tools: the built-in extras, then any other apps on the phone. */
-@Composable
-fun MoreTools(onClose: () -> Unit, open: (Screen) -> Unit, apps: List<com.gostupid.launcher.together.AppEntry>? = null) {
-    val context = LocalContext.current
-    val installed = apps ?: remember { com.gostupid.launcher.together.installedApps(context) }
-    val plain = remember { MutableInteractionSource() }
-    Column(Modifier.fillMaxSize().background(Color.Black).underTopLine()) {
-        TopLine("more", onClose)
-        // The built-in extras first, starting part-way down where a thumb reaches, then other apps
-        // below; the list scrolls up. At rest a downward swipe has nothing to scroll, so it goes back.
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val lead = maxHeight * .28f
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
-                Spacer(Modifier.height(lead))
-                listOf(Screen.Contacts, Screen.Clock, Screen.Calculator, Screen.Markets, Screen.Settings).forEach { s ->
-                    Row(Modifier.fillMaxWidth().height(66.dp).clickable(interactionSource = plain, indication = null) { open(s) }, verticalAlignment = Alignment.CenterVertically) {
-                        Text(s.title.lowercase(), style = TextStyle(fontFamily = Outfit, fontSize = 34.sp, letterSpacing = (-.5).sp, color = Ink))
-                    }
-                }
-                if (installed.isNotEmpty()) {
-                    Text("APPS", style = Label, modifier = Modifier.padding(top = 22.dp, bottom = 4.dp))
-                    installed.forEach { app ->
-                        Text(app.label.lowercase(), style = TextStyle(fontFamily = Outfit, fontSize = 22.sp, color = Muted), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth().clickable(interactionSource = plain, indication = null) {
-                                onClose()
-                                runCatching { context.startActivity(context.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                                    .onFailure { Notice.show("Can't open ${app.label} here") }
-                            }.padding(vertical = 9.dp))
-                    }
-                }
-                Spacer(Modifier.height(24.dp))
-            }
-        }
-    }
 }
 
 /** The controls with their live state. */

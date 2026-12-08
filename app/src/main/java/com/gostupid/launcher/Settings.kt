@@ -113,6 +113,25 @@ fun SettingsScreen(
                         ) { com.gostupid.launcher.lock.LiftToWake.setEnabled(context, !com.gostupid.launcher.lock.LiftToWake.enabled) }
                     }
 
+                    SettingsSection("Home screen") {
+                        val shelf = com.gostupid.launcher.apps.AppShelf
+                        val onHome = remember(tick, shelf.version) { shelf.homeWords(context) }
+                        val homeApps = remember(tick, shelf.version) {
+                            val labels = com.gostupid.launcher.together.installedApps(context).associate { it.packageName to it.label }
+                            shelf.homeApps(context).mapNotNull { p -> labels[p]?.let { p to it } }
+                        }
+                        Product.words.forEach { w ->
+                            val on = w in onHome
+                            SettingRow(w.label.replaceFirstChar { it.uppercase() }, if (on) "On home" else "Off") {
+                                if (!shelf.setWordOnHome(context, w, !on)) com.gostupid.launcher.ui.Notice.show("Home is full. Take something off it first.")
+                            }
+                        }
+                        homeApps.forEach { (name, label) ->
+                            SettingRow(label, "On home", detail = "Tap to take it off the home screen") { shelf.setAppOnHome(context, name, false) }
+                        }
+                        SettingRow("Add an app", "${onHome.size + homeApps.size} of ${shelf.HOME_MAX}", detail = "Push up on the home screen, then swipe an app sideways and choose + HOME")
+                    }
+
                     SettingsSection("Say it") {
                         val model = com.gostupid.launcher.sayit.SayModel
                         val file = com.gostupid.launcher.sayit.ModelFile

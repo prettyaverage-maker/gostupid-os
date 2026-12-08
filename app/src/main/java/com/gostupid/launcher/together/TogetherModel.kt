@@ -168,11 +168,12 @@ internal fun loadHomeData(context: Context): HomeData {
     )
 }
 
-/** Every other app with a launcher icon, for the say-it line. */
+/** Every other app with a launcher icon that you haven't hidden, for the say-it line and the home screen. */
 internal fun installedApps(context: Context): List<AppEntry> = runCatching {
     val pm = context.packageManager
+    val hidden = com.gostupid.launcher.apps.AppShelf.hidden(context)
     pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0)
-        .filter { it.activityInfo.packageName != context.packageName }
+        .filter { it.activityInfo.packageName != context.packageName && it.activityInfo.packageName !in hidden }
         .map { AppEntry(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
         .distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
 }.getOrDefault(emptyList())

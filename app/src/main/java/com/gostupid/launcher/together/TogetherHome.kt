@@ -107,7 +107,7 @@ private val RowName = TextStyle(fontFamily = Geist, fontSize = 20.sp, color = In
 fun TogetherHome(status: Status, open: (Screen) -> Unit) {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
-    val data by produceState(HomeData(), SmsEvents.version, refresh, com.gostupid.launcher.lock.LockState.unlocks) {
+    val data by produceState(HomeData(), SmsEvents.version, refresh, com.gostupid.launcher.lock.LockState.unlocks, com.gostupid.launcher.apps.AppShelf.version) {
         value = withContext(Dispatchers.IO) { loadHomeData(context) }
     }
     // Stay current: a call or text arriving (or being read elsewhere) updates the card and dots at once.
@@ -215,8 +215,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             m.screen != null -> { dismissKeyboard(); text = ""; open(m.screen) }
             m.app != null -> {
                 dismissKeyboard(); text = ""
-                runCatching { context.startActivity(context.packageManager.getLaunchIntentForPackage(m.app.packageName)!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    .onFailure { com.gostupid.launcher.ui.Notice.show("Can't open ${m.app.label} here") }
+                if (!com.gostupid.launcher.apps.AppShelf.launch(context, m.app.packageName)) com.gostupid.launcher.ui.Notice.show("Can't open ${m.app.label} here")
             }
         }
     }
@@ -338,9 +337,14 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             val lit = found.mapNotNull { it.word }.toSet()
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val total = maxHeight
-                val words = com.gostupid.launcher.Product.words
-                val count = words.size
-                val row = minOf(66.dp, total / count)
+                // What's on the home screen: GoStupid's tools (less any taken off), then the apps you've put
+                // there. A tool opened from elsewhere while it's off the home screen still gets its place.
+                val shelf = com.gostupid.launcher.apps.AppShelf.version
+                val chosen = remember(shelf) { com.gostupid.launcher.apps.AppShelf.homeWords(context) }
+                val words = chosen + listOfNotNull(shown?.takeIf { it !in chosen })
+                val homeApps = remember(shelf, data.apps) { com.gostupid.launcher.apps.AppShelf.homeApps(context).mapNotNull { p -> data.apps.firstOrNull { it.packageName == p } } }
+                val count = chosen.size + homeApps.size
+                val row = minOf(66.dp, total / count.coerceAtLeast(1))
                 Column(Modifier.fillMaxSize()) {
                     Spacer(Modifier.height((total - row * count) * (1f - p)))
                     words.forEach { w ->
@@ -356,6 +360,25 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                                 .arrive(3 + w.ordinal),
                             onOpen = { notesStart = NotesStart.List; openWord(w) },
                         ) { ToolContent(w, notesStart, onClose = ::close, onChanged = onChanged) }
+                    }
+                    // The apps you've put on the home screen: a name each, like the tools, opening the app itself.
+                    val away = if (shown == null) 0f else p
+                    homeApps.forEachIndexed { i, app ->
+                        val dim by animateFloatAsState(if (word == null && text.isNotBlank() && found.none { it.app?.packageName == app.packageName }) .18f else 1f, Motion, label = "dim")
+                        Row(
+                            Modifier.fillMaxWidth().height(row * (1f - away)).clipToBounds()
+                                .graphicsLayer { alpha = dim * (1f - away * 1.7f).coerceIn(0f, 1f) }
+                                .arrive(3 + Word.entries.size + i)
+                                .padding(horizontal = 24.dp)
+                                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = p == 0f) {
+                                    dismissKeyboard(); text = ""
+                                    if (!com.gostupid.launcher.apps.AppShelf.launch(context, app.packageName)) com.gostupid.launcher.ui.Notice.show("Can't open ${app.label} here")
+                                }
+                                .testTag("home-app-${app.packageName}"),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(app.label.lowercase(), style = TextStyle(fontFamily = Grotesk, fontSize = 34.sp, letterSpacing = (-.5).sp, color = Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }

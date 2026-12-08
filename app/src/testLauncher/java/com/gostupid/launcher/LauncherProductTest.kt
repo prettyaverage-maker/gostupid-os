@@ -198,4 +198,24 @@ class LauncherProductTest {
         compose.onNodeWithTag("new-event").assertExists()
         compose.onAllNodes(isRoot())[0].captureRoboImage("screenshots/launcher/04-calendar.png")
     }
+
+    /** Push up on home: every app on the phone, the phone's own settings, and any tool taken off home. */
+    @Test
+    fun theAppListReachesThePhonesSettingsAndApps() {
+        val shelf = com.gostupid.launcher.apps.AppShelf
+        shelf.setWordOnHome(context, Word.Wallet, false)
+        compose.setContent {
+            GoTheme {
+                com.gostupid.launcher.apps.MoreTools(onClose = {}, open = {}, apps = listOf(
+                    com.gostupid.launcher.apps.AppInfo("WhatsApp", "com.whatsapp"), com.gostupid.launcher.apps.AppInfo("Telegram", "org.telegram.messenger"),
+                ))
+            }
+        }
+        compose.onNodeWithText("phone settings").assertExists()
+        compose.onNodeWithText("wallet").assertExists()
+        compose.onNodeWithText("telegram").assertExists()
+        compose.onNodeWithText("phone settings").performClick()
+        val started = shadowOf(context as android.app.Application).nextStartedActivity
+        assertEquals(android.provider.Settings.ACTION_SETTINGS, started.action)
+    }
 }

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -279,5 +280,18 @@ class TogetherScreenshotTest {
         compose.mainClock.advanceTimeBy(200)
         val again = NotesStore(ApplicationProvider.getApplicationContext()).all().single()
         assertEquals(BlockType.Bullet to "oat milk", again.blocks[1].type to again.blocks[1].text)
+    }
+
+    @Test
+    fun anAppYouChoseSitsOnHomeWithTheTools() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.gostupid.launcher.apps.AppShelf.setAppOnHome(context, "com.whatsapp", true)
+        com.gostupid.launcher.apps.AppShelf.setWordOnHome(context, Word.Music, false)
+        show(data = sample().copy(apps = listOf(AppEntry("WhatsApp", "com.whatsapp"), AppEntry("Bank", "com.bank"))))
+        compose.onNodeWithTag("home-app-com.whatsapp").assertExists()
+        compose.onNodeWithText("whatsapp").assertExists()
+        compose.onAllNodes(androidx.compose.ui.test.hasText("bank")).assertCountEquals(0)
+        compose.onAllNodes(androidx.compose.ui.test.hasText("music")).assertCountEquals(0)
+        compose.onNodeWithText("phone").assertExists()
     }
 }

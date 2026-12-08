@@ -4,7 +4,7 @@ milestone: LightOS v1
 milestone_name: Roadmap
 status: phase_10_complete
 stopped_at: context exhaustion at 77% (2026-12-01)
-last_updated: "2026-12-06T09:30:00.000Z"
+last_updated: "2026-12-08T11:15:00.000Z"
 state_head: f447bbb81ed8df500efab60bf5a205245de98056
 progress:
   total_phases: 7
@@ -21,7 +21,7 @@ current_phase: 10
 # LightOS — Project State
 
 ## Current Status
-**0.39.0** on `prototype/together` (167 OS tests + 5 launcher tests). The home screen is the word list and what-needs-you card; the type-first stream home (phase 14) was built as 0.37.0 and withdrawn. The launcher now has GoStupid's own Phone, Messages and a new Calendar on a Google Android phone, with mail and wallet opening the phone's apps, and lays its top line out around a camera hole in the middle of the screen. One codebase builds two apps (docs/two-apps.md); GSD Core 1.24.0 is in `.claude/`. Open: whether Play Protect accepts the 0.39.0 launcher, which reads texts and the call log again.
+**0.41.0** on `prototype/together` (188 OS tests + 14 launcher tests). Phase 15 (a launcher that works like a launcher) is under way: slice 15-01 is built. The launcher no longer opens over a locked phone (a bug from 0.36.0, fixed in 0.40.1). Messages swipe to archive or delete and show ten conversations at a time. Pushing up on home gives every app on the phone with find, sort, hide, info and uninstall; any app can sit on the home screen and any tool can be taken off it. Google's map is wired in for the launcher behind `MapsProvider` and waits for a key. Next: 15-02 notification filter, 15-03 other messaging apps in Messages. Nothing since 0.39.0 has been confirmed on a phone yet.
 
 ## Phase Progress
 | Phase | Name | Status | Started | Completed | Notes |
