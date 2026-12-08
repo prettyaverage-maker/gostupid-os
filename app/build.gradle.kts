@@ -14,8 +14,8 @@ android {
     defaultConfig {
         minSdk = 31
         targetSdk = 35
-        versionCode = 52
-        versionName = "0.42.1"
+        versionCode = 53
+        versionName = "0.43.0"
         // The Nothing Phone (1) is arm64; skipping other ABIs keeps MapLibre's native code small.
         ndk { abiFilters += "arm64-v8a" }
     }

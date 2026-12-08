@@ -1,0 +1,196 @@
+{
+  "places": [
+    {
+      "id": "ChIJW8220PKvEmsRYjhwEKYXFl8",
+      "formattedAddress": "501 George St, Lot 4, Level 9 Regent Place, Sydney NSW 2000, Australia",
+      "location": {
+        "latitude": -33.8746681,
+        "longitude": 151.2063283
+      },
+      "displayName": {
+        "text": "Kenangan Coffee Regent Place",
+        "languageCode": "en"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Coffee Shop",
+        "languageCode": "en-US"
+      }
+    },
+    {
+      "id": "ChIJE5fvnUuvEmsRVB4bdrSvKqc",
+      "formattedAddress": "388 George St, Sydney NSW 2000, Australia",
+      "location": {
+        "latitude": -33.8684088,
+        "longitude": 151.20739939999999
+      },
+      "displayName": {
+        "text": "Commons Coffee - George Street - Sydney",
+        "languageCode": "en"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Cafe",
+        "languageCode": "en-US"
+      }
+    },
+    {
+      "id": "ChIJmdCawuOvEmsRhoDPzFU3sdo",
+      "formattedAddress": "GF/48 Druitt St, Sydney NSW 2000, Australia",
+      "location": {
+        "latitude": -33.872660599999996,
+        "longitude": 151.2044676
+      },
+      "displayName": {
+        "text": "Kenangan Coffee Druitt Sydney",
+        "languageCode": "en"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Cafe",
+        "languageCode": "en-US"
+      }
+    },
+    {
+      "id": "ChIJV94UPACvEmsRQfScjLCD0yI",
+      "formattedAddress": "361-363 Kent St, Sydney NSW 2000, Australia",
+      "location": {
+        "latitude": -33.8692735,
+        "longitude": 151.20432839999998
+      },
+      "displayName": {
+        "text": "7 Percent Coffee",
+        "languageCode": "en"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Cafe",
+        "languageCode": "en-US"
+      }
+    },
+    {
+      "id": "ChIJp9fdWgCvEmsRIBdpSvXz_-8",
+      "formattedAddress": "22 Martin Pl, Sydney NSW 2000, Australia",
+      "location": {
+        "latitude": -33.8676309,
+        "longitude": 151.2085183
+      },
+      "displayName": {
+        "text": "Diggy Doo's Coffee",
+        "languageCode": "en"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Coffee Shop",
+        "languageCode": "en-US"
+      }
+    },
+    {
+      "id": "ChIJW_UUHi-vEmsRdZDvPA3jVt8",
+      "formattedAddress": "Shop T13, Ground floor lobby/259 George St, Sydney NSW 2000, Australia",
+      "location": {
+        "latitude": -33.864013299999996,
+        "longitude": 151.2064939
+      },
+      "displayName": {
+        "text": "Only Coffee Project George st",
+        "languageCode": "en"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Coffee Shop",
+        "languageCode": "en-US"
+      }
+    },
+    {
+      "id": "ChIJVwbgasOvEmsR6y0QOB0Z-Fk",
+      "formattedAddress": "shop 8.00, lvl 8/25 Martin Pl, Sydney NSW 2000, Australia",
+      "location": {
+        "latitude": -33.8686323,
+        "longitude": 151.2090661
+      },
+      "displayName": {
+        "text": "Toby's Estate 25 Martin Place",
+        "languageCode": "en"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Cafe",
+        "languageCode": "en-US"
+      }
+    },
+    {
+      "id": "ChIJa-LLwsmvEmsR-Ob5nWY4tcA",
+      "formattedAddress": "20 Bond St, Sydney NSW 2000, Australia",
+      "location": {
+        "latitude": -33.8645913,
+        "longitude": 151.2084985
+      },
+      "displayName": {
+        "text": "The Naked Duck Bond St",
+        "languageCode": "en"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Cafe",
+        "languageCode": "en-US"
+      }
+    },
+    {
+      "id": "ChIJyQa2E7OvEmsRYDdjnrZbMHA",
+      "formattedAddress": "19 Martin Pl, Sydney NSW 2000, Australia",
+      "location": {
+        "latitude": -33.868620799999995,
+        "longitude": 151.2092888
+      },
+      "displayName": {
+        "text": "Hummingbird Coffee",
+        "languageCode": "en"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Coffee roastery",
+        "languageCode": "en-US"
+      }
+    },
+    {
+      "id": "ChIJN52xUOyvEmsRs3KAeEx_g9I",
+      "formattedAddress": "3/2 Bridge St, Sydney NSW 2000, Australia",
+      "location": {
+        "latitude": -33.8634153,
+        "longitude": 151.2077198
+      },
+      "displayName": {
+        "text": "Diggy Doo's Coffee",
+        "languageCode": "en"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Cafe",
+        "languageCode": "en-US"
+      }
+    },
+    {
+      "id": "ChIJeWDDDNOvEmsRF8SMPUwPbhw",
+      "formattedAddress": "Shop 2/40 York St, Sydney NSW 2000, Australia",
+      "location": {
+        "latitude": -33.869327399999996,
+        "longitude": 151.2062418
+      },
+      "displayName": {
+        "text": "Industry Beans York St",
+        "languageCode": "en"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Cafe",
+        "languageCode": "en-US"
+      }
+    },
+    {
+      "id": "ChIJN7m1g6CvEmsREvLXr1nEtMY",
+      "formattedAddress": "39 Martin Pl Metro station, RT 05, B2, Sydney NSW 2000, Australia",
+      "location": {
+        "latitude": -33.8679774,
+        "longitude": 151.21033409999998
+      },
+      "displayName": {
+        "text": "Kenangan Coffee Martin Place Metro",
+        "languageCode": "en"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Cafe",
+        "languageCode": "en-US"
+      }
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "suggestions": [
+    {
+      "placePrediction": {
+        "place": "places/ChIJ3S-JXmauEmsRUcIaWtf4MzE",
+        "placeId": "ChIJ3S-JXmauEmsRUcIaWtf4MzE",
+        "text": {
+          "text": "Sydney Opera House, Sydney NSW, Australia",
+          "matches": [
+            {
+              "startOffset": 7,
+              "endOffset": 12
+            }
+          ]
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "Sydney Opera House",
+            "matches": [
+              {
+                "startOffset": 7,
+                "endOffset": 12
+              }
+            ]
+          },
+          "secondaryText": {
+            "text": "Sydney NSW, Australia"
+          }
+        },
+        "types": [
+          "live_music_venue",
+          "concert_hall",
+          "event_venue",
+          "establishment",
+          "auditorium",
+          "tourist_attraction",
+          "performing_arts_theater",
+          "point_of_interest",
+          "association_or_organization",
+          "opera_house"
+        ],
+        "distanceMeters": 1446
+      }
+    },
+    {
+      "placePrediction": {
+        "place": "places/ChIJB5NuYGauEmsROhQEpJXe5qo",
+        "placeId": "ChIJB5NuYGauEmsROhQEpJXe5qo",
+        "text": {
+          "text": "Opera Bar, Sydney Opera House, Lower Concourse Level, Sydney NSW, Australia",
+          "matches": [
+            {
+              "endOffset": 5
+            }
+          ]
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "Opera Bar",
+            "matches": [
+              {
+                "endOffset": 5
+              }
+            ]
+          },
+          "secondaryText": {
+            "text": "Sydney Opera House, Lower Concourse Level, Sydney NSW, Australia"
+          }
+        },
+        "types": [
+          "restaurant",
+          "bar",
+          "point_of_interest",
+          "food",
+          "establishment",
+          "pizza_restaurant",
+          "oyster_bar_restaurant",
+          "australian_restaurant",
+          "seafood_restaurant"
+        ],
+        "distanceMeters": 1213
+      }
+    },
+    {
+      "placePrediction": {
+        "place": "places/ChIJtcpPbiCuEmsR6073AnhB8vo",
+        "placeId": "ChIJtcpPbiCuEmsR6073AnhB8vo",
+        "text": {
+          "text": "Opera Australia, Elizabeth Street, Surry Hills NSW, Australia",
+          "matches": [
+            {
+              "endOffset": 5
+            }
+          ]
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "Opera Australia",
+            "matches": [
+              {
+                "endOffset": 5
+              }
+            ]
+          },
+          "secondaryText": {
+            "text": "Elizabeth Street, Surry Hills NSW, Australia"
+          }
+        },
+        "types": [
+          "point_of_interest",
+          "establishment",
+          "corporate_office",
+          "association_or_organization"
+        ],
+        "distanceMeters": 2174
+      }
+    },
+    {
+      "placePrediction": {
+        "place": "places/ChIJ9fVWhmiuEmsR45-l4Aaw7bk",
+        "placeId": "ChIJ9fVWhmiuEmsR45-l4Aaw7bk",
+        "text": {
+          "text": "Wilson Parking - Sydney Opera House, Sydney CBD, NSW Car Park, Macquarie Street, Sydney NSW, Australia",
+          "matches": [
+            {
+              "startOffset": 24,
+              "endOffset": 29
+            }
+          ]
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "Wilson Parking - Sydney Opera House, Sydney CBD, NSW Car Park",
+            "matches": [
+              {
+                "startOffset": 24,
+                "endOffset": 29
+              }
+            ]
+          },
+          "secondaryText": {
+            "text": "Macquarie Street, Sydney NSW, Australia"
+          }
+        },
+        "types": [
+          "parking_garage",
+          "parking",
+          "transportation_service",
+          "point_of_interest",
+          "service",
+          "parking_lot",
+          "establishment"
+        ],
+        "distanceMeters": 1122
+      }
+    },
+    {
+      "queryPrediction": {
+        "text": {
+          "text": "opera house",
+          "matches": [
+            {
+              "endOffset": 5
+            }
+          ]
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "opera house",
+            "matches": [
+              {
+                "endOffset": 5
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

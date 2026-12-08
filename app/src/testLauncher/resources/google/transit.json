@@ -1,0 +1,1247 @@
+{
+  "routes": [
+    {
+      "legs": [
+        {
+          "steps": [
+            {
+              "distanceMeters": 209,
+              "staticDuration": "160s",
+              "polyline": {
+                "encodedPolyline": "``vmEq`|y[NBU`D?Va@bG"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 182,
+              "staticDuration": "143s",
+              "polyline": {
+                "encodedPolyline": "x~umEor{y[qBOaDG}@O"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 84,
+              "staticDuration": "79s",
+              "polyline": {
+                "encodedPolyline": "ftumEws{y[IzAF@CvADF"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 188,
+              "staticDuration": "149s",
+              "polyline": {
+                "encodedPolyline": "ftumEym{y[W@gIa@"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 4878,
+              "staticDuration": "360s",
+              "polyline": {
+                "encodedPolyline": "`iumEyn{y[@Kw@I?nDTrCaDPs@LKHy@TiA^s@Da@EsEmB}@a@cAi@eA_@UGMMyBq@iD}AmCqAmi@uYaIkEqCqAeCa@yAMmABaCT}Cr@_IxBeCj@mGvAsGfBsARmCRsCE{E_@eQkB}B_@qD_AsD{AoCyA{@g@WKgBcAgAc@M?{Cs@_BWOSGMJqA@eBGmAQe@u@oAKe@?G^aFNq@~AiFOI"
+              },
+              "transitDetails": {
+                "stopDetails": {
+                  "arrivalStop": {
+                    "name": "Big Bear Shopping Centre, Military Rd",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.829903,
+                        "longitude": 151.21844500000003
+                      }
+                    }
+                  },
+                  "arrivalTime": "2026-12-08T11:46:00Z",
+                  "departureStop": {
+                    "name": "Wynyard Station, Carrington St, Stand A",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.865294999999996,
+                        "longitude": 151.20637499999998
+                      }
+                    }
+                  },
+                  "departureTime": "2026-12-08T11:40:00Z"
+                },
+                "localizedValues": {
+                  "arrivalTime": {
+                    "time": {
+                      "text": "10:46 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  },
+                  "departureTime": {
+                    "time": {
+                      "text": "10:40 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  }
+                },
+                "headsign": "Warringah Mall",
+                "transitLine": {
+                  "agencies": [
+                    {
+                      "name": "Keolis Downer Northern Beaches",
+                      "uri": "http://transportnsw.info/"
+                    }
+                  ],
+                  "name": "Warringah Mall to City Wynyard via Balgowlah Shops (Express Service)",
+                  "color": "#00b5ef",
+                  "nameShort": "173X",
+                  "textColor": "#ffffff",
+                  "vehicle": {
+                    "name": {
+                      "text": "Bus"
+                    },
+                    "type": "BUS",
+                    "iconUri": "//maps.gstatic.com/mapfiles/transit/iw2/6/bus2.png"
+                  }
+                },
+                "stopCount": 1
+              },
+              "travelMode": "TRANSIT"
+            },
+            {
+              "distanceMeters": 10229,
+              "staticDuration": "1320s",
+              "polyline": {
+                "encodedPolyline": "zknmEiz}y[NHfBeGxDoNHk@@sCIk@mDqMeBkFu@eBg@u@uBkCa@}@mAuCiAcDc@gA_AiB_@e@yJ_KcAwAkAoCk@wAYcAWoCCyAB_PDeAFm@PqDG{@Sg@{HyM[[k@WqBS}CSiBFeCLaACmC_@a@?mC^uHdCcAJ}@E_Cc@m@WwAaAu@SkDc@g@Qe@a@u@iAWOe@G_@FYVMPe@fAOPa@P]@_@Oq@i@}B_CmI{GmAm@aA[qAMu@A{@FiATmJxAgBVqA?m@GEEqKo@_@@s@Gk@Ws@e@k@w@oA^WRIX?^JTbBpBhApBZ|@NbANhBv@tCBR_@ESS_@o@MKu@UuIcAQMOH}@I?mABIQy@q@oKDoAj@wHC_@MYkBkASGW[c@gAEI?WDIKy@_@cBu@gBy@aBcB}Ce@}Am@gEcBuI{@gE{@iEWyAwB_LEc@TsC`Ewh@ZsEBsHK_FUcC?a@NaARmAP}AH]l@uAbBsKJaD?sDSuDBo@nDg_@lEn@BI"
+              },
+              "transitDetails": {
+                "stopDetails": {
+                  "arrivalStop": {
+                    "name": "Manly Wharf, West Promenade, Stand J",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.797829,
+                        "longitude": 151.284271
+                      }
+                    }
+                  },
+                  "arrivalTime": "2026-12-08T12:13:18Z",
+                  "departureStop": {
+                    "name": "Big Bear Shopping Centre, Military Rd",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.829903,
+                        "longitude": 151.21844500000003
+                      }
+                    }
+                  },
+                  "departureTime": "2026-12-08T11:51:18Z"
+                },
+                "localizedValues": {
+                  "arrivalTime": {
+                    "time": {
+                      "text": "11:13 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  },
+                  "departureTime": {
+                    "time": {
+                      "text": "10:51 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  }
+                },
+                "headsign": "Manly",
+                "transitLine": {
+                  "agencies": [
+                    {
+                      "name": "Keolis Downer Northern Beaches",
+                      "uri": "http://transportnsw.info/"
+                    }
+                  ],
+                  "name": "Manly to Chatswood via St Leonards",
+                  "color": "#00b5ef",
+                  "nameShort": "144",
+                  "textColor": "#ffffff",
+                  "vehicle": {
+                    "name": {
+                      "text": "Bus"
+                    },
+                    "type": "BUS",
+                    "iconUri": "//maps.gstatic.com/mapfiles/transit/iw2/6/bus2.png"
+                  }
+                },
+                "stopCount": 31
+              },
+              "travelMode": "TRANSIT"
+            },
+            {
+              "distanceMeters": 75,
+              "staticDuration": "61s",
+              "polyline": {
+                "encodedPolyline": "lchmEwujz[lAg@VOBME@"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 8,
+              "staticDuration": "9s",
+              "polyline": {
+                "encodedPolyline": "pfhmE{wjz[V_@H?"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 381,
+              "staticDuration": "307s",
+              "polyline": {
+                "encodedPolyline": "rghmE{xjz[`@aAEWmAgCHYwBsDyAoCg@cACM"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 15,
+              "staticDuration": "14s",
+              "polyline": {
+                "encodedPolyline": "l~gmEmmkz[YJ"
+              },
+              "travelMode": "WALK"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "legs": [
+        {
+          "steps": [
+            {
+              "distanceMeters": 38,
+              "staticDuration": "36s",
+              "polyline": {
+                "encodedPolyline": "b`vmE}`|y[HkA"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 322,
+              "staticDuration": "249s",
+              "polyline": {
+                "encodedPolyline": "l`vmEic|y[]EQFc@EOEiE[SB_ACkCQYE"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 195,
+              "staticDuration": "166s",
+              "polyline": {
+                "encodedPolyline": "doumEge|y[YGmAKwBsBs@m@i@q@"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 23,
+              "staticDuration": "19s",
+              "polyline": {
+                "encodedPolyline": "feumEol|y[[f@"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 331,
+              "staticDuration": "248s",
+              "polyline": {
+                "encodedPolyline": "jdumEgk|y[yBMOKsJk@w@COP"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 45,
+              "staticDuration": "37s",
+              "polyline": {
+                "encodedPolyline": "drtmE_m|y[GlA"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 48,
+              "staticDuration": "39s",
+              "polyline": {
+                "encodedPolyline": "|qtmEqj|y[uAK"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 5,
+              "staticDuration": "4s",
+              "polyline": {
+                "encodedPolyline": "fotmE}j|y[@I"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 56,
+              "staticDuration": "41s",
+              "polyline": {
+                "encodedPolyline": "hotmEgk|y[cBO"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 11289,
+              "staticDuration": "1320s",
+              "polyline": {
+                "encodedPolyline": "fltmEcl|y[EK_@Em@NqEk@}SwKsDyBy@y@MYGYIkAYwk@_Bql@G}JLsI^yI~Hq}@nAuRRcIAuDQwD_@iDs@uCwAaDmD{E_D_E{D{DiFmEkFuD_GqCeM_Fck@qQeBq@_Au@el@sl@qLeMqCeCuCsBkAo@{Aa@}F_AePwBmZuDipAcVoCk@sC}@uF}B{D_CaIgF@W"
+              },
+              "transitDetails": {
+                "stopDetails": {
+                  "arrivalStop": {
+                    "name": "Manly, Wharf 1",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.80046,
+                        "longitude": 151.28379999999999
+                      }
+                    }
+                  },
+                  "arrivalTime": "2026-12-08T12:12:00Z",
+                  "departureStop": {
+                    "name": "Circular Quay, Wharf 4",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.860683,
+                        "longitude": 151.21106
+                      }
+                    }
+                  },
+                  "departureTime": "2026-12-08T11:50:00Z"
+                },
+                "localizedValues": {
+                  "arrivalTime": {
+                    "time": {
+                      "text": "11:12 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  },
+                  "departureTime": {
+                    "time": {
+                      "text": "10:50 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  }
+                },
+                "headsign": "Manly",
+                "transitLine": {
+                  "agencies": [
+                    {
+                      "name": "Sydney Ferries",
+                      "uri": "http://transportnsw.info/"
+                    }
+                  ],
+                  "name": "Manly",
+                  "color": "#00774b",
+                  "nameShort": "F1",
+                  "textColor": "#ffffff",
+                  "vehicle": {
+                    "name": {
+                      "text": "Ferry"
+                    },
+                    "type": "FERRY",
+                    "iconUri": "//maps.gstatic.com/mapfiles/transit/iw2/6/ferry.png",
+                    "localIconUri": "//maps.gstatic.com/mapfiles/transit/iw2/6/au-sydney-ferry.png"
+                  }
+                },
+                "stopCount": 1,
+                "tripShortText": "ML2250-OUT-WD"
+              },
+              "travelMode": "TRANSIT"
+            },
+            {
+              "distanceMeters": 122,
+              "staticDuration": "98s",
+              "polyline": {
+                "encodedPolyline": "zshmEwrjz[AWK?GKSK]I?EE??CG?IEW?ACWBIAGGK@"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 3,
+              "staticDuration": "3s",
+              "polyline": {
+                "encodedPolyline": "jnhmEiujz[EA"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 6,
+              "staticDuration": "5s",
+              "polyline": {
+                "encodedPolyline": "dnhmEkujz[BK"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 42,
+              "staticDuration": "37s",
+              "polyline": {
+                "encodedPolyline": "hnhmEwujz[e@k@g@E"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 23,
+              "staticDuration": "21s",
+              "polyline": {
+                "encodedPolyline": "zkhmEiwjz[AB"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 15,
+              "staticDuration": "12s",
+              "polyline": {
+                "encodedPolyline": "xkhmEewjz[KI"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 85,
+              "staticDuration": "70s",
+              "polyline": {
+                "encodedPolyline": "lkhmEowjz[?M[QKM_@_AU_@"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 326,
+              "staticDuration": "261s",
+              "polyline": {
+                "encodedPolyline": "nhhmE}{jz[?DmAeCHYwBsDyAoCg@cACM"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 15,
+              "staticDuration": "14s",
+              "polyline": {
+                "encodedPolyline": "l~gmEmmkz[YJ"
+              },
+              "travelMode": "WALK"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "legs": [
+        {
+          "steps": [
+            {
+              "distanceMeters": 209,
+              "staticDuration": "160s",
+              "polyline": {
+                "encodedPolyline": "``vmEq`|y[NBU`D?Va@bG"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 182,
+              "staticDuration": "143s",
+              "polyline": {
+                "encodedPolyline": "x~umEor{y[qBOaDG}@O"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 84,
+              "staticDuration": "79s",
+              "polyline": {
+                "encodedPolyline": "ftumEws{y[IzAF@CvADF"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 131,
+              "staticDuration": "105s",
+              "polyline": {
+                "encodedPolyline": "ftumEym{y[W@_FU"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 15299,
+              "staticDuration": "1320s",
+              "polyline": {
+                "encodedPolyline": "nlumEkn{y[?KiAEyAQ?nDTrCaDPs@LKHy@TiA^s@Da@EsEmB}@a@cAi@eA_@UGMMyBq@iD}AmCqAmi@uYaIkEqCqAeCa@yAMmABaCT}Cr@_IxBeCj@mGvAsGfBsARmCRsCE{E_@eQkB}B_@qD_AsD{AoCyA{@g@WKgBcAgAc@M?{Cs@_BWOSGMJqA@eBGmAQe@u@oAKe@?G^aFNq@xAyElBuGxDoNHk@@sCIk@mDqMeBkFu@eBg@u@uBkCa@}@mAuCiAcDc@gA_AiB_@e@yJ_KcAwAkAoCk@wAYcAWoCCyAB_PDeAFm@PqDG{@Sg@{HyM[[k@WqBS}CSiBFeCLaACmC_@a@?mC^uHdCcAJ}@E_Cc@m@WwAaAu@SkDc@g@Qe@a@u@iAWOe@G_@FYVMPe@fAOPa@P]@_@Oq@i@}B_CmI{GmAm@aA[qAMu@A{@FiATmJxAgBVqA?m@GEEqKo@_@@s@Gk@Ws@e@k@w@c@kA}BuKoCcKc@aAk@u@}@s@_Aa@SKaFm@wRgDkBi@aBs@uA{@cI}GsAwAy@iAw@sAu@eBs@{Bk@oCUqBK_CCiBL{Ej@wOEsAKy@W_AUi@k@}@YYw@k@y@Y{NsCaOaCyCYsAF}ARQLsTjCuKhB}ItA_@DiDD}FRcAEgB]w@]{AcAiAiAiF{FoDeCEF"
+              },
+              "transitDetails": {
+                "stopDetails": {
+                  "arrivalStop": {
+                    "name": "Warringah Mall, Pittwater Rd, Stand C",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.767105,
+                        "longitude": 151.268707
+                      }
+                    }
+                  },
+                  "arrivalTime": "2026-12-08T12:07:00Z",
+                  "departureStop": {
+                    "name": "Wynyard Station, Carrington St, Stand B",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.865837,
+                        "longitude": 151.206299
+                      }
+                    }
+                  },
+                  "departureTime": "2026-12-08T11:45:00Z"
+                },
+                "localizedValues": {
+                  "arrivalTime": {
+                    "time": {
+                      "text": "11:07 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  },
+                  "departureTime": {
+                    "time": {
+                      "text": "10:45 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  }
+                },
+                "headsign": "Mona Vale",
+                "transitLine": {
+                  "agencies": [
+                    {
+                      "name": "Keolis Downer Northern Beaches",
+                      "uri": "http://transportnsw.info/"
+                    }
+                  ],
+                  "name": "B-Line Mona Vale to City Wynyard",
+                  "color": "#00b5ef",
+                  "nameShort": "B1",
+                  "textColor": "#ffffff",
+                  "vehicle": {
+                    "name": {
+                      "text": "Bus"
+                    },
+                    "type": "BUS",
+                    "iconUri": "//maps.gstatic.com/mapfiles/transit/iw2/6/bus2.png"
+                  }
+                },
+                "stopCount": 4
+              },
+              "travelMode": "TRANSIT"
+            },
+            {
+              "distanceMeters": 102,
+              "staticDuration": "86s",
+              "polyline": {
+                "encodedPolyline": "jcbmEktgz[zCtB"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 27,
+              "staticDuration": "62s",
+              "polyline": {
+                "encodedPolyline": "fhbmEupgz[HWBc@IG"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 3851,
+              "staticDuration": "480s",
+              "polyline": {
+                "encodedPolyline": "jhbmEyrgz[ELj@^P@\\Jl@An@GnHwAl@EtAFnEp@jBXl@?b@Ez@Yl@g@f@u@pBmEb@i@`@[`Aa@dAa@h@a@h@q@x@uBbDuIVk@`@i@h@g@j@[vDuA`Ak@hAeA^g@xHqL~@cB|@}A|@mAJCn@_ArCyEh@m@jAy@fAe@jAYnAIdA@~E^XBf@MVMDO\\o@DCLs@v@}KJg@Zi@`@YrAi@jQiCnIgAr@Ij@?bLxAt@?CW"
+              },
+              "transitDetails": {
+                "stopDetails": {
+                  "arrivalStop": {
+                    "name": "Pittwater Rd at Raglan St",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.795334,
+                        "longitude": 151.285278
+                      }
+                    }
+                  },
+                  "arrivalTime": "2026-12-08T12:27:59Z",
+                  "departureStop": {
+                    "name": "Warringah Mall, Pittwater Rd, Stand A",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.767899,
+                        "longitude": 151.268448
+                      }
+                    }
+                  },
+                  "departureTime": "2026-12-08T12:19:59Z"
+                },
+                "localizedValues": {
+                  "arrivalTime": {
+                    "time": {
+                      "text": "11:27 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  },
+                  "departureTime": {
+                    "time": {
+                      "text": "11:19 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  }
+                },
+                "headsign": "Manly",
+                "transitLine": {
+                  "agencies": [
+                    {
+                      "name": "Keolis Downer Northern Beaches",
+                      "uri": "http://transportnsw.info/"
+                    }
+                  ],
+                  "name": "Palm Beach to Manly via Mona Vale & Dee Why",
+                  "color": "#00b5ef",
+                  "nameShort": "199",
+                  "textColor": "#ffffff",
+                  "vehicle": {
+                    "name": {
+                      "text": "Bus"
+                    },
+                    "type": "BUS",
+                    "iconUri": "//maps.gstatic.com/mapfiles/transit/iw2/6/bus2.png"
+                  }
+                },
+                "stopCount": 13
+              },
+              "travelMode": "TRANSIT"
+            },
+            {
+              "distanceMeters": 20,
+              "staticDuration": "16s",
+              "polyline": {
+                "encodedPolyline": "zsgmE}{jz[^G"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 222,
+              "staticDuration": "182s",
+              "polyline": {
+                "encodedPolyline": "ztgmEe|jz[v@{JF_AES"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 122,
+              "staticDuration": "99s",
+              "polyline": {
+                "encodedPolyline": "tvgmEujkz[JBpEoA"
+              },
+              "travelMode": "WALK"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "legs": [
+        {
+          "steps": [
+            {
+              "distanceMeters": 367,
+              "staticDuration": "300s",
+              "polyline": {
+                "encodedPolyline": "``vmEq`|y[NBU`D?Ve@dHEpCALFzC"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 188,
+              "staticDuration": "154s",
+              "polyline": {
+                "encodedPolyline": "t~umEqg{y[wDRq@HoBJ"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 4891,
+              "staticDuration": "420s",
+              "polyline": {
+                "encodedPolyline": "zsumEif{y[AKyOz@s@LYAgBFm@GuA[QM_EwAsFoA_Cy@g@QQFqEyBmi@uYaIkEqCqAeCa@yAMmABaCT}Cr@_IxBeCj@mGvAsGfBsARmCRsCE{E_@eQkB}B_@qD_AsD{AoCyA{@g@WKgBcAgAc@M?{Cs@_BWOSGMJqA@eBGmAQe@u@oAKe@?G^aFNq@~AiFOI"
+              },
+              "transitDetails": {
+                "stopDetails": {
+                  "arrivalStop": {
+                    "name": "Big Bear Shopping Centre, Military Rd",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.829903,
+                        "longitude": 151.21844500000003
+                      }
+                    }
+                  },
+                  "arrivalTime": "2026-12-08T12:01:41Z",
+                  "departureStop": {
+                    "name": "Wynyard Station, Clarence St, Stand T",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.8670178,
+                        "longitude": 151.2050098
+                      }
+                    }
+                  },
+                  "departureTime": "2026-12-08T11:54:41Z"
+                },
+                "localizedValues": {
+                  "arrivalTime": {
+                    "time": {
+                      "text": "11:01 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  },
+                  "departureTime": {
+                    "time": {
+                      "text": "10:54 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  }
+                },
+                "headsign": "Taronga Zoo via City QVB",
+                "transitLine": {
+                  "agencies": [
+                    {
+                      "name": "Keolis Downer Northern Beaches",
+                      "uri": "http://transportnsw.info/"
+                    }
+                  ],
+                  "name": "Taronga Zoo to City QVB (Loop Service)",
+                  "color": "#00b5ef",
+                  "nameShort": "100",
+                  "textColor": "#ffffff",
+                  "vehicle": {
+                    "name": {
+                      "text": "Bus"
+                    },
+                    "type": "BUS",
+                    "iconUri": "//maps.gstatic.com/mapfiles/transit/iw2/6/bus2.png"
+                  }
+                },
+                "stopCount": 1
+              },
+              "travelMode": "TRANSIT"
+            },
+            {
+              "distanceMeters": 10229,
+              "staticDuration": "1320s",
+              "polyline": {
+                "encodedPolyline": "zknmEiz}y[NHfBeGxDoNHk@@sCIk@mDqMeBkFu@eBg@u@uBkCa@}@mAuCiAcDc@gA_AiB_@e@yJ_KcAwAkAoCk@wAYcAWoCCyAB_PDeAFm@PqDG{@Sg@{HyM[[k@WqBS}CSiBFeCLaACmC_@a@?mC^uHdCcAJ}@E_Cc@m@WwAaAu@SkDc@g@Qe@a@u@iAWOe@G_@FYVMPe@fAOPa@P]@_@Oq@i@}B_CmI{GmAm@aA[qAMu@A{@FiATmJxAgBVqA?m@GEEqKo@_@@s@Gk@Ws@e@k@w@oA^WRIX?^JTbBpBhApBZ|@NbANhBv@tCBR_@ESS_@o@MKu@UuIcAQMOH}@I?mABIQy@q@oKDoAj@wHC_@MYkBkASGW[c@gAEI?WDIKy@_@cBu@gBy@aBcB}Ce@}Am@gEcBuI{@gE{@iEWyAwB_LEc@TsC`Ewh@ZsEBsHK_FUcC?a@NaARmAP}AH]l@uAbBsKJaD?sDSuDBo@nDg_@lEn@BI"
+              },
+              "transitDetails": {
+                "stopDetails": {
+                  "arrivalStop": {
+                    "name": "Manly Wharf, West Promenade, Stand J",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.797829,
+                        "longitude": 151.284271
+                      }
+                    }
+                  },
+                  "arrivalTime": "2026-12-08T12:28:18Z",
+                  "departureStop": {
+                    "name": "Big Bear Shopping Centre, Military Rd",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.829903,
+                        "longitude": 151.21844500000003
+                      }
+                    }
+                  },
+                  "departureTime": "2026-12-08T12:06:18Z"
+                },
+                "localizedValues": {
+                  "arrivalTime": {
+                    "time": {
+                      "text": "11:28 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  },
+                  "departureTime": {
+                    "time": {
+                      "text": "11:06 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  }
+                },
+                "headsign": "Manly",
+                "transitLine": {
+                  "agencies": [
+                    {
+                      "name": "Keolis Downer Northern Beaches",
+                      "uri": "http://transportnsw.info/"
+                    }
+                  ],
+                  "name": "Manly to Chatswood via St Leonards",
+                  "color": "#00b5ef",
+                  "nameShort": "144",
+                  "textColor": "#ffffff",
+                  "vehicle": {
+                    "name": {
+                      "text": "Bus"
+                    },
+                    "type": "BUS",
+                    "iconUri": "//maps.gstatic.com/mapfiles/transit/iw2/6/bus2.png"
+                  }
+                },
+                "stopCount": 31
+              },
+              "travelMode": "TRANSIT"
+            },
+            {
+              "distanceMeters": 75,
+              "staticDuration": "61s",
+              "polyline": {
+                "encodedPolyline": "lchmEwujz[lAg@VOBME@"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 8,
+              "staticDuration": "9s",
+              "polyline": {
+                "encodedPolyline": "pfhmE{wjz[V_@H?"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 381,
+              "staticDuration": "307s",
+              "polyline": {
+                "encodedPolyline": "rghmE{xjz[`@aAEWmAgCHYwBsDyAoCg@cACM"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 15,
+              "staticDuration": "14s",
+              "polyline": {
+                "encodedPolyline": "l~gmEmmkz[YJ"
+              },
+              "travelMode": "WALK"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "legs": [
+        {
+          "steps": [
+            {
+              "distanceMeters": 209,
+              "staticDuration": "160s",
+              "polyline": {
+                "encodedPolyline": "``vmEq`|y[NBU`D?Va@bG"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 182,
+              "staticDuration": "143s",
+              "polyline": {
+                "encodedPolyline": "x~umEor{y[qBOaDG}@O"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 84,
+              "staticDuration": "79s",
+              "polyline": {
+                "encodedPolyline": "ftumEws{y[IzAF@CvADF"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 188,
+              "staticDuration": "149s",
+              "polyline": {
+                "encodedPolyline": "ftumEym{y[W@gIa@"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 5830,
+              "staticDuration": "480s",
+              "polyline": {
+                "encodedPolyline": "`iumEyn{y[@Kw@I?nDTrCaDPs@LKHy@TiA^s@Da@EsEmB}@a@cAi@eA_@UGMMyBq@iD}AmCqAmi@uYaIkEqCqAeCa@yAMmABaCT}Cr@_IxBeCj@mGvAsGfBsARmCRsCE{E_@eQkB}B_@qD_AsD{AoCyA{@g@WKgBcAgAc@M?{Cs@_BWOSGMJqA@eBGmAQe@u@oAKe@?G^aFNq@~AiFfBeGxDoNHk@@sCIk@mDqMeBkFu@eBg@u@OQEF"
+              },
+              "transitDetails": {
+                "stopDetails": {
+                  "arrivalStop": {
+                    "name": "Military Rd opp Holt Ave",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.829479,
+                        "longitude": 151.22770699999998
+                      }
+                    }
+                  },
+                  "arrivalTime": "2026-12-08T12:03:00Z",
+                  "departureStop": {
+                    "name": "Wynyard Station, Carrington St, Stand A",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.865294999999996,
+                        "longitude": 151.20637499999998
+                      }
+                    }
+                  },
+                  "departureTime": "2026-12-08T11:55:00Z"
+                },
+                "localizedValues": {
+                  "arrivalTime": {
+                    "time": {
+                      "text": "11:03 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  },
+                  "departureTime": {
+                    "time": {
+                      "text": "10:55 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  }
+                },
+                "headsign": "Warringah Mall",
+                "transitLine": {
+                  "agencies": [
+                    {
+                      "name": "Keolis Downer Northern Beaches",
+                      "uri": "http://transportnsw.info/"
+                    }
+                  ],
+                  "name": "Warringah Mall to City Wynyard via North Balgowlah (Express Service)",
+                  "color": "#00b5ef",
+                  "nameShort": "172X",
+                  "textColor": "#ffffff",
+                  "vehicle": {
+                    "name": {
+                      "text": "Bus"
+                    },
+                    "type": "BUS",
+                    "iconUri": "//maps.gstatic.com/mapfiles/transit/iw2/6/bus2.png"
+                  }
+                },
+                "stopCount": 2
+              },
+              "travelMode": "TRANSIT"
+            },
+            {
+              "distanceMeters": 9269,
+              "staticDuration": "1200s",
+              "polyline": {
+                "encodedPolyline": "finmEet_z[DGeByBa@}@mAuCiAcDc@gA_AiB_@e@yJ_KcAwAkAoCk@wAYcAWoCCyAB_PDeAFm@PqDG{@Sg@{HyM[[k@WqBS}CSiBFeCLaACmC_@a@?mC^uHdCcAJ}@E_Cc@m@WwAaAu@SkDc@g@Qe@a@u@iAWOe@G_@FYVMPe@fAOPa@P]@_@Oq@i@}B_CmI{GmAm@aA[qAMu@A{@FiATmJxAgBVqA?m@GEEqKo@_@@s@Gk@Ws@e@k@w@oA^WRIX?^JTbBpBhApBZ|@NbANhBv@tCBR_@ESS_@o@MKu@UuIcAQMOH}@I?mABIQy@q@oKDoAj@wHC_@MYkBkASGW[c@gAEI?WDIKy@_@cBu@gBy@aBcB}Ce@}Am@gEcBuI{@gE{@iEWyAwB_LEc@TsC`Ewh@ZsEBsHK_FUcC?a@NaARmAP}AH]l@uAbBsKJaD?sDSuDBo@nDg_@lEn@BI"
+              },
+              "transitDetails": {
+                "stopDetails": {
+                  "arrivalStop": {
+                    "name": "Manly Wharf, West Promenade, Stand J",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.797829,
+                        "longitude": 151.284271
+                      }
+                    }
+                  },
+                  "arrivalTime": "2026-12-08T12:28:18Z",
+                  "departureStop": {
+                    "name": "Military Rd opp Holt Ave",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.829479,
+                        "longitude": 151.22770699999998
+                      }
+                    }
+                  },
+                  "departureTime": "2026-12-08T12:08:18Z"
+                },
+                "localizedValues": {
+                  "arrivalTime": {
+                    "time": {
+                      "text": "11:28 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  },
+                  "departureTime": {
+                    "time": {
+                      "text": "11:08 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  }
+                },
+                "headsign": "Manly",
+                "transitLine": {
+                  "agencies": [
+                    {
+                      "name": "Keolis Downer Northern Beaches",
+                      "uri": "http://transportnsw.info/"
+                    }
+                  ],
+                  "name": "Manly to Chatswood via St Leonards",
+                  "color": "#00b5ef",
+                  "nameShort": "144",
+                  "textColor": "#ffffff",
+                  "vehicle": {
+                    "name": {
+                      "text": "Bus"
+                    },
+                    "type": "BUS",
+                    "iconUri": "//maps.gstatic.com/mapfiles/transit/iw2/6/bus2.png"
+                  }
+                },
+                "stopCount": 28
+              },
+              "travelMode": "TRANSIT"
+            },
+            {
+              "distanceMeters": 75,
+              "staticDuration": "61s",
+              "polyline": {
+                "encodedPolyline": "lchmEwujz[lAg@VOBME@"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 8,
+              "staticDuration": "9s",
+              "polyline": {
+                "encodedPolyline": "pfhmE{wjz[V_@H?"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 381,
+              "staticDuration": "307s",
+              "polyline": {
+                "encodedPolyline": "rghmE{xjz[`@aAEWmAgCHYwBsDyAoCg@cACM"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 15,
+              "staticDuration": "14s",
+              "polyline": {
+                "encodedPolyline": "l~gmEmmkz[YJ"
+              },
+              "travelMode": "WALK"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "legs": [
+        {
+          "steps": [
+            {
+              "distanceMeters": 209,
+              "staticDuration": "160s",
+              "polyline": {
+                "encodedPolyline": "``vmEq`|y[NBU`D?Va@bG"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 182,
+              "staticDuration": "143s",
+              "polyline": {
+                "encodedPolyline": "x~umEor{y[qBOaDG}@O"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 84,
+              "staticDuration": "79s",
+              "polyline": {
+                "encodedPolyline": "ftumEws{y[IzAF@CvADF"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 131,
+              "staticDuration": "105s",
+              "polyline": {
+                "encodedPolyline": "ftumEym{y[W@_FU"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 7390,
+              "staticDuration": "600s",
+              "polyline": {
+                "encodedPolyline": "nlumEkn{y[?KiAEyAQ?nDTrCaDPs@LKHy@TiA^s@Da@EsEmB}@a@cAi@eA_@UGMMyBq@iD}AmCqAmi@uYaIkEqCqAeCa@yAMmABaCT}Cr@_IxBeCj@mGvAsGfBsARmCRsCE{E_@eQkB}B_@qD_AsD{AoCyA{@g@WKgBcAgAc@M?{Cs@_BWOSGMJqA@eBGmAQe@u@oAKe@?G^aFNq@xAyElBuGxDoNHk@@sCIk@mDqMeBkFu@eBg@u@uBkCa@}@mAuCiAcDc@gA_AiB_@e@yJ_KcAwAkAoCk@wAYcAWoCCyAB_PDeAFm@PqDG{@Sg@}@{AGD"
+              },
+              "transitDetails": {
+                "stopDetails": {
+                  "arrivalStop": {
+                    "name": "Spit Junction B-Line, Spit Rd",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.824005,
+                        "longitude": 151.24147
+                      }
+                    }
+                  },
+                  "arrivalTime": "2026-12-08T12:05:00Z",
+                  "departureStop": {
+                    "name": "Wynyard Station, Carrington St, Stand B",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.865837,
+                        "longitude": 151.206299
+                      }
+                    }
+                  },
+                  "departureTime": "2026-12-08T11:55:00Z"
+                },
+                "localizedValues": {
+                  "arrivalTime": {
+                    "time": {
+                      "text": "11:05 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  },
+                  "departureTime": {
+                    "time": {
+                      "text": "10:55 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  }
+                },
+                "headsign": "Mona Vale",
+                "transitLine": {
+                  "agencies": [
+                    {
+                      "name": "Keolis Downer Northern Beaches",
+                      "uri": "http://transportnsw.info/"
+                    }
+                  ],
+                  "name": "B-Line Mona Vale to City Wynyard",
+                  "color": "#00b5ef",
+                  "nameShort": "B1",
+                  "textColor": "#ffffff",
+                  "vehicle": {
+                    "name": {
+                      "text": "Bus"
+                    },
+                    "type": "BUS",
+                    "iconUri": "//maps.gstatic.com/mapfiles/transit/iw2/6/bus2.png"
+                  }
+                },
+                "stopCount": 2
+              },
+              "travelMode": "TRANSIT"
+            },
+            {
+              "distanceMeters": 7768,
+              "staticDuration": "1020s",
+              "polyline": {
+                "encodedPolyline": "~fmmEejbz[FE}F}J[[k@WqBS}CSiBFeCLaACmC_@a@?mC^uHdCcAJ}@E_Cc@m@WwAaAu@SkDc@g@Qe@a@u@iAWOe@G_@FYVMPe@fAOPa@P]@_@Oq@i@}B_CmI{GmAm@aA[qAMu@A{@FiATmJxAgBVqA?m@GEEqKo@_@@s@Gk@Ws@e@k@w@oA^WRIX?^JTbBpBhApBZ|@NbANhBv@tCBR_@ESS_@o@MKu@UuIcAQMOH}@I?mABIQy@q@oKDoAj@wHC_@MYkBkASGW[c@gAEI?WDIKy@_@cBu@gBy@aBcB}Ce@}Am@gEcBuI{@gE{@iEWyAwB_LEc@TsC`Ewh@ZsEBsHK_FUcC?a@NaARmAP}AH]l@uAbBsKJaD?sDSuDBo@nDg_@lEn@BI"
+              },
+              "transitDetails": {
+                "stopDetails": {
+                  "arrivalStop": {
+                    "name": "Manly Wharf, West Promenade, Stand J",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.797829,
+                        "longitude": 151.284271
+                      }
+                    }
+                  },
+                  "arrivalTime": "2026-12-08T12:28:18Z",
+                  "departureStop": {
+                    "name": "Spit Junction B-Line, Spit Rd",
+                    "location": {
+                      "latLng": {
+                        "latitude": -33.824005,
+                        "longitude": 151.24147
+                      }
+                    }
+                  },
+                  "departureTime": "2026-12-08T12:11:18Z"
+                },
+                "localizedValues": {
+                  "arrivalTime": {
+                    "time": {
+                      "text": "11:28 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  },
+                  "departureTime": {
+                    "time": {
+                      "text": "11:11 pm"
+                    },
+                    "timeZone": "Australia/Sydney"
+                  }
+                },
+                "headsign": "Manly",
+                "transitLine": {
+                  "agencies": [
+                    {
+                      "name": "Keolis Downer Northern Beaches",
+                      "uri": "http://transportnsw.info/"
+                    }
+                  ],
+                  "name": "Manly to Chatswood via St Leonards",
+                  "color": "#00b5ef",
+                  "nameShort": "144",
+                  "textColor": "#ffffff",
+                  "vehicle": {
+                    "name": {
+                      "text": "Bus"
+                    },
+                    "type": "BUS",
+                    "iconUri": "//maps.gstatic.com/mapfiles/transit/iw2/6/bus2.png"
+                  }
+                },
+                "stopCount": 25
+              },
+              "travelMode": "TRANSIT"
+            },
+            {
+              "distanceMeters": 75,
+              "staticDuration": "61s",
+              "polyline": {
+                "encodedPolyline": "lchmEwujz[lAg@VOBME@"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 8,
+              "staticDuration": "9s",
+              "polyline": {
+                "encodedPolyline": "pfhmE{wjz[V_@H?"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 381,
+              "staticDuration": "307s",
+              "polyline": {
+                "encodedPolyline": "rghmE{xjz[`@aAEWmAgCHYwBsDyAoCg@cACM"
+              },
+              "travelMode": "WALK"
+            },
+            {
+              "distanceMeters": 15,
+              "staticDuration": "14s",
+              "polyline": {
+                "encodedPolyline": "l~gmEmmkz[YJ"
+              },
+              "travelMode": "WALK"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

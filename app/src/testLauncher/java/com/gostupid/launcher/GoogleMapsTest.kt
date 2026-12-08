@@ -133,8 +133,10 @@ class GoogleMapsTest {
     @Test
     fun withoutAKeyItIsTheSameMapAsTheOs() {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        // The tests are built with no key: Google's map is never started without one.
+        // Whatever this build was made with, take the key away: Google's map is never started without one.
+        builtWith(context, null)
         assertFalse(MapsProvider.usesGoogle(context))
+        assertTrue(MapsProvider.client(context, "here-key") is com.gostupid.launcher.maps.HereClient)
         assertFalse(MapsProvider.handsOffNavigation(context))
         assertEquals("Start", MapsProvider.startLabel(context))
         assertTrue(MapsProvider.attribution(context).contains("HERE"))
@@ -144,5 +146,25 @@ class GoogleMapsTest {
             GoogleClient.explain(403, """{"error":{"message":"Routes API has not been used in project 1 before or it is disabled."}}"""))
         assertTrue(GoogleClient.explain(403, "{}").contains("restricted to this app"))
         assertEquals(JSONArray("[1]").length(), 1)
+    }
+
+    /** Sets the Google key the app appears to have been built with, so both kinds of build are tested whichever this one is. */
+    private fun builtWith(context: android.content.Context, key: String?) {
+        val info = org.robolectric.Shadows.shadowOf(context.packageManager).getInternalMutablePackageInfo(context.packageName)
+        info.applicationInfo!!.metaData = android.os.Bundle().apply { if (key != null) putString("com.google.android.geo.API_KEY", key) }
+    }
+
+    @Test
+    fun withAKeyEverythingIsGoogles() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        builtWith(context, "a-key")
+        assertTrue(MapsProvider.usesGoogle(context))
+        assertEquals("a-key", MapsProvider.googleKey(context))
+        // Google's places and routes go with Google's map, never HERE's, even if a HERE key is around.
+        assertTrue(MapsProvider.client(context, "here-key") is GoogleClient)
+        // The drive is handed to Google Maps, the button says so, and Google's own mark is the attribution.
+        assertTrue(MapsProvider.handsOffNavigation(context))
+        assertTrue(MapsProvider.startLabel(context).contains("Google Maps", ignoreCase = true))
+        assertEquals("", MapsProvider.attribution(context))
     }
 }

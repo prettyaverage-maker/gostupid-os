@@ -16,7 +16,7 @@ messages swipe to archive or delete, and the inbox shows ten at a time.
 | 15-02 | Notification filter: a listener that lets chosen apps through and holds the rest in a quiet list (0.42.0). Off until switched on; calls, alarms, navigation and anything running always get through | built, not yet tried on a phone |
 | 15-03 | Other messaging apps as conversations in Messages, read from their message notifications, replying through the notification's own reply button while GoStupid still holds it (0.42.0) | built, not yet tried on a phone |
 | 15-04 | Small things: weather and unlock count beside the date, folders in the app list, reordering home | planned |
-| — | Google's map on the launcher | code in place behind `MapsProvider`; waits for the user's key |
+| — | Google's map on the launcher (0.43.0) | built with the user's key (kept in the git-ignored `app/signing/google-maps.properties`). Places and Routes answered with that key and are read correctly: `GoogleRealAnswersTest` runs the parsers on answers recorded 2026-12-08. The map itself has not been seen on a phone |
 
 ## Decisions
 

@@ -1,0 +1,536 @@
+{
+  "routes": [
+    {
+      "legs": [
+        {
+          "steps": [
+            {
+              "distanceMeters": 107,
+              "polyline": {
+                "encodedPolyline": "h`vmE{`|y[TsDFq@"
+              },
+              "navigationInstruction": {
+                "maneuver": "DEPART",
+                "instructions": "Head east on King St towards Castlereagh St"
+              }
+            },
+            {
+              "distanceMeters": 70,
+              "polyline": {
+                "encodedPolyline": "favmEah|y[|BX"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_RIGHT",
+                "instructions": "Turn right onto Elizabeth St"
+              }
+            },
+            {
+              "distanceMeters": 167,
+              "polyline": {
+                "encodedPolyline": "devmEgg|y[\\WHU?YCUU}@E_ABoB"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_LEFT",
+                "instructions": "Turn left onto St James Rd"
+              }
+            },
+            {
+              "distanceMeters": 106,
+              "polyline": {
+                "encodedPolyline": "pevmEsq|y[F{@Ri@t@y@TS"
+              },
+              "navigationInstruction": {
+                "maneuver": "NAME_CHANGE",
+                "instructions": "Continue onto Prince Albert Rd"
+              }
+            },
+            {
+              "distanceMeters": 40,
+              "polyline": {
+                "encodedPolyline": "xhvmEgw|y[ROEy@"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_LEFT",
+                "instructions": "Turn left to stay on Prince Albert Rd"
+              }
+            },
+            {
+              "distanceMeters": 277,
+              "polyline": {
+                "encodedPolyline": "fivmEqy|y[TeAx@_C`@i@p@g@x@a@V[Nc@Jo@P["
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_SLIGHT_RIGHT",
+                "instructions": "Slight right onto St Mary's Rd"
+              }
+            },
+            {
+              "distanceMeters": 156,
+              "polyline": {
+                "encodedPolyline": "jrvmEwg}y[FKc@wAYa@YYoAaB"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_LEFT",
+                "instructions": "Turn left onto Sir John Young Cres"
+              }
+            },
+            {
+              "distanceMeters": 27,
+              "polyline": {
+                "encodedPolyline": "jmvmEyo}y[MGWY"
+              },
+              "navigationInstruction": {
+                "maneuver": "ROUNDABOUT_LEFT",
+                "instructions": "At the roundabout, continue straight to stay on Sir John Young Cres"
+              }
+            },
+            {
+              "distanceMeters": 286,
+              "polyline": {
+                "encodedPolyline": "dlvmE{p}y[S{@_BuBa@]k@YgASo@?g@FcAT"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_SLIGHT_RIGHT",
+                "instructions": "Slight right to stay on Sir John Young Cres"
+              }
+            },
+            {
+              "distanceMeters": 520,
+              "polyline": {
+                "encodedPolyline": "~~umE{w}y[wBn@aAj@k@j@s@dAg@jAq@xCq@nCSp@@FaA~Bi@`AI?"
+              },
+              "navigationInstruction": {
+                "maneuver": "STRAIGHT",
+                "instructions": "Take the M1 ramp to Harbour Bridge & Tunl"
+              }
+            },
+            {
+              "distanceMeters": 3844,
+              "polyline": {
+                "encodedPolyline": "pmumE{}|y[oAzAo@f@o@Z}@TeAF}@GuA]{D}AuAQeBCeQDsl@tA}LPgBPeB\\gc@~LmD|@gCd@eAJcBDeBKkYsCaDm@{Bm@sDuAiCsA"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_SLIGHT_LEFT",
+                "instructions": "Slight left onto M1\nParts of this road may be closed at certain times or on certain days"
+              }
+            },
+            {
+              "distanceMeters": 6960,
+              "polyline": {
+                "encodedPolyline": "t{nmEis|y[MUiEgCmAe@aDu@kAQOSGMJqA@eBGmAQe@u@oAKm@`@aFLq@xAyElBuGxDoNHk@@sCIk@mDqMeBkFu@eBg@u@uBkCa@}@mAuCiAcDc@gA_AiB_@e@yJ_KcAwAkAoCk@wAYcAU}BEkBB_PDeAFm@PqDG{@Sg@{HyM[[k@WqBS}CSiBFeCLaACmC_@a@?mC^uHdCcAJ}@E_Cc@m@WwAaAu@SkDc@g@Qe@a@u@iAWOe@G_@FYVMPe@fAOPa@P]@_@Oq@i@}B_CmI{GmAm@aA[qAMu@A{@FiATmJxAgBVqA?m@GEEqKo@_@@s@Gk@Ws@e@k@w@c@kA}BuKoCcKc@aAk@u@}@s@_Aa@SKaFm@{AY"
+              },
+              "navigationInstruction": {
+                "maneuver": "RAMP_RIGHT",
+                "instructions": "Exit on the right onto Falcon St/A8\nContinue to follow A8\nParts of this road may be closed at certain times or on certain days"
+              }
+            },
+            {
+              "distanceMeters": 3083,
+              "polyline": {
+                "encodedPolyline": "dygmEupdz[WEe@}AYsBw@qEoCaNwDaSEc@TsC`Ewh@ZsEBsHK_FUcC?a@b@oCP}AH]n@uA`BsKJaD?sDSuDBo@lDg_@NoB"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_RIGHT",
+                "instructions": "Turn right onto Sydney Rd"
+              }
+            },
+            {
+              "distanceMeters": 150,
+              "polyline": {
+                "encodedPolyline": "h}gmEkzjz[oEk@Y@_@D"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_LEFT",
+                "instructions": "Turn left onto Belgrave St"
+              }
+            },
+            {
+              "distanceMeters": 222,
+              "polyline": {
+                "encodedPolyline": "~tgmEo{jz[x@aKHwA"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_RIGHT",
+                "instructions": "Turn right onto Raglan St"
+              }
+            },
+            {
+              "distanceMeters": 122,
+              "polyline": {
+                "encodedPolyline": "bwgmEijkz[pEoA"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_RIGHT",
+                "instructions": "Turn right onto N Steyne\nDestination will be on the left"
+              }
+            }
+          ]
+        }
+      ],
+      "distanceMeters": 16137,
+      "duration": "1418s",
+      "polyline": {
+        "encodedPolyline": "h`vmE{`|y[TsDFq@|BX\\WHU?YCUU}@E_ABoBF{@Ri@t@y@TSROEy@TeAx@_C`@i@p@g@x@a@V[Nc@Jo@P[FKc@wAYa@YYoAaBMGWYS{@_BuBa@]k@YgASo@?g@FcATwBn@aAj@k@j@s@dAg@jAq@xCq@nCSp@@FaA~Bi@`AI?oAzAo@f@o@Z}@TeAF}@GuA]{D}AuAQeBCeQDsl@tA}LPgBPeB\\gc@~LmD|@gCd@eAJcBDeBKkYsCaDm@{Bm@sDuAiCsAMUiEgCmAe@aDu@kAQOSGMJqA@eBGmAQe@u@oAKm@`@aFLq@xAyElBuGxDoNHk@@sCIk@mDqMeBkFu@eBg@u@uBkCa@}@mAuCiAcDc@gA_AiB_@e@yJ_KcAwAkAoCk@wAYcAU}BEkBB_PDeAFm@PqDG{@Sg@{HyM[[k@WqBS}CSiBFeCLaACmC_@a@?mC^uHdCcAJ}@E_Cc@m@WwAaAu@SkDc@g@Qe@a@u@iAWOe@G_@FYVMPe@fAOPa@P]@_@Oq@i@}B_CmI{GmAm@aA[qAMu@A{@FiATmJxAgBVqA?m@GEEqKo@_@@s@Gk@Ws@e@k@w@c@kA}BuKoCcKc@aAk@u@}@s@_Aa@SKaFm@{AYWEe@}AYsBw@qEoCaNwDaSEc@TsC`Ewh@ZsEBsHK_FUcC?a@b@oCP}AH]n@uA`BsKJaD?sDSuDBo@lDg_@NoBoEk@Y@_@Dx@aKHwApEoA"
+      },
+      "description": "A8"
+    },
+    {
+      "legs": [
+        {
+          "steps": [
+            {
+              "distanceMeters": 107,
+              "polyline": {
+                "encodedPolyline": "h`vmE{`|y[TsDFq@"
+              },
+              "navigationInstruction": {
+                "maneuver": "DEPART",
+                "instructions": "Head east on King St towards Castlereagh St"
+              }
+            },
+            {
+              "distanceMeters": 70,
+              "polyline": {
+                "encodedPolyline": "favmEah|y[|BX"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_RIGHT",
+                "instructions": "Turn right onto Elizabeth St"
+              }
+            },
+            {
+              "distanceMeters": 167,
+              "polyline": {
+                "encodedPolyline": "devmEgg|y[\\WHU?YCUU}@E_ABoB"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_LEFT",
+                "instructions": "Turn left onto St James Rd"
+              }
+            },
+            {
+              "distanceMeters": 106,
+              "polyline": {
+                "encodedPolyline": "pevmEsq|y[F{@Ri@t@y@TS"
+              },
+              "navigationInstruction": {
+                "maneuver": "NAME_CHANGE",
+                "instructions": "Continue onto Prince Albert Rd"
+              }
+            },
+            {
+              "distanceMeters": 40,
+              "polyline": {
+                "encodedPolyline": "xhvmEgw|y[ROEy@"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_LEFT",
+                "instructions": "Turn left to stay on Prince Albert Rd"
+              }
+            },
+            {
+              "distanceMeters": 277,
+              "polyline": {
+                "encodedPolyline": "fivmEqy|y[TeAx@_C`@i@p@g@x@a@V[Nc@Jo@P["
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_SLIGHT_RIGHT",
+                "instructions": "Slight right onto St Mary's Rd"
+              }
+            },
+            {
+              "distanceMeters": 156,
+              "polyline": {
+                "encodedPolyline": "jrvmEwg}y[FKc@wAYa@YYoAaB"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_LEFT",
+                "instructions": "Turn left onto Sir John Young Cres"
+              }
+            },
+            {
+              "distanceMeters": 27,
+              "polyline": {
+                "encodedPolyline": "jmvmEyo}y[MGWY"
+              },
+              "navigationInstruction": {
+                "maneuver": "ROUNDABOUT_LEFT",
+                "instructions": "At the roundabout, continue straight to stay on Sir John Young Cres"
+              }
+            },
+            {
+              "distanceMeters": 286,
+              "polyline": {
+                "encodedPolyline": "dlvmE{p}y[S{@_BuBa@]k@YgASo@?g@FcAT"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_SLIGHT_RIGHT",
+                "instructions": "Slight right to stay on Sir John Young Cres"
+              }
+            },
+            {
+              "distanceMeters": 520,
+              "polyline": {
+                "encodedPolyline": "~~umE{w}y[wBn@aAj@k@j@s@dAg@jAq@xCq@nCSp@@FaA~Bi@`AI?"
+              },
+              "navigationInstruction": {
+                "maneuver": "STRAIGHT",
+                "instructions": "Take the M1 ramp to Harbour Bridge & Tunl"
+              }
+            },
+            {
+              "distanceMeters": 3844,
+              "polyline": {
+                "encodedPolyline": "pmumE{}|y[oAzAo@f@o@Z}@TeAF}@GuA]{D}AuAQeBCeQDsl@tA}LPgBPeB\\gc@~LmD|@gCd@eAJcBDeBKkYsCaDm@{Bm@sDuAiCsA"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_SLIGHT_LEFT",
+                "instructions": "Slight left onto M1\nParts of this road may be closed at certain times or on certain days"
+              }
+            },
+            {
+              "distanceMeters": 8899,
+              "polyline": {
+                "encodedPolyline": "t{nmEis|y[MUiEgCmAe@aDu@kAQOSGMJqA@eBGmAQe@u@oAKm@`@aFLq@xAyElBuGxDoNHk@@sCIk@mDqMeBkFu@eBg@u@uBkCa@}@mAuCiAcDc@gA_AiB_@e@yJ_KcAwAkAoCk@wAYcAU}BEkBB_PDeAFm@PqDG{@Sg@{HyM[[k@WqBS}CSiBFeCLaACmC_@a@?mC^uHdCcAJ}@E_Cc@m@WwAaAu@SkDc@g@Qe@a@u@iAWOe@G_@FYVMPe@fAOPa@P]@_@Oq@i@}B_CmI{GmAm@aA[qAMu@A{@FiATmJxAgBVqA?m@GEEqKo@_@@s@Gk@Ws@e@k@w@c@kA}BuKoCcKc@aAk@u@}@s@_Aa@SKaFm@wRgDkBi@aBs@uA{@cI}GsAwAy@iAw@sAu@eBc@oAo@kC[eCQiCC{BL{Ej@wOEsAKy@W_AUi@k@}@YYw@k@y@YkE{@"
+              },
+              "navigationInstruction": {
+                "maneuver": "RAMP_RIGHT",
+                "instructions": "Exit on the right onto Falcon St/A8\nContinue to follow A8\nParts of this road may be closed at certain times or on certain days"
+              }
+            },
+            {
+              "distanceMeters": 1328,
+              "polyline": {
+                "encodedPolyline": "t|emEeggz[DS\\iFIK?GLKp@oJAKB[AMBEDo@DGbAgNl@uIToAxAkFRyAxAyQCKDs@Ks@Wq@"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_RIGHT",
+                "instructions": "Turn right onto Kenneth Rd\nGo through 2 roundabouts"
+              }
+            },
+            {
+              "distanceMeters": 223,
+              "polyline": {
+                "encodedPolyline": "lifmE{}iz[gC[MIgDa@GDq@KKK"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_LEFT",
+                "instructions": "Turn left onto Balgowlah Rd"
+              }
+            },
+            {
+              "distanceMeters": 933,
+              "polyline": {
+                "encodedPolyline": "h}emEu`jz[KCGM@ORa@P_@DCLs@v@}KJg@Zi@`@YrAi@jQiCdIcAVG"
+              },
+              "navigationInstruction": {
+                "maneuver": "ROUNDABOUT_LEFT",
+                "instructions": "At the roundabout, take the 2nd exit onto Pittwater Rd"
+              }
+            },
+            {
+              "distanceMeters": 135,
+              "polyline": {
+                "encodedPolyline": "pbgmE{}jz[HAHuAV_D@_@"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_LEFT",
+                "instructions": "Turn left onto Carlton St"
+              }
+            },
+            {
+              "distanceMeters": 469,
+              "polyline": {
+                "encodedPolyline": "~cgmEsfkz[xD@h@ClIcBbG_B"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_RIGHT",
+                "instructions": "Turn right onto N Steyne\nDestination will be on the left"
+              }
+            }
+          ]
+        }
+      ],
+      "distanceMeters": 17586,
+      "duration": "1561s",
+      "polyline": {
+        "encodedPolyline": "h`vmE{`|y[TsDFq@|BX\\WHU?YCUU}@E_ABoBF{@Ri@t@y@TSROEy@TeAx@_C`@i@p@g@x@a@V[Nc@Jo@P[FKc@wAYa@YYoAaBMGWYS{@_BuBa@]k@YgASo@?g@FcATwBn@aAj@k@j@s@dAg@jAq@xCq@nCSp@@FaA~Bi@`AI?oAzAo@f@o@Z}@TeAF}@GuA]{D}AuAQeBCeQDsl@tA}LPgBPeB\\gc@~LmD|@gCd@eAJcBDeBKkYsCaDm@{Bm@sDuAiCsAMUiEgCmAe@aDu@kAQOSGMJqA@eBGmAQe@u@oAKm@`@aFLq@xAyElBuGxDoNHk@@sCIk@mDqMeBkFu@eBg@u@uBkCa@}@mAuCiAcDc@gA_AiB_@e@yJ_KcAwAkAoCk@wAYcAU}BEkBB_PDeAFm@PqDG{@Sg@{HyM[[k@WqBS}CSiBFeCLaACmC_@a@?mC^uHdCcAJ}@E_Cc@m@WwAaAu@SkDc@g@Qe@a@u@iAWOe@G_@FYVMPe@fAOPa@P]@_@Oq@i@}B_CmI{GmAm@aA[qAMu@A{@FiATmJxAgBVqA?m@GEEqKo@_@@s@Gk@Ws@e@k@w@c@kA}BuKoCcKc@aAk@u@}@s@_Aa@SKaFm@wRgDkBi@aBs@uA{@cI}GsAwAy@iAw@sAu@eBc@oAo@kC[eCQiCC{BL{Ej@wOEsAKy@W_AUi@k@}@YYw@k@y@YkE{@DS\\iFIK?GLKp@oJAKB[AMBEDo@DGbAgNl@uIToAxAkFRyAxAyQCKDs@Ks@Wq@gC[MIgDa@GDq@KKKKCGM@ORa@P_@DCLs@v@}KJg@Zi@`@YrAi@jQiCdIcAVGHAHuAV_D@_@xD@h@ClIcBbG_B"
+      },
+      "description": "M1 and A8"
+    },
+    {
+      "legs": [
+        {
+          "steps": [
+            {
+              "distanceMeters": 107,
+              "polyline": {
+                "encodedPolyline": "h`vmE{`|y[TsDFq@"
+              },
+              "navigationInstruction": {
+                "maneuver": "DEPART",
+                "instructions": "Head east on King St towards Castlereagh St"
+              }
+            },
+            {
+              "distanceMeters": 322,
+              "polyline": {
+                "encodedPolyline": "favmEah|y[_AI_A?_Ls@]G"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_LEFT",
+                "instructions": "Turn left onto Elizabeth St"
+              }
+            },
+            {
+              "distanceMeters": 155,
+              "polyline": {
+                "encodedPolyline": "houmEgj|y[p@iI"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_RIGHT",
+                "instructions": "Turn right onto Hunter St"
+              }
+            },
+            {
+              "distanceMeters": 360,
+              "polyline": {
+                "encodedPolyline": "zpumEqt|y[cSyA"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_LEFT",
+                "instructions": "Turn left onto Macquarie St"
+              }
+            },
+            {
+              "distanceMeters": 49,
+              "polyline": {
+                "encodedPolyline": "v|tmEkw|y[MAIYIy@"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_RIGHT",
+                "instructions": "Turn right"
+              }
+            },
+            {
+              "distanceMeters": 239,
+              "polyline": {
+                "encodedPolyline": "t{tmEaz|y[iA]aAQ{@?i@P_@\\Q^Or@E@E`A"
+              },
+              "navigationInstruction": {
+                "maneuver": "RAMP_LEFT",
+                "instructions": "Turn left onto the Cahill Expwy ramp to Harbour Brg\nMay be closed at certain times or on certain days"
+              }
+            },
+            {
+              "distanceMeters": 1134,
+              "polyline": {
+                "encodedPolyline": "tqtmEiu|y[{At_@OpDOn@_@r@iBtCMh@?f@Ld@V\\\\P`@B^KXUPe@Dg@Eg@Q_@WU{Ac@GE}Ak@kAu@EU"
+              },
+              "navigationInstruction": {
+                "maneuver": "NAME_CHANGE",
+                "instructions": "Continue onto Cahill Expy\nParts of this road may be closed at certain times or on certain days"
+              }
+            },
+            {
+              "distanceMeters": 108,
+              "polyline": {
+                "encodedPolyline": "tdtmEkm{y[mDgB"
+              },
+              "navigationInstruction": {
+                "maneuver": "MERGE",
+                "instructions": "Merge onto Bradfield Hwy/Western Distributor/A4"
+              }
+            },
+            {
+              "distanceMeters": 1484,
+              "polyline": {
+                "encodedPolyline": "f_tmEsp{y[aj@_ZaIkEqCqAcCa@{AMmABaCTsCp@"
+              },
+              "navigationInstruction": {
+                "maneuver": "NAME_CHANGE",
+                "instructions": "Continue onto Bradfield Hwy"
+              }
+            },
+            {
+              "distanceMeters": 395,
+              "polyline": {
+                "encodedPolyline": "lsqmEus|y[iIzBeCj@yEdA"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_LEFT",
+                "instructions": "Keep left to continue on Warringah Fwy"
+              }
+            },
+            {
+              "distanceMeters": 1263,
+              "polyline": {
+                "encodedPolyline": "b~pmEgl|y[gIxBsARmCRsCE{E_@eQkB}B_@qD_AsD{AoCyA{@g@"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_RIGHT",
+                "instructions": "Keep right to stay on Warringah Fwy\nMay be closed at certain times or on certain days"
+              }
+            },
+            {
+              "distanceMeters": 6911,
+              "polyline": {
+                "encodedPolyline": "rynmEuu|y[WKgBcAgAc@M?{Cs@_BWOSGMJqA@eBGmAQe@u@oAKm@`@aFLq@xAyElBuGxDoNHk@@sCIk@mDqMeBkFu@eBg@u@uBkCa@}@mAuCiAcDc@gA_AiB_@e@yJ_KcAwAkAoCk@wAYcAU}BEkBB_PDeAFm@PqDG{@Sg@{HyM[[k@WqBS}CSiBFeCLaACmC_@a@?mC^uHdCcAJ}@E_Cc@m@WwAaAu@SkDc@g@Qe@a@u@iAWOe@G_@FYVMPe@fAOPa@P]@_@Oq@i@}B_CmI{GmAm@aA[qAMu@A{@FiATmJxAgBVqA?m@GEEqKo@_@@s@Gk@Ws@e@k@w@c@kA}BuKoCcKc@aAk@u@}@s@_Aa@SKaFm@{AY"
+              },
+              "navigationInstruction": {
+                "maneuver": "RAMP_LEFT",
+                "instructions": "Exit onto Falcon St/A8\nContinue to follow A8\nParts of this road may be closed at certain times or on certain days"
+              }
+            },
+            {
+              "distanceMeters": 3083,
+              "polyline": {
+                "encodedPolyline": "dygmEupdz[WEe@}AYsBw@qEoCaNwDaSEc@TsC`Ewh@ZsEBsHK_FUcC?a@b@oCP}AH]n@uA`BsKJaD?sDSuDBo@lDg_@NoB"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_RIGHT",
+                "instructions": "Turn right onto Sydney Rd"
+              }
+            },
+            {
+              "distanceMeters": 150,
+              "polyline": {
+                "encodedPolyline": "h}gmEkzjz[oEk@Y@_@D"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_LEFT",
+                "instructions": "Turn left onto Belgrave St"
+              }
+            },
+            {
+              "distanceMeters": 222,
+              "polyline": {
+                "encodedPolyline": "~tgmEo{jz[x@aKHwA"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_RIGHT",
+                "instructions": "Turn right onto Raglan St"
+              }
+            },
+            {
+              "distanceMeters": 122,
+              "polyline": {
+                "encodedPolyline": "bwgmEijkz[pEoA"
+              },
+              "navigationInstruction": {
+                "maneuver": "TURN_RIGHT",
+                "instructions": "Turn right onto N Steyne\nDestination will be on the left"
+              }
+            }
+          ]
+        }
+      ],
+      "distanceMeters": 16103,
+      "duration": "1674s",
+      "polyline": {
+        "encodedPolyline": "h`vmE{`|y[TsDFq@_AI_A?_Ls@]Gp@iIcSyAMAIYIy@iA]aAQ{@?i@P_@\\Q^Or@E@E`A{At_@OpDOn@_@r@iBtCMh@?f@Ld@V\\\\P`@B^KXUPe@Dg@Eg@Q_@WU{Ac@GE}Ak@kAu@EUmDgBaj@_ZaIkEqCqAcCa@{AMmABaCTsCp@iIzBeCj@yEdAgIxBsARmCRsCE{E_@eQkB}B_@qD_AsD{AoCyA{@g@WKgBcAgAc@M?{Cs@_BWOSGMJqA@eBGmAQe@u@oAKm@`@aFLq@xAyElBuGxDoNHk@@sCIk@mDqMeBkFu@eBg@u@uBkCa@}@mAuCiAcDc@gA_AiB_@e@yJ_KcAwAkAoCk@wAYcAU}BEkBB_PDeAFm@PqDG{@Sg@{HyM[[k@WqBS}CSiBFeCLaACmC_@a@?mC^uHdCcAJ}@E_Cc@m@WwAaAu@SkDc@g@Qe@a@u@iAWOe@G_@FYVMPe@fAOPa@P]@_@Oq@i@}B_CmI{GmAm@aA[qAMu@A{@FiATmJxAgBVqA?m@GEEqKo@_@@s@Gk@Ws@e@k@w@c@kA}BuKoCcKc@aAk@u@}@s@_Aa@SKaFm@{AYWEe@}AYsBw@qEoCaNwDaSEc@TsC`Ewh@ZsEBsHK_FUcC?a@b@oCP}AH]n@uA`BsKJaD?sDSuDBo@lDg_@NoBoEk@Y@_@Dx@aKHwApEoA"
+      },
+      "description": "A8 and Sydney Rd"
+    }
+  ]
+}
