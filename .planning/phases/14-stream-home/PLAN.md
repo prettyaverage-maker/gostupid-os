@@ -2,12 +2,18 @@
 phase: 14
 name: Stream home
 branch: prototype/together
-status: in_progress
+status: set_aside
 started: 2026-12-08
 depends_on: [13.1]
 ---
 
 # Phase 14: Stream home
+
+> **Set aside, 2026-12-08.** Slice 14-01 was built and shipped as 0.37.0. After seeing it the user
+> preferred the previous home (the tool words and the what-needs-you card), so 14-01 was reverted in
+> 0.38.0. The code is in git history (commit 0318afe) and the three sketches stay in `.planning/sketches/`.
+> The ideas that don't depend on the type-first layout (answers in place, quick replies inside a
+> conversation, other apps' messages) can still be built onto the word-list home if wanted.
 
 ## Objective
 The home screen becomes type-first: things come to you in one stream and you answer from there, instead

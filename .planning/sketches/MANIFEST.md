@@ -20,3 +20,8 @@ line by the camera hole stays the way in. The question is how far the home scree
 | 001 | stream-home | How much of the stream idea should the home screen take on? | **B: Type first** | home, stream, chips, inbox |
 | 002 | chip-row | What goes in the chips above the keyboard, and when? | **B: The moment leads** | chips, keyboard, context |
 | 003 | conversation-in-place | How is a conversation across apps read and answered from the stream? | **B: Takes the screen** | inbox, messages, reply |
+
+## Outcome (2026-12-08)
+Sketch 001-B (type first) was built as 0.37.0 and then withdrawn: on seeing it in the app the user
+preferred the previous home screen. The sketches are kept as a record of the direction that was tried.
+A static mock-up and the real thing read differently here; the word list is the home screen.
