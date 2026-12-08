@@ -2,7 +2,7 @@
 sketch: 003
 name: conversation-in-place
 question: "How is a conversation across apps read and answered from the stream?"
-winner: null
+winner: "B"
 tags: [inbox, messages, reply]
 ---
 
@@ -28,3 +28,6 @@ open .planning/sketches/003-conversation-in-place/index.html
 - Sam's message is old enough that its notification has gone: other apps can then only be opened, not
   answered from here. Is that acceptable?
 - Where your eyes are when you type: on the conversation, or up at the top line?
+
+## Result (2026-12-08)
+**B: Takes the screen.** A conversation takes everything above the keys and the person's name moves into the top line; the gesture goes back to the stream. One conversation per person, with a mark on each message for the service it came through. A message from another app whose notification has gone can only open that app.

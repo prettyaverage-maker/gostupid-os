@@ -18,5 +18,5 @@ line by the camera hole stays the way in. The question is how far the home scree
 | # | Name | Design Question | Winner | Tags |
 |---|------|----------------|--------|------|
 | 001 | stream-home | How much of the stream idea should the home screen take on? | **B: Type first** | home, stream, chips, inbox |
-| 002 | chip-row | What goes in the chips above the keyboard, and when? | — | chips, keyboard, context |
-| 003 | conversation-in-place | How is a conversation across apps read and answered from the stream? | — | inbox, messages, reply |
+| 002 | chip-row | What goes in the chips above the keyboard, and when? | **B: The moment leads** | chips, keyboard, context |
+| 003 | conversation-in-place | How is a conversation across apps read and answered from the stream? | **B: Takes the screen** | inbox, messages, reply |

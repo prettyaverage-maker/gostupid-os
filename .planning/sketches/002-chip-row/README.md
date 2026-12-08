@@ -2,7 +2,7 @@
 sketch: 002
 name: chip-row
 question: "What goes in the chips above the keyboard, and when?"
-winner: null
+winner: "B"
 tags: [chips, keyboard, context]
 ---
 
@@ -30,3 +30,6 @@ open .planning/sketches/002-chip-row/index.html
 - Type a few letters: in every variant the chips become what you might mean, and the first one is what
   return runs.
 - Is finding `maps` with your thumb without looking worth more than having `home · 24 min` come to you?
+
+## Result (2026-12-08)
+**B: The moment leads.** What fits right now comes first (a reply, a call back, the wi-fi switch), then the tools in a fixed order. Typing turns the row into what you might mean, with the first chip being what return runs.
