@@ -154,8 +154,6 @@ fun QuickPanelHost(
         TogetherLayout.openDrawer = { if (enabled) glide(-1f) }
         onDispose { TogetherLayout.closePanel = null; TogetherLayout.openDrawer = null }
     }
-    // While the controls or the drawer cover the home screen, it lets its keyboard go.
-    androidx.compose.runtime.SideEffect { TogetherLayout.covered = progress != 0f }
 
     // The screen itself, carried along with the drag.
     Box(

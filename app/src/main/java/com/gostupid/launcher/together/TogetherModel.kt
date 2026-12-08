@@ -209,8 +209,6 @@ object TogetherLayout {
     var collapse: (() -> Boolean)? = null
     /** Closes the pull-down controls if they're open; returns false if they weren't. */
     var closePanel: (() -> Boolean)? = null
-    /** True while the pull-down controls or the drawer cover the home screen, so it lets the keyboard go. */
-    var covered by mutableStateOf(false)
     /** Raises the drawer of other tools from the bottom of the home screen. */
     var openDrawer: (() -> Unit)? = null
     /** A tool something outside the home screen wants opened; the home screen opens it in place. */
