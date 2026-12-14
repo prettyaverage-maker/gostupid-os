@@ -95,12 +95,20 @@ object Paper {
     val Tab = type(Mono, 11, 16, .14f, Ink, FontWeight.Medium)
 }
 
-/** A card: near-black on black with round corners, its parts 14dp apart. */
+/**
+ * A card: near-black on black with round corners, its parts 14dp apart. A [footer] (the card's actions)
+ * keeps to the bottom edge when the card is made taller than its parts.
+ */
 @Composable
-fun PaperCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(
-    modifier.fillMaxWidth().background(Paper.Card, RoundedCornerShape(Paper.Corner)).padding(Paper.Pad),
-    verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
-)
+fun PaperCard(modifier: Modifier = Modifier, footer: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    val card = modifier.fillMaxWidth().background(Paper.Card, RoundedCornerShape(Paper.Corner)).padding(Paper.Pad)
+    val parts = Arrangement.spacedBy(14.dp)
+    if (footer == null) Column(card, verticalArrangement = parts, content = content)
+    else Column(card, verticalArrangement = Arrangement.SpaceBetween) {
+        Column(verticalArrangement = parts, content = content)
+        Box(Modifier.padding(top = 14.dp)) { footer() }
+    }
+}
 
 /**
  * The line at the top of a card: [left] and [right] in small capitals. Given a [light] (the red one),

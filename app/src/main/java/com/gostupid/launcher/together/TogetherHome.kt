@@ -551,7 +551,20 @@ private fun NowPager(
                         Text(status.date, style = Paper.Sub)
                     }
                 }
-                else -> PaperCard(card(page)) {
+                else -> PaperCard(
+                    card(page),
+                    // What you can do sits at the card's bottom edge, in the same place on every card.
+                    footer = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                            when (item) {
+                                is Now.Missed -> { WordAction("CALL", underlined = true) { onCall(item.call.number) }; WordAction("TEXT", underlined = true) { onText(item.call.number, item.call.name ?: item.call.number) } }
+                                is Now.Unread -> { WordAction("REPLY", underlined = true) { onReply(item.thread) }; WordAction("OPEN", underlined = true) { onThread(item.thread) } }
+                                is Now.Note -> { WordAction("OPEN", underlined = true) { onNote(NotesStart.Latest) }; WordAction("NEW NOTE +", underlined = true) { onNote(NotesStart.New) } }
+                                is Now.Home -> WordAction("GO →", underlined = true, onClick = onMaps)
+                            }
+                        }
+                    },
+                ) {
                     CardHeader(number, item.kind, light = if (item.waiting) ({ RedLight(breathing = awake && page == pager.currentPage) }) else null)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(item.headline, style = Paper.Title, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -559,14 +572,6 @@ private fun NowPager(
                     }
                     val fields = remember(item, at) { item.fields(at) }
                     if (tables && fields.isNotEmpty()) { Hairline(); Table(fields) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                        when (item) {
-                            is Now.Missed -> { WordAction("CALL", underlined = true) { onCall(item.call.number) }; WordAction("TEXT", underlined = true) { onText(item.call.number, item.call.name ?: item.call.number) } }
-                            is Now.Unread -> { WordAction("REPLY", underlined = true) { onReply(item.thread) }; WordAction("OPEN", underlined = true) { onThread(item.thread) } }
-                            is Now.Note -> { WordAction("OPEN", underlined = true) { onNote(NotesStart.Latest) }; WordAction("NEW NOTE +", underlined = true) { onNote(NotesStart.New) } }
-                            is Now.Home -> WordAction("GO →", underlined = true, onClick = onMaps)
-                        }
-                    }
                 }
             }
         }

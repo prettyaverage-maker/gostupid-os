@@ -338,6 +338,11 @@ class TogetherScreenshotTest {
         val week = busyWeek()
         show(data = sample().copy(week = week))
         val words = compose.onNodeWithText("phone").fetchSemanticsNode().boundsInRoot
+        // What you can do sits at the bottom edge of the card, the same place on every card.
+        val call = compose.onNodeWithText("CALL").fetchSemanticsNode().boundsInRoot.bottom
+        shot("10a-card-beside-this-week")
+        turnTo(2)
+        assertEquals(call, compose.onNodeWithText("REPLY").fetchSemanticsNode().boundsInRoot.bottom)
         turnTo(5)
         compose.onNodeWithText("05 / 05").assertIsDisplayed()
         compose.onNodeWithText("THIS PHONE").assertIsDisplayed()

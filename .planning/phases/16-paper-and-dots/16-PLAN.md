@@ -89,8 +89,9 @@ Order is the user's to set from the canvas.
 - When nothing needs you the first card still says so ("Nothing new"); "This week" is the card after it.
 - "This week" is the last seven days ending today, not Monday to Sunday. An hour before counting began,
   or still to come, is left blank; a tiny dot means an hour that was counted and had none.
-- Cards are all as tall as the tallest, so the names under them never move. With more names on home
-  than there is room for at 44dp each, the cards drop their tables and the week keeps to one line.
+- Cards are all as tall as the tallest, so the names under them never move, and what you can do sits
+  at the card's bottom edge, the same place on every card. With more names on home than there is room
+  for at 44dp each, the cards drop their tables and the week keeps to one line.
 - The halo's second, inner ring shows only while something needs you, as on the Home board. The outer
   one turns in steps about twenty times a second, in a small layer of its own.
 - The line beside the camera hole starts 24dp past the hole (it was 16dp), clear of the rings. The "›"

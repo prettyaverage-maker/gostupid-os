@@ -1,4 +1,4 @@
-// Ported from Bencho's "wake-slider" (MIT, Copyright (c) 2026 Lorenzo Cabra). See licenses/Bencho-MIT.txt.
+// Ported from Bencho's "Wake slider" (MIT, Copyright (c) 2026 Lorenzo Cabra). See licenses/Bencho-MIT.txt.
 package com.gostupid.launcher.paper
 
 import androidx.compose.foundation.Canvas
@@ -169,16 +169,20 @@ fun WakeSlider(label: String, value: Float, onValue: (Float) -> Unit, modifier: 
                             held = true
                             model.press(start.position.x / size.width)
                             moved()
-                            horizontalDrag(start.id) { change ->
-                                model.drag(change.position.x / size.width, (change.position.x - change.previousPosition.x) / density, (change.uptimeMillis - change.previousUptimeMillis) / 1000f)
-                                change.consume()
-                                moved()
+                            try {
+                                horizontalDrag(start.id) { change ->
+                                    model.drag(change.position.x / size.width, (change.position.x - change.previousPosition.x) / density, (change.uptimeMillis - change.previousUptimeMillis) / 1000f)
+                                    change.consume()
+                                    moved()
+                                }
+                            } finally {
+                                held = false
                             }
-                            held = false
                         } else {
                             // Lifted where it landed, and nobody else took it: a tap puts the value there.
                             val up = currentEvent.changes.firstOrNull { it.id == down.id }
                             if (up != null && !up.pressed && !up.isConsumed && (up.position - down.position).getDistance() < viewConfiguration.touchSlop) {
+                                up.consume()
                                 model.press(up.position.x / size.width)
                                 moved()
                             }

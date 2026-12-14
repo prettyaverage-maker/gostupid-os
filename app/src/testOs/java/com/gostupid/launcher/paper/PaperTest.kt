@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -85,7 +86,15 @@ class PaperTest {
         compose.setContent {
             GoTheme {
                 Column(Modifier.fillMaxSize().background(Paper.Ground).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PaperCard(Modifier.testTag("waiting")) {
+                    PaperCard(
+                        Modifier.heightIn(min = 320.dp).testTag("waiting"),
+                        footer = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                                WordAction("CALL", underlined = true) {}
+                                WordAction("TEXT", underlined = true) {}
+                            }
+                        },
+                    ) {
                         CardHeader("01 / 04", "missed call", light = { RedLight(Modifier.testTag("light")) })
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("Maya called", style = Paper.Title)
@@ -97,10 +106,6 @@ class PaperTest {
                             Field("number", "+61 412 555 019"),
                             Field("ring") { DotRing(12, Modifier.size(14.dp).testTag("drawn")) },
                         ))
-                        Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                            WordAction("CALL", underlined = true) {}
-                            WordAction("TEXT", underlined = true) {}
-                        }
                     }
                     PaperCard(Modifier.testTag("plain")) {
                         CardHeader("this phone", "mon 14 dec")
@@ -127,6 +132,9 @@ class PaperTest {
         assertTrue(compose.onNodeWithTag("light").fetchSemanticsNode().boundsInRoot.left < card.left + 30.dp.value * 3)
         assertTrue(right("01 / 04") > card.right - 30.dp.value * 3)
         assertTrue(right("MISSED CALL") > card.right - 30.dp.value * 3)
+        // The card is taller than its parts here: what you can do keeps to its bottom edge, the rest to the top.
+        assertEquals(card.bottom - 20 * 3, compose.onNodeWithText("CALL").fetchSemanticsNode().boundsInRoot.bottom, 2f)
+        assertTrue(compose.onNodeWithText("RING").fetchSemanticsNode().boundsInRoot.bottom < card.bottom - 80 * 3)
         // Without one, the two labels take a side each.
         val plain = compose.onNodeWithTag("plain").fetchSemanticsNode().boundsInRoot
         assertTrue(left("THIS PHONE") < plain.left + 30.dp.value * 3)
