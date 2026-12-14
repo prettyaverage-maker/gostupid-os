@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,32 +29,41 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gostupid.launcher.Mono
 import com.gostupid.launcher.Outfit
+import com.gostupid.launcher.paper.Paper
 
-/** The look every tool shares, so the five read as one hand. */
+/** The look every tool shares, so the five read as one hand. Its numbers are [Paper]'s wherever the two meet. */
 object Look {
-    val Ink = Color(0xFFF4F4F4)
-    val Muted = Color(0xFF8C8C8C)
+    val Ink = Paper.Ink
+    val Muted = Paper.Grey
     val Faint = Color(0xFF2B2B2B)
     val Ghost = Color(0xFF3A3A3A)
     val Field = Color(0xFF101010)
-    val Alert = Color(0xFFFF453A)
+    val Alert = Paper.Red
 
     /** A person, a place, a note: the name on a row. */
     val Name = TextStyle(fontFamily = Outfit, fontSize = 20.sp, color = Ink)
     /** The small line under or beside a name. */
     val Meta = TextStyle(fontFamily = Mono, fontSize = 11.sp, color = Muted)
-    /** A word you press: typewriter, spaced. */
-    val Action = TextStyle(fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.3.sp, color = Ink)
+    /** A word you press: typewriter, wide-spaced. */
+    val Action = Paper.Word
     /** Something you type into. */
     val Field20 = TextStyle(fontFamily = Outfit, fontSize = 20.sp, color = Ink)
 }
 
-/** The one dot: something here is waiting for you. */
+/** The one dot: something here is waiting for you. It glows softly, a little way past its own box. */
 @Composable
 fun Dot(modifier: Modifier = Modifier) {
     Canvas(modifier.size(13.dp)) {
-        drawCircle(Look.Alert.copy(alpha = .28f), 6.5.dp.toPx())
-        drawCircle(Look.Alert, 3.5.dp.toPx())
+        // The board's dot: 9dp of red, and around it what a 12dp blur of the same red would leave.
+        val reach = 19.dp.toPx()
+        drawCircle(
+            Brush.radialGradient(
+                0f to Look.Alert.copy(alpha = .3f), .39f to Look.Alert.copy(alpha = .22f), .69f to Look.Alert.copy(alpha = .08f), 1f to Look.Alert.copy(alpha = 0f),
+                center = center, radius = reach,
+            ),
+            reach,
+        )
+        drawCircle(Look.Alert, 4.5.dp.toPx())
     }
 }
 
@@ -78,15 +89,19 @@ fun ListRow(
     }
 }
 
-/** A word that does something. [underlined] marks the main one on the screen. */
+/**
+ * A word that does something, 44dp high so a thumb finds it. [underlined] marks the main one on the
+ * screen. A label too long for its place goes onto a second line rather than being cut short.
+ */
 @Composable
 fun WordAction(label: String, modifier: Modifier = Modifier, color: Color = Look.Ink, underlined: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     Column(
         modifier.width(IntrinsicSize.Max)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, onClick = onClick)
-            .padding(vertical = 10.dp),
+            .heightIn(min = Paper.Press).padding(top = 18.dp),
     ) {
-        Text(label, style = Look.Action.copy(color = color), maxLines = 1)
-        if (underlined) Spacer(Modifier.padding(top = 5.dp).fillMaxWidth().height(1.dp).background(color))
+        Text(label, style = Look.Action.copy(color = color))
+        // The rule keeps its place whether or not it is drawn, so words side by side sit on one line.
+        Spacer(Modifier.padding(top = 7.dp).fillMaxWidth().height(1.5.dp).background(if (underlined) color else Color.Transparent))
     }
 }
