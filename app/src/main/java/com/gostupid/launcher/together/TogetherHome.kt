@@ -260,8 +260,8 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
         alpha *= e
         translationY = (1 - e) * 18.dp.toPx()
     }
-    // The say-it line starts just right of the camera hole and is centred on it.
-    val promptStart = with(density) { (hole.center.x + hole.radius).toDp() } + 16.dp
+    // The say-it line starts just right of the camera hole's rings and is centred on it.
+    val promptStart = with(density) { (hole.center.x + hole.radius).toDp() } + BesideHole
     val promptTop = with(density) { hole.center.y.toDp() } - 17.dp
     val p = openness.value
     val inFlight = shown != null && p > 0.001f && p < 0.999f

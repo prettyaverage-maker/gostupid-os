@@ -236,7 +236,7 @@ fun TopLine(title: String, onBack: (() -> Unit)?) {
     val hole = com.gostupid.launcher.together.rememberHole()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val status = rememberStatus()
-    val start = with(density) { (hole.center.x + hole.radius).toDp() } + 16.dp
+    val start = with(density) { (hole.center.x + hole.radius).toDp() } + com.gostupid.launcher.together.BesideHole
     val top = (with(density) { hole.center.y.toDp() } - 17.dp).coerceAtLeast(8.dp)
     val muted = androidx.compose.ui.graphics.Color(0xFF8C8C8C)
     val meta = TextStyle(fontFamily = Mono, fontSize = 11.sp, color = muted)

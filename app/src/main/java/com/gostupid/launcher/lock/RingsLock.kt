@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.gostupid.launcher.Grotesk
 import com.gostupid.launcher.Mono
 import com.gostupid.launcher.Status
+import com.gostupid.launcher.together.BesideHole
 import com.gostupid.launcher.together.Halo
 import com.gostupid.launcher.together.HaloEvent
 import com.gostupid.launcher.together.HomeData
@@ -245,7 +246,7 @@ fun RingsLock(status: Status, leaving: Boolean, onUnlock: () -> Unit, onHomeRead
         val toDp = { px: Float -> with(density) { px.toDp() } }
 
         // Time, beside the camera hole
-        GlyphRow(lines[0], hole.center, Modifier.offset(x = toDp(hole.center.x + hole.radius) + 16.dp, y = toDp(hole.center.y) - 10.dp))
+        GlyphRow(lines[0], hole.center, Modifier.offset(x = toDp(hole.center.x + hole.radius) + BesideHole, y = toDp(hole.center.y) - 10.dp))
         // The day, the one line, and the rest
         Column(Modifier.fillMaxWidth().padding(top = toDp(hPx * .38f)), horizontalAlignment = Alignment.CenterHorizontally) {
             GlyphRow(lines[1], hole.center)

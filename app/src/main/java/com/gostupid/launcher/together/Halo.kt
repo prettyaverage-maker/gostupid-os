@@ -6,11 +6,13 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +29,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import com.gostupid.launcher.paper.Paper
+import com.gostupid.launcher.paper.dotRing
+import com.gostupid.launcher.paper.ringPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -77,6 +82,34 @@ fun holeIsCentred(hole: Hole = rememberHole()): Boolean {
 
 fun holeIsCentred(hole: Hole, screenWidthPx: Float): Boolean = screenWidthPx > 0 && kotlin.math.abs(hole.center.x - screenWidthPx / 2f) < screenWidthPx * .18f
 
+/** How far past the hole's edge a line beside it starts, clear of the rings: the outer one's dots reach 15dp. */
+val BesideHole = 24.dp
+
+// The rings, measured from the hole's edge as the boards draw them: an outer one that is always there
+// and an inner one that lights for what happens.
+private val OuterGap = 14.dp
+private val InnerGap = 6.75.dp
+private const val OUTER_DOTS = 36
+private const val INNER_DOTS = 32
+
+/** Where the rings have turned to after [ms] at rest: the outer one once round in 40 seconds, the inner the other way in 64. */
+internal fun haloTurn(ms: Long): Pair<Float, Float> = (ms % 40_000) * 360f / 40_000 to -((ms % 64_000) * 360f / 64_000)
+
+/**
+ * How brightly an arc lights a dot at [degrees]: 1 well inside the [sweep] degrees after [start], 0 well
+ * outside, easing over [soft] degrees at each end so a dot never blinks as an arc passes, opens or closes.
+ */
+internal fun arcWeight(degrees: Float, start: Float, sweep: Float, soft: Float = 10f): Float {
+    if (sweep >= 360f) return 1f
+    if (sweep <= 0f) return 0f
+    val along = ((degrees - start) % 360f + 360f) % 360f
+    // How deep inside the arc the dot is; outside it, how far to the nearer end, as a negative.
+    val depth = if (along <= sweep) minOf(along, sweep - along) else -minOf(along - sweep, 360f - along)
+    val inArc = ((depth + soft / 2f) / soft).coerceIn(0f, 1f) * (sweep / soft).coerceAtMost(1f)
+    // An arc that has all but closed the circle lights the last gap too.
+    return 1f - (1f - inArc) * ((360f - sweep) / soft).coerceAtMost(1f)
+}
+
 /**
  * The hole's exact centre and size. The cutout path is the hole itself; the bounding rect can be
  * padded and off-centre, so it's only the fallback. Both are in display pixels, so they're moved
@@ -96,10 +129,10 @@ internal fun measureHole(view: android.view.View): Hole? {
     return Hole(Offset(bounds.centerX() - onScreen[0], bounds.centerY() - onScreen[1]), minOf(bounds.width(), bounds.height()) / 2f)
 }
 
-private class Ripple(val to: Float, val progress: Animatable<Float, *>)
+internal class Ripple(val to: Float, val progress: Animatable<Float, *>)
 
 /** Animation state for the halo: one arc plus outward ripples. */
-private class HaloState(private val scope: CoroutineScope) {
+internal class HaloState(private val scope: CoroutineScope) {
     val start = Animatable(-90f)
     val sweep = Animatable(360f)
     val alpha = Animatable(0f)
@@ -207,8 +240,9 @@ private class HaloState(private val scope: CoroutineScope) {
 }
 
 /**
- * Draws over everything, centred on the camera hole. [breathing] is true on the home screen while
- * something needs you; every other moment the halo is dark until an action plays.
+ * Draws over everything, centred on the camera hole: rings of dots. The outer one is always there,
+ * turning very slowly. The inner one lights for what happens. [breathing] is true on the home screen
+ * while something needs you: then the inner ring breathes; every other moment it is dark until an action plays.
  */
 @Composable
 fun HaloOverlay(breathing: Boolean, modifier: Modifier = Modifier) {
@@ -222,24 +256,45 @@ fun HaloOverlay(breathing: Boolean, modifier: Modifier = Modifier) {
 
     LaunchedEffect(breathing) { state.rest(breathing && !still) }
     LaunchedEffect(Unit) { Halo.events.collect { if (!still) state.play(it) { breathe } } }
-
-    Canvas(modifier.fillMaxSize()) {
-        // Hug the hole: a thin dark gap, then the ring.
-        val r = hole.radius + 3.5.dp.toPx()
-        val c = hole.center
-        drawCircle(Color(0xFF161616), r, c, style = Stroke(1.5.dp.toPx()))
-        state.ripples.forEach { rp ->
-            val p = rp.progress.value
-            drawCircle(Color.White.copy(alpha = .9f * (1f - p)), r * (1f + (rp.to - 1f) * p), c, style = Stroke(1.4.dp.toPx()))
+    // The slow turn. A step about twenty times a second moves a dot under half a pixel, so it reads as
+    // smooth while the screen is left mostly idle.
+    var turned by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(still) {
+        if (still) return@LaunchedEffect
+        val began = withInfiniteAnimationFrameMillis { it }
+        while (true) {
+            turned = withInfiniteAnimationFrameMillis { it } - began
+            delay(48)
         }
-        val a = state.alpha.value
-        if (a > 0.01f && state.sweep.value > 0.5f) {
-            val rr = r * state.scale.value
-            val tl = Offset(c.x - rr, c.y - rr)
-            val sz = Size(rr * 2, rr * 2)
-            // A soft glow under a crisp line, so the ring reads as lit rather than drawn.
-            drawArc(Color.White.copy(alpha = a * .22f), state.start.value, state.sweep.value, false, tl, sz, style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
-            drawArc(Color.White.copy(alpha = a), state.start.value, state.sweep.value, false, tl, sz, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+    }
+
+    Canvas(modifier.fillMaxSize()) { drawHalo(hole, state, turned) }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHalo(hole: Hole, state: HaloState, turned: Long) {
+    val c = hole.center
+    val (outerTurn, innerTurn) = haloTurn(turned)
+    dotRing(c, hole.radius + OuterGap.toPx(), OUTER_DOTS, 2.dp.toPx(), Paper.Ink.copy(alpha = .9f), outerTurn)
+    val r = hole.radius + InnerGap.toPx()
+    // A ripple is the inner ring thrown outward: its dots part and fade as they go.
+    state.ripples.forEach { rp ->
+        val p = rp.progress.value
+        dotRing(c, r * (1f + (rp.to - 1f) * p), INNER_DOTS, 2.dp.toPx() * (1f - .4f * p), Color.White.copy(alpha = .9f * (1f - p)), innerTurn)
+    }
+    val a = state.alpha.value
+    if (a > 0.01f && state.sweep.value > 0.5f) {
+        val rr = r * state.scale.value
+        // A soft band under crisp dots, so the ring reads as lit rather than drawn.
+        drawArc(
+            Color.White.copy(alpha = a * .14f), state.start.value, state.sweep.value, false,
+            Offset(c.x - rr, c.y - rr), Size(rr * 2, rr * 2), style = Stroke(5.dp.toPx(), cap = StrokeCap.Round),
+        )
+        for (i in 0 until INNER_DOTS) {
+            val at = innerTurn + i * 360f / INNER_DOTS
+            val lit = a * arcWeight(at, state.start.value, state.sweep.value)
+            if (lit <= 0.01f) continue
+            // A dot at full strength swells a little, but never so far that it touches the next.
+            drawCircle(Color.White.copy(alpha = lit), (1.5f + .5f * ((lit - .55f) / .45f).coerceIn(0f, 1f)).dp.toPx() / 2f, ringPoint(c, rr, at))
         }
     }
 }
