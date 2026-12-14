@@ -17,8 +17,11 @@ object LockState {
     /** Bumped when the screen turns on or GoStupid comes back, so the lock can ask Android to listen for a fingerprint. */
     var wakes by mutableStateOf(0)
 
+    /** Told of every unlock. The app sets it once, to count pick-ups. */
+    var onUnlock: (() -> Unit)? = null
+
     fun unlocked() {
-        if (locked) unlocks++
+        if (locked) { unlocks++; onUnlock?.invoke() }
         locked = false
         camera = false
     }

@@ -119,6 +119,22 @@ class LauncherProductTest {
         assertFalse(com.gostupid.launcher.lock.LockState.locked)
     }
 
+    /**
+     * "This week" on home counts pick-ups. The launcher has no lock of its own, so a pick-up is Android
+     * saying the phone was unlocked, heard while the launcher runs. Nothing is declared for it.
+     */
+    @Test
+    fun aPickUpIsThePhoneBeingUnlocked() {
+        val pickups = com.gostupid.launcher.system.Pickups
+        assertTrue(pickups.all(context).isEmpty())
+        context.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals(1, pickups.all(context).size)
+        assertEquals(1, pickups.week(context).total)
+        val manifest = File("src/main/AndroidManifest.xml").readText() + File("src/launcher/AndroidManifest.xml").readText()
+        listOf("USER_PRESENT", "PACKAGE_USAGE_STATS").forEach { assertFalse("$it is declared", manifest.contains(it)) }
+    }
+
     @Test
     fun itsOwnScreensAndThePhonesApps() {
         assertEquals(listOf("phone", "messages", "calendar", "mail", "wallet", "camera", "notes", "maps", "music"), Product.words.map { it.label })

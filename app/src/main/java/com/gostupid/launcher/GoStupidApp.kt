@@ -17,6 +17,9 @@ class GoStupidApp : Application() {
         if (Product.WHOLE_PHONE) runCatching { com.gostupid.launcher.system.Roles.claim(this) }
         // GoStupid's keyboard is the phone's keyboard unless it's been switched off in Settings.
         if (Product.WHOLE_PHONE && com.gostupid.launcher.keyboard.KeyboardSetup.wanted(this)) com.gostupid.launcher.keyboard.KeyboardSetup.apply(this, true)
+        // One pick-up per unlock, for "This week" on home. GoStupidOS counts its own lock stepping aside;
+        // the launcher has no lock, so it counts Android saying the phone was unlocked (further down).
+        if (Product.WHOLE_PHONE) LockState.onUnlock = { com.gostupid.launcher.system.Pickups.note(this) }
         // Screen-off is only delivered to receivers registered at runtime, so the app process holds this one.
         ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -37,7 +40,10 @@ class GoStupidApp : Application() {
         // Android's own lock is the real one. Once you've unlocked it (the PIN after boot, or a fingerprint),
         // GoStupid's lock steps aside too, so you never unlock twice.
         ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) { LockState.release() }
+            override fun onReceive(context: Context, intent: Intent) {
+                LockState.release()
+                if (!Product.WHOLE_PHONE) com.gostupid.launcher.system.Pickups.note(context)
+            }
         }, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
         ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {

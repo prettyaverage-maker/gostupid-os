@@ -64,6 +64,10 @@ data class HomeData(
     /** Calls and texts older than these have been looked at, so they no longer ask for attention. */
     val seenCalls: Long = 0,
     val seenMessages: Long = 0,
+    /** Pick-ups, hour by hour, for the last seven days. */
+    val week: com.gostupid.launcher.system.Week = com.gostupid.launcher.system.Week(),
+    /** When all this was read: what "today" and "an hour ago" on the home screen are measured from. */
+    val at: Long = System.currentTimeMillis(),
 )
 
 /** What a say-it line resolves to: open a word, open another screen, or call/text a person. */
@@ -173,6 +177,7 @@ internal fun loadHomeData(context: Context): HomeData {
         notes = runCatching { NotesStore(context).all().map { it.name } }.getOrDefault(emptyList()),
         seenCalls = Seen.calls(context),
         seenMessages = Seen.messages(context),
+        week = runCatching { com.gostupid.launcher.system.Pickups.week(context) }.getOrDefault(com.gostupid.launcher.system.Week()),
     )
 }
 
