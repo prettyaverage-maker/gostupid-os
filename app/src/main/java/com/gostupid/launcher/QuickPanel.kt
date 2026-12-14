@@ -10,8 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,7 +40,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,7 +53,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -65,6 +61,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gostupid.launcher.music.NowPlaying
+import com.gostupid.launcher.paper.CardHeader
+import com.gostupid.launcher.paper.WakeSlider
 import com.gostupid.launcher.music.SpotifyPlayer
 import com.gostupid.launcher.settings.rememberRefresh
 import com.gostupid.launcher.system.Airplane
@@ -73,10 +71,13 @@ import com.gostupid.launcher.system.Brightness
 import com.gostupid.launcher.system.MobileData
 import com.gostupid.launcher.system.Sound
 import com.gostupid.launcher.system.Torch
+import com.gostupid.launcher.system.Volume
 import com.gostupid.launcher.system.Wifi
 import com.gostupid.launcher.together.TogetherLayout
+import com.gostupid.launcher.together.WordAction
 import com.gostupid.launcher.ui.Notice
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** One control: its name, its current state in a word, whether it's on, a tap and a hold. */
 data class Tile(val label: String, val detail: String, val icon: ImageVector? = null, val on: Boolean, val tap: () -> Unit, val hold: () -> Unit)
@@ -230,36 +231,40 @@ fun QuickPanel(status: Status, onClose: () -> Unit, open: (Screen) -> Unit) {
     }
     fun go(screen: Screen) { onClose(); open(screen) }
 
-    key(tick) {
-        val sound = Sound.mode(context)
-        val tiles = listOf(
-            Tile("wi-fi", if (wifi.enabled) wifi.connectedSsid ?: "on" else "off", on = wifi.enabled,
-                tap = { orAndroid("wifi", wifi.setEnabled(!wifi.enabled)) { needsOwner() }; refresh() }, hold = { go(Screen.Wifi) }),
-            Tile("bluetooth", if (bluetooth.enabled) "on" else "off", on = bluetooth.enabled,
-                tap = { orAndroid("bluetooth", bluetooth.setEnabled(!bluetooth.enabled)) { needsOwner() }; refresh() }, hold = { go(Screen.Bluetooth) }),
-            Tile("mobile data", if (MobileData.isOn(context)) "on" else "off", on = MobileData.isOn(context),
-                tap = { orAndroid("data", MobileData.set(context, !MobileData.isOn(context))) { needsOs() }; refresh() }, hold = { go(Screen.Mobile) }),
-            Tile("airplane", if (Airplane.isOn(context)) "on" else "off", on = Airplane.isOn(context),
-                tap = { orAndroid("airplane", Airplane.set(context, !Airplane.isOn(context))) { needsOs() }; refresh() }, hold = { go(Screen.Mobile) }),
-            Tile("torch", if (Torch.isOn) "on" else "off", on = Torch.isOn, tap = { Torch.toggle(context); refresh() }, hold = {}),
-            Tile("sound", sound.label.lowercase(), on = sound == com.gostupid.launcher.system.SoundMode.Ring, tap = { Sound.cycle(context); refresh() }, hold = { go(Screen.Settings) }),
-            Tile("auto brightness", if (Brightness.auto(context)) "on" else "off", on = Brightness.auto(context),
-                tap = { Brightness.setAuto(context, !Brightness.auto(context)); refresh() }, hold = { go(Screen.Display) }),
-        )
-        QuickPanelContent(
-            status = status,
-            tiles = tiles,
-            music = SpotifyPlayer.now,
-            onMusicToggle = { SpotifyPlayer.togglePlay(context) },
-            onMusicNext = { SpotifyPlayer.next(context) },
-            onMusicPrevious = { SpotifyPlayer.previous(context) },
-            onMusicOpen = { go(Screen.Music) },
-            brightness = if (Brightness.canWrite(context)) Brightness.percent(context) / 100f else null,
-            onBrightness = { Brightness.setPercent(context, (it * 100).toInt()) },
-            onSettings = { go(Screen.Settings) },
-            onClose = onClose,
-        )
-    }
+    // Everything below is read again each time the refresh ticks. (The panel itself is not rebuilt for
+    // that: a slider being dragged has to live through the tick.)
+    tick.let { }
+    val sound = Sound.mode(context)
+    val tiles = listOf(
+        Tile("wi-fi", if (wifi.enabled) wifi.connectedSsid ?: "on" else "off", on = wifi.enabled,
+            tap = { orAndroid("wifi", wifi.setEnabled(!wifi.enabled)) { needsOwner() }; refresh() }, hold = { go(Screen.Wifi) }),
+        Tile("bluetooth", if (bluetooth.enabled) "on" else "off", on = bluetooth.enabled,
+            tap = { orAndroid("bluetooth", bluetooth.setEnabled(!bluetooth.enabled)) { needsOwner() }; refresh() }, hold = { go(Screen.Bluetooth) }),
+        Tile("mobile data", if (MobileData.isOn(context)) "on" else "off", on = MobileData.isOn(context),
+            tap = { orAndroid("data", MobileData.set(context, !MobileData.isOn(context))) { needsOs() }; refresh() }, hold = { go(Screen.Mobile) }),
+        Tile("airplane", if (Airplane.isOn(context)) "on" else "off", on = Airplane.isOn(context),
+            tap = { orAndroid("airplane", Airplane.set(context, !Airplane.isOn(context))) { needsOs() }; refresh() }, hold = { go(Screen.Mobile) }),
+        Tile("torch", if (Torch.isOn) "on" else "off", on = Torch.isOn, tap = { Torch.toggle(context); refresh() }, hold = {}),
+        Tile("sound", sound.label.lowercase(), on = sound == com.gostupid.launcher.system.SoundMode.Ring, tap = { Sound.cycle(context); refresh() }, hold = { go(Screen.Settings) }),
+        Tile("auto brightness", if (Brightness.auto(context)) "on" else "off", on = Brightness.auto(context),
+            tap = { Brightness.setAuto(context, !Brightness.auto(context)); refresh() }, hold = { go(Screen.Display) }),
+    )
+    QuickPanelContent(
+        status = status,
+        tiles = tiles,
+        music = SpotifyPlayer.now,
+        onMusicToggle = { SpotifyPlayer.togglePlay(context) },
+        onMusicNext = { SpotifyPlayer.next(context) },
+        onMusicPrevious = { SpotifyPlayer.previous(context) },
+        onMusicOpen = { go(Screen.Music) },
+        brightness = if (Brightness.canWrite(context)) Brightness.percent(context) / 100f else null,
+        onBrightness = { Brightness.setPercent(context, (it * 100).roundToInt()) },
+        volume = Volume.level(context),
+        volumeSteps = Volume.steps(context),
+        onVolume = { Volume.set(context, it) },
+        onSettings = { go(Screen.Settings) },
+        onClose = onClose,
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
@@ -277,11 +282,15 @@ fun QuickPanelContent(
     more: List<Pair<String, () -> Unit>> = emptyList(),
     onSettings: () -> Unit = {},
     onClose: () -> Unit = {},
+    /** Media volume, 0 to 1 in [volumeSteps] steps; null on a phone whose volume can't be changed. */
+    volume: Float? = null,
+    volumeSteps: Int = 0,
+    onVolume: (Float) -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().background(Color.Black).underTopLine()) {
         TopLine("controls", onClose)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
-            Text(status.date.uppercase(), style = Label, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
+            CardHeader("controls", status.date, Modifier.padding(top = 6.dp, bottom = 14.dp))
 
             // Each control: its name, lit when on, and its state in a word. Tap to switch, hold for its page.
             tiles.forEach { tile ->
@@ -299,23 +308,14 @@ fun QuickPanelContent(
                 }
             }
 
+            // Brightness and volume: rows of bars. What you set shows at once; the phone's own reading replaces it when it differs.
             brightness?.let { level ->
                 var value by remember(level) { mutableFloatStateOf(level) }
-                Text("BRIGHTNESS", style = Label, modifier = Modifier.padding(top = 18.dp))
-                // A plain bar: drag or tap anywhere along it.
-                Box(
-                    Modifier.fillMaxWidth().height(36.dp)
-                        .pointerInput(Unit) {
-                            detectTapGestures { o -> value = (o.x / size.width).coerceIn(.02f, 1f); onBrightness(value) }
-                        }
-                        .pointerInput(Unit) {
-                            detectHorizontalDragGestures { change, _ -> value = (change.position.x / size.width).coerceIn(.02f, 1f); onBrightness(value) }
-                        },
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Faint))
-                    Box(Modifier.fillMaxWidth(value).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Ink))
-                }
+                WakeSlider("brightness", value, { value = it; onBrightness(it) }, Modifier.padding(top = 16.dp).testTag("brightness"), min = .02f)
+            }
+            volume?.let { level ->
+                var value by remember(level) { mutableFloatStateOf(level) }
+                WakeSlider("volume", value, { value = it; onVolume(it) }, Modifier.padding(top = 10.dp).testTag("volume"), steps = volumeSteps)
             }
 
             music?.let { m ->
@@ -341,8 +341,7 @@ fun QuickPanelContent(
                     }
                 }
             }
-            Text("ALL SETTINGS →", style = Label.copy(color = Ink, fontSize = 13.sp),
-                modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onSettings).padding(vertical = 18.dp))
+            WordAction("ALL SETTINGS →", underlined = true, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp), onClick = onSettings)
             Spacer(Modifier.height(8.dp))
         }
         // A small grip: swipe up to put the tools back.

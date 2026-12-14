@@ -208,20 +208,38 @@ object Sound {
         setOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION, AudioManager.MODE_RINGTONE)
 }
 
+/** Media volume: what the side keys change while something plays. It needs no permission. */
+object Volume {
+    private fun audio(context: Context) = context.getSystemService(AudioManager::class.java)
+
+    /** How many steps the phone's media volume has. */
+    fun steps(context: Context): Int = audio(context).getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+
+    /** 0 to 1, or null on a phone whose volume is fixed. */
+    fun level(context: Context): Float? = audio(context).run { if (isVolumeFixed) null else getStreamVolume(AudioManager.STREAM_MUSIC) / steps(context).toFloat() }
+
+    fun set(context: Context, level: Float) {
+        runCatching { audio(context).setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(level.coerceIn(0f, 1f) * steps(context)), 0) }
+    }
+}
+
 object Brightness {
     fun canWrite(context: Context) = Settings.System.canWrite(context)
 
     fun auto(context: Context) = Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, 0) ==
         Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
 
-    fun percent(context: Context): Int =
-        Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128) * 100 / 255
+    // Percent and the phone's 0 to 255 are each rounded to the nearest, so what was set is what is read back.
+    internal fun percentOf(raw: Int) = (raw * 100 + 127) / 255
+    internal fun rawOf(percent: Int) = (percent.coerceIn(2, 100) * 255 + 50) / 100
+
+    fun percent(context: Context): Int = percentOf(Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128))
 
     fun setPercent(context: Context, value: Int) {
         if (!canWrite(context)) return
         val resolver = context.contentResolver
         Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
-        Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, value.coerceIn(2, 100) * 255 / 100)
+        Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, rawOf(value))
     }
 
     fun setAuto(context: Context, on: Boolean) {

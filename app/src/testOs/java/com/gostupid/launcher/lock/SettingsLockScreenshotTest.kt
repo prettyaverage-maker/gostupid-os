@@ -85,6 +85,8 @@ class SettingsLockScreenshotTest {
             ),
             brightness = 0.6f,
             onBrightness = {},
+            volume = 6 / 15f,
+            volumeSteps = 15,
             music = com.gostupid.launcher.music.NowPlaying("u", "Borderline", "Tame Impala", "The Slow Rush", 237_000, 84_000, paused = false),
             more = listOf("clock", "calculator", "contacts", "markets").map { it to {} },
         )

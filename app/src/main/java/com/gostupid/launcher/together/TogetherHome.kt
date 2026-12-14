@@ -194,7 +194,9 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     // That is found out by looking, at rest, and then kept, so nothing flips back and forth.
     val config = androidx.compose.ui.platform.LocalConfiguration.current
     var tables by remember(names, now.size, config.screenHeightDp, config.fontScale) { mutableStateOf(true) }
-    val keyboardUp = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val ime = androidx.compose.foundation.layout.WindowInsets.ime
+    val density = LocalDensity.current
+    val keyboardUp by remember(ime, density) { androidx.compose.runtime.derivedStateOf { ime.getBottom(density) > 0 } }
 
     // Where the travelling name starts (its row at rest) and ends (the top line), in this screen's coordinates.
     var frame by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
@@ -265,7 +267,6 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
     }
 
     val hole = rememberHole()
-    val density = LocalDensity.current
     // Arriving from the lock screen: everything fades and rises in, top to bottom, a beat apart.
     val arrival = remember { androidx.compose.animation.core.Animatable(if (TogetherLayout.freshStart) 0f else 1f) }
     // Starting up: after Android's plain black start-up screen, the halo opens and everything arrives.
@@ -538,7 +539,7 @@ private fun NowPager(
             pager, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp), pageSpacing = 16.dp,
             beyondViewportPageCount = count, verticalAlignment = Alignment.Top,
         ) { page ->
-            val number = "%02d / %02d".format(page + 1, count)
+            val number = "%02d / %02d".format(java.util.Locale.ROOT, page + 1, count)
             val item = items.getOrNull(page)
             when {
                 page == count - 1 -> WeekCard(week, number, tables, Modifier.testTag("week").then(card(page)))
@@ -578,7 +579,7 @@ private fun NowPager(
                         .semantics { contentDescription = "Card ${i + 1} of $count" }
                         .testTag("tab-${i + 1}"),
                     contentAlignment = Alignment.Center,
-                ) { Text("%02d".format(i + 1), style = Paper.Tab.copy(color = ink)) }
+                ) { Text("%02d".format(java.util.Locale.ROOT, i + 1), style = Paper.Tab.copy(color = ink)) }
             }
         }
     }
