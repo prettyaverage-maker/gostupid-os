@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GoStupid music</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#f4f4f4}a:hover{color:#ffffff}
+.ring{position:absolute;border-radius:50%;border-style:dotted;border-color:#f4f4f4;animation:turn 40s linear infinite}
+.np,.np .m{transition:all .46s cubic-bezier(.22,1,.36,1)}
+.np .late{transition:opacity .2s ease .26s}
+.np.shut .late{transition:opacity .1s ease}
+.np .mk{transition:clip-path .3s cubic-bezier(.65,0,.35,1)}
+.op{transition:all .46s cubic-bezier(.22,1,.36,1),scale .16s cubic-bezier(.22,1,.36,1)}
+.op:active{scale:.94}
+.liked svg{animation:beat .34s cubic-bezier(.3,1.4,.5,1)}
+.groove{position:absolute;box-sizing:border-box;border-radius:50%;border:2px dotted #f4f4f4}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes beat{38%{scale:1.34}}
+@media (prefers-reduced-motion:reduce){.ring{animation:none}.np,.np .m,.op{transition-duration:.16s}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif">
+
+<div aria-hidden="true" style="position: absolute; left: 3px; top: 3px; width: 56px; height: 56px">
+<span class="ring" style="left: 2px; top: 2px; width: 48px; height: 48px; border-width: 2px; opacity: 0.9"></span>
+<span style="position: absolute; left: 19px; top: 19px; width: 18px; height: 18px; border-radius: 50%; background: #000000; box-shadow: 0 0 0 1px #1f1f1f"></span>
+</div>
+<a href="Main.dc.html" aria-label="Back to home" style="position: absolute; left: 64px; top: 9px; height: 44px; padding: 0 4px; font: 400 22px/44px Outfit, sans-serif; letter-spacing: -0.01em; text-decoration: none">music</a>
+<div style="position: absolute; right: 24px; top: 23px; font: 400 11px/16px 'JetBrains Mono', monospace; letter-spacing: 0.06em; color: #8c8c8c">22:14 · 84%</div>
+
+<div style="position: absolute; left: 24px; right: 24px; top: 68px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c"><span>08 / MUSIC</span><span>ON THIS PHONE</span></div>
+<div style="display: flex; flex-direction: column">
+<button style="display: flex; align-items: baseline; justify-content: space-between; height: 54px; padding: 0; border: 0; background: none; color: #f4f4f4; text-align: left; cursor: pointer"><span style="font: 400 26px/54px Outfit, sans-serif; letter-spacing: -0.02em">Liked songs</span><span style="font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c">214 SONGS</span></button>
+<button style="display: flex; align-items: baseline; justify-content: space-between; height: 54px; padding: 0; border: 0; background: none; color: #f4f4f4; text-align: left; cursor: pointer"><span style="font: 400 26px/54px Outfit, sans-serif; letter-spacing: -0.02em">Slow mornings</span><span style="font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c">38 SONGS</span></button>
+<button style="display: flex; align-items: baseline; justify-content: space-between; height: 54px; padding: 0; border: 0; background: none; color: #f4f4f4; text-align: left; cursor: pointer"><span style="font: 400 26px/54px Outfit, sans-serif; letter-spacing: -0.02em">Night ferry</span><span style="font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c">52 SONGS</span></button>
+<button style="display: flex; align-items: baseline; justify-content: space-between; height: 54px; padding: 0; border: 0; background: none; color: #f4f4f4; text-align: left; cursor: pointer"><span style="font: 400 26px/54px Outfit, sans-serif; letter-spacing: -0.02em">Kitchen radio</span><span style="font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c">PODCAST · 3 NEW</span></button>
+<button style="display: flex; align-items: baseline; justify-content: space-between; height: 54px; padding: 0; border: 0; background: none; color: #f4f4f4; text-align: left; cursor: pointer"><span style="font: 400 26px/54px Outfit, sans-serif; letter-spacing: -0.02em">Long run</span><span style="font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c">27 SONGS</span></button>
+</div>
+<div><button style="padding: 19px 0 8px; border: 0; border-bottom: 1.5px solid #f4f4f4; background: none; color: #f4f4f4; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; cursor: pointer">SEARCH</button></div>
+</div>
+
+<sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ flip }}" aria-label="Collapse the player" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; padding: 0; border: 0; background: none; cursor: default"></button>
+</sc-if>
+
+<div class="np {{shutCls}}" style="position: absolute; left: 16px; bottom: 24px; width: 358px; height: {{v.boxH}}px; border-radius: {{v.boxR}}px; background: #111111; overflow: hidden">
+<span class="m" aria-hidden="true" style="position: absolute; left: 12px; top: 12px; width: {{v.art}}px; height: {{v.art}}px; border-radius: {{v.artR}}px; background: #1c1c1c; overflow: hidden"><span class="groove" style="left: 10%; top: 10%; width: 80%; height: 80%"></span><span class="groove" style="left: 27%; top: 27%; width: 46%; height: 46%; opacity: 0.5"></span><span style="position: absolute; left: 44%; top: 44%; width: 12%; height: 12%; border-radius: 50%; background: #f4f4f4"></span></span>
+<span class="m" style="position: absolute; left: {{v.sayL}}px; top: 12px; width: {{v.sayW}}px; height: {{v.art}}px; display: flex; flex-direction: column; justify-content: center; gap: 2px; pointer-events: none">
+<span class="m" style="font-weight: 500; font-size: {{v.titleF}}px; line-height: 1.25; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Low Tide</span>
+<span class="m" style="font-size: {{v.byF}}px; line-height: 1.25; color: #8c8c8c; white-space: nowrap">Marlow Quartet</span>
+</span>
+<span class="m" style="position: absolute; left: 12px; top: {{v.railT}}px; width: 334px; display: flex; flex-direction: column; gap: 8px; pointer-events: none">
+<span style="display: block; height: 3px; border-radius: 2px; background: #2b2b2b; overflow: hidden"><span style="display: block; width: {{pct}}%; height: 3px; border-radius: 2px; background: #f4f4f4"></span></span>
+<span class="late" style="display: flex; justify-content: space-between; font: 400 12px/12px Outfit, sans-serif; font-variant-numeric: tabular-nums; color: #8c8c8c; opacity: {{v.lateO}}"><span>{{gone}}</span><span>{{left}}</span></span>
+</span>
+<button class="m" onClick="{{ flip }}" aria-expanded="{{openA}}" aria-label="{{tapLabel}}" style="position: absolute; left: {{v.tapL}}px; top: {{v.tapT}}px; width: {{v.tapW}}px; height: {{v.tapH}}px; padding: 0; border: 0; background: none; cursor: pointer"></button>
+<button class="late {{likedCls}}" onClick="{{ like }}" aria-pressed="{{likedA}}" aria-label="Like this song" style="position: absolute; left: 304px; top: 6px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: {{heartInk}}; display: grid; place-items: center; cursor: pointer; opacity: {{v.lateO}}; pointer-events: {{v.latePe}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="{{heartFill}}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C6.5 16.4 3 13.2 3 9.3C3 6.6 5.1 4.5 7.7 4.5C9.4 4.5 11 5.4 12 6.8C13 5.4 14.6 4.5 16.3 4.5C18.9 4.5 21 6.6 21 9.3C21 13.2 17.5 16.4 12 20.5Z"></path></svg></button>
+<span class="m" style="position: absolute; left: {{v.opsX}}px; top: {{v.opsY}}px; display: flex; align-items: center; gap: {{v.gap}}px; translate: -50% -50%">
+<button class="op" onClick="{{ restart }}" aria-label="Restart" style="flex: none; width: {{v.side}}px; height: {{v.side}}px; padding: 0; border: 0; border-radius: 50%; background: none; color: #f4f4f4; display: grid; place-items: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M19 5v14L8 12z"></path><path d="M5 5v14"></path></svg></button>
+<button class="op" onClick="{{ play }}" aria-pressed="{{goingA}}" aria-label="{{playLabel}}" style="flex: none; position: relative; width: {{v.lead}}px; height: {{v.lead}}px; padding: 0; border: 0; border-radius: 50%; background: #f4f4f4; cursor: pointer"><span aria-hidden="true" style="position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; translate: -50% -50%"><span class="mk" style="position: absolute; left: 0; top: 0; width: 20px; height: 20px; background: #0c0c0c; clip-path: {{markL}}"></span><span class="mk" style="position: absolute; left: 0; top: 0; width: 20px; height: 20px; background: #0c0c0c; clip-path: {{markR}}"></span></span></button>
+<button class="op" onClick="{{ restart }}" aria-label="Next" style="flex: none; width: {{v.side}}px; height: {{v.side}}px; padding: 0; border: 0; border-radius: 50%; background: none; color: #f4f4f4; display: grid; place-items: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 5v14l11-7z"></path><path d="M19 5v14"></path></svg></button>
+</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+componentWillUnmount() { clearInterval(this._iv); }
+renderVals() {
+const s = this.state || {};
+const open = !!s.open, going = !!s.going, liked = !!s.liked;
+const at = s.at == null ? 52 : s.at, total = 214;
+const mix = (a, b) => (open ? b : a);
+const clock = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+return {
+open: open,
+openA: open ? 'true' : 'false',
+shutCls: open ? '' : 'shut',
+tapLabel: open ? 'Collapse the player' : 'Open the player',
+v: {
+boxH: mix(92, 213), boxR: mix(22.67, 28), art: mix(48, 72), artR: mix(10.67, 16),
+sayL: mix(72, 96), sayW: mix(138, 206), titleF: mix(15, 17), byF: mix(13, 14),
+railT: mix(77, 106), opsX: mix(282, 179), opsY: mix(36, 173),
+side: mix(40, 44), lead: mix(44, 56), gap: mix(2, 14),
+tapL: mix(0, 12), tapT: mix(0, 12), tapW: mix(358, 334), tapH: mix(92, 72),
+lateO: open ? 1 : 0, latePe: open ? 'auto' : 'none',
+},
+pct: ((at / total) * 100).toFixed(2),
+gone: clock(at),
+left: '−' + clock(total - at),
+goingA: going ? 'true' : 'false',
+playLabel: going ? 'Pause' : 'Play',
+markL: going ? 'polygon(25% 17%, 42% 17%, 42% 83%, 25% 83%)' : 'polygon(27% 17%, 55% 33%, 55% 67%, 27% 83%)',
+markR: going ? 'polygon(58% 17%, 75% 17%, 75% 83%, 58% 83%)' : 'polygon(55% 33%, 83% 50%, 83% 50%, 55% 67%)',
+likedA: liked ? 'true' : 'false',
+likedCls: liked ? 'liked' : '',
+heartInk: liked ? '#f4f4f4' : '#8c8c8c',
+heartFill: liked ? '#f4f4f4' : 'none',
+flip: () => this.setState({ open: !open }),
+like: () => this.setState({ liked: !liked }),
+restart: () => this.setState({ at: 0 }),
+play: () => {
+clearInterval(this._iv);
+if (!going) this._iv = setInterval(() => { const a = (this.state || {}).at; const now = a == null ? 52 : a; this.setState({ at: now >= total ? 0 : now + 1 }); }, 1000);
+this.setState({ going: !going });
+},
+};
+}
+}
+</script>
+</body>
+</html>

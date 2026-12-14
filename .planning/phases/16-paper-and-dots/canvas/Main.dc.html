@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GoStupid home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#f4f4f4}a:hover{color:#ffffff}
+.ring{position:absolute;border-radius:50%;border-style:dotted;border-color:#f4f4f4;animation:turn 40s linear infinite}
+.ring.back{animation-direction:reverse;animation-duration:64s}
+.tab{transition:color .16s ease}
+.glow{animation:breathe 3.2s ease-in-out infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes breathe{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.ring,.glow{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif">
+
+<div aria-hidden="true" style="position: absolute; left: 3px; top: 3px; width: 56px; height: 56px">
+<span class="ring" style="left: 2px; top: 2px; width: 48px; height: 48px; border-width: 2px; opacity: 0.9"></span>
+<span class="ring back" style="left: 10px; top: 10px; width: 33px; height: 33px; border-width: 1.5px; opacity: 0.45"></span>
+<span style="position: absolute; left: 19px; top: 19px; width: 18px; height: 18px; border-radius: 50%; background: #000000; box-shadow: 0 0 0 1px #1f1f1f"></span>
+</div>
+
+<button style="position: absolute; left: 64px; top: 9px; height: 44px; padding: 0 4px; border: 0; background: none; color: #8c8c8c; font: 400 22px/44px Outfit, sans-serif; letter-spacing: -0.01em; cursor: pointer">say it</button>
+<div style="position: absolute; right: 24px; top: 23px; font: 400 11px/16px 'JetBrains Mono', monospace; letter-spacing: 0.06em; color: #8c8c8c">22:14 · 84%</div>
+
+<div style="position: absolute; left: 16px; right: 16px; top: 64px; display: flex; flex-direction: column; gap: 4px">
+
+<sc-if value="{{one}}" hint-placeholder-val="{{ true }}">
+<section style="box-sizing: border-box; padding: 20px; border-radius: 28px; background: #111111; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<span class="glow" aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #ff453a; filter: blur(5px)"></span>
+<div style="text-align: right; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c">01 / 04<br>MISSED CALL</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font: 500 36px/40px Outfit, sans-serif; letter-spacing: -0.03em">Maya called</h1>
+<div style="font: 400 16px/22px Outfit, sans-serif; color: #8c8c8c">mobile, rang twice</div>
+</div>
+<div style="height: 1px; background: #262626"></div>
+<div style="display: grid; grid-template-columns: 96px 1fr; row-gap: 5px; font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.12em">
+<span style="color: #8c8c8c">WHEN</span><span>10:23 TODAY</span>
+<span style="color: #8c8c8c">NUMBER</span><span>+61 412 555 019</span>
+<span style="color: #8c8c8c">LAST SPOKE</span><span>2 DAYS AGO</span>
+</div>
+<div style="display: flex; gap: 28px">
+<a href="Call.dc.html" style="display: inline-block; padding: 19px 0 8px; border-bottom: 1.5px solid #f4f4f4; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; text-decoration: none">CALL</a>
+<a href="Messages.dc.html" style="display: inline-block; padding: 19px 0 8px; border-bottom: 1.5px solid #f4f4f4; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; text-decoration: none">TEXT</a>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{two}}" hint-placeholder-val="{{ false }}">
+<section style="box-sizing: border-box; padding: 20px; border-radius: 28px; background: #111111; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c"><span>02 / 04</span><span>THIS PHONE</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font: 500 28px/32px Outfit, sans-serif; letter-spacing: -0.03em">This week</h1>
+<div style="font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.12em; color: #8c8c8c">PICK-UPS, HOUR BY HOUR</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-left: 16px; font: 400 9px/12px 'JetBrains Mono', monospace; letter-spacing: 0.1em; color: #8c8c8c"><span>00</span><span>06</span><span>12</span><span>18</span></div>
+<div style="display: flex; gap: 4px">
+<div aria-hidden="true" style="width: 12px; display: grid; grid-template-rows: repeat(7, 13px); align-items: center; font: 400 9px/13px 'JetBrains Mono', monospace; color: #8c8c8c"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+<div role="img" aria-label="Pick-ups by hour for each day this week. Busiest on Friday evening." style="flex-grow: 1; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); grid-auto-rows: 13px; align-items: center; justify-items: center">
+<sc-for list="{{week}}" as="c" hint-placeholder-count="24">
+<span style="width: {{c.s}}px; height: {{c.s}}px; border-radius: 50%; background: {{c.bg}}"></span>
+</sc-for>
+</div>
+</div>
+<div aria-hidden="true" style="display: flex; align-items: center; gap: 6px; margin-left: 16px; font: 400 9px/12px 'JetBrains Mono', monospace; letter-spacing: 0.1em; color: #8c8c8c"><span>LESS</span><span style="width: 8px; height: 8px; border-radius: 50%; background: #2e2e2e"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #5c5c5c"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #9a9a9a"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #f4f4f4"></span><span>MORE</span></div>
+</div>
+<div style="height: 1px; background: #262626"></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.12em; color: #8c8c8c">TOTAL</span><span style="font: 400 24px/28px Outfit, sans-serif; letter-spacing: -0.02em">84</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.12em; color: #8c8c8c">BUSIEST</span><span style="font: 400 24px/28px Outfit, sans-serif; letter-spacing: -0.02em">Friday</span></div>
+</div>
+</section>
+</sc-if>
+
+<div style="display: flex; gap: 4px; padding-left: 8px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<button class="tab" onClick="{{ t.go }}" aria-label="{{t.label}}" aria-pressed="{{t.on}}" style="width: 44px; height: 44px; padding: 0; border: 0; background: none; color: {{t.ink}}; font: 500 11px/44px 'JetBrains Mono', monospace; letter-spacing: 0.14em; cursor: pointer">{{t.n}}</button>
+</sc-for>
+</div>
+</div>
+
+<nav aria-label="Tools" style="position: absolute; left: 24px; right: 24px; bottom: 22px; display: flex; flex-direction: column; gap: 5px">
+<a href="Call.dc.html" aria-label="phone, something waiting" style="display: flex; align-items: center; justify-content: space-between; height: 52px; font: 400 34px/52px Outfit, sans-serif; letter-spacing: -0.02em; text-decoration: none">phone<span aria-hidden="true" style="width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #ff453a; box-shadow: 0 0 12px 3px rgba(255, 69, 58, 0.55)"></span></a>
+<a href="Messages.dc.html" aria-label="messages, something waiting" style="display: flex; align-items: center; justify-content: space-between; height: 52px; font: 400 34px/52px Outfit, sans-serif; letter-spacing: -0.02em; text-decoration: none">messages<span aria-hidden="true" style="width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #ff453a; box-shadow: 0 0 12px 3px rgba(255, 69, 58, 0.55)"></span></a>
+<a href="Main.dc.html" style="display: flex; align-items: center; height: 52px; font: 400 34px/52px Outfit, sans-serif; letter-spacing: -0.02em; text-decoration: none">camera</a>
+<a href="Note.dc.html" style="display: flex; align-items: center; height: 52px; font: 400 34px/52px Outfit, sans-serif; letter-spacing: -0.02em; text-decoration: none">notes</a>
+<a href="Maps.dc.html" style="display: flex; align-items: center; height: 52px; font: 400 34px/52px Outfit, sans-serif; letter-spacing: -0.02em; text-decoration: none">maps</a>
+<a href="Music.dc.html" style="display: flex; align-items: center; height: 52px; font: 400 34px/52px Outfit, sans-serif; letter-spacing: -0.02em; text-decoration: none">music</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const page = (this.state || {}).page || 1;
+if (!this._week) this._week = this.week();
+const tabs = [1, 2, 3, 4].map((n) => ({
+n: '0' + n,
+label: 'Card ' + n + ' of 4',
+on: n === page ? 'true' : 'false',
+ink: n === page ? '#f4f4f4' : '#8c8c8c',
+go: () => { if (n < 3) this.setState({ page: n }); },
+}));
+return { one: page === 1, two: page === 2, tabs: tabs, week: this._week };
+}
+week() {
+const tones = ['#3a3a3a', '#2e2e2e', '#5c5c5c', '#9a9a9a', '#f4f4f4'];
+const day = [0, 0, 0, 0, 0, 0, 1, 2, 3, 2, 1, 1, 3, 2, 1, 1, 2, 3, 4, 3, 2, 2, 1, 0];
+const out = [];
+for (let d = 0; d < 7; d++) {
+for (let h = 0; h < 24; h++) {
+const n = Math.abs(Math.sin((d + 1) * 12.9898 + h * 78.233) * 43758.5453) % 1;
+let lvl = d > 4 ? (n > 0.86 ? 1 : 0) : Math.max(0, Math.min(4, day[h] + (n > 0.7 ? 1 : n < 0.2 ? -1 : 0)));
+if (d === 4 && h > 16 && h < 22) lvl = 4;
+const peak = d === 4 && h === 19;
+out.push({ s: lvl === 0 ? 3 : 8, bg: peak ? '#ff453a' : tones[lvl] });
+}
+}
+return out;
+}
+}
+</script>
+</body>
+</html>

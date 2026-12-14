@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GoStupid call</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0c0c0c}a:hover{color:#000000}
+.ring{position:absolute;border-radius:50%;border-style:dotted;border-color:#f4f4f4;animation:turn 40s linear infinite}
+.who{position:absolute;left:0;top:0;width:96px;display:flex;flex-direction:column;align-items:center;gap:10px;transition:transform .5s cubic-bezier(.3,1.3,.5,1),opacity .2s ease}
+.face{width:90px;height:90px;display:grid;grid-template-columns:repeat(9,10px);grid-auto-rows:10px;align-items:center;justify-items:center}
+.lk{border-radius:50%;background:#f4f4f4}
+.talk .lk{animation:wave 1.1s ease-in-out infinite}
+.nm{transition:color .16s ease}
+.key{transition:background-color .22s ease,color .22s ease,transform .16s cubic-bezier(.22,1,.36,1)}
+.key:active{transform:scale(.94)}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes wave{50%{transform:scale(1.6)}}
+@media (prefers-reduced-motion:reduce){.ring,.talk .lk{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif">
+
+<div aria-hidden="true" style="position: absolute; left: 3px; top: 3px; width: 56px; height: 56px">
+<span class="ring" style="left: 2px; top: 2px; width: 48px; height: 48px; border-width: 2px; opacity: 0.9"></span>
+<span style="position: absolute; left: 19px; top: 19px; width: 18px; height: 18px; border-radius: 50%; background: #000000; box-shadow: 0 0 0 1px #1f1f1f"></span>
+</div>
+<div style="position: absolute; left: 68px; top: 9px; font: 400 22px/44px Outfit, sans-serif; letter-spacing: -0.01em">phone</div>
+<div style="position: absolute; right: 24px; top: 23px; font: 400 11px/16px 'JetBrains Mono', monospace; letter-spacing: 0.06em; color: #8c8c8c">22:14 · 84%</div>
+
+<section style="position: absolute; left: 16px; right: 16px; top: 64px; box-sizing: border-box; padding: 20px; border-radius: 28px; background: #111111; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c"><span>03 / CALL</span><span style="color: #f4f4f4">{{time}}</span></div>
+<h1 style="margin: 0; font: 500 30px/34px Outfit, sans-serif; letter-spacing: -0.03em">{{title}}</h1>
+
+<div style="position: relative; height: 136px">
+<div class="who {{p0.cls}}" style="transform: translateX({{p0.x}}px) scale({{p0.k}}); opacity: {{p0.o}}">
+<div class="face" role="img" aria-label="Marcus, drawn in dots"><sc-for list="{{ p0.cells }}" as="c" hint-placeholder-count="9"><span class="lk" style="width: {{c.s}}px; height: {{c.s}}px; animation-delay: {{c.d}}"></span></sc-for></div>
+<div class="nm" style="font: 500 16px/20px Outfit, sans-serif; color: {{p0.ink}}">Marcus</div>
+</div>
+<div class="who {{p2.cls}}" style="transform: translateX({{p2.x}}px) scale({{p2.k}}); opacity: {{p2.o}}">
+<div class="face" role="img" aria-label="Toni, drawn in dots"><sc-for list="{{ p2.cells }}" as="c" hint-placeholder-count="9"><span class="lk" style="width: {{c.s}}px; height: {{c.s}}px; animation-delay: {{c.d}}"></span></sc-for></div>
+<div class="nm" style="font: 500 16px/20px Outfit, sans-serif; color: {{p2.ink}}">Toni</div>
+</div>
+<div class="who {{p1.cls}}" style="transform: translateX({{p1.x}}px) scale({{p1.k}}); opacity: {{p1.o}}">
+<div class="face" role="img" aria-label="You, drawn in dots"><sc-for list="{{ p1.cells }}" as="c" hint-placeholder-count="9"><span class="lk" style="width: {{c.s}}px; height: {{c.s}}px; animation-delay: {{c.d}}"></span></sc-for></div>
+<div class="nm" style="font: 500 16px/20px Outfit, sans-serif; color: {{p1.ink}}">You</div>
+</div>
+</div>
+
+<div style="height: 1px; background: #262626"></div>
+<div style="display: grid; grid-template-columns: 96px 1fr; row-gap: 5px; font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.12em">
+<span style="color: #8c8c8c">NUMBER</span><span>+61 412 555 019</span>
+<span style="color: #8c8c8c">LINE</span><span>MOBILE</span>
+<span style="color: #8c8c8c">STARTED</span><span>22:09</span>
+</div>
+</section>
+
+<div style="position: absolute; left: 16px; right: 16px; bottom: 96px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; font: 400 9px/12px 'JetBrains Mono', monospace; letter-spacing: 0.1em; color: #8c8c8c">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<button class="key" onClick="{{ mute }}" aria-label="Mute" aria-pressed="{{mutedA}}" style="width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: {{muteBg}}; color: {{muteInk}}; display: grid; place-items: center; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path><path d="M4 4l16 16" stroke-opacity="{{slashO}}"></path></svg>
+</button>MUTE</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<button class="key" aria-label="Keypad" style="width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: #1c1c1c; color: #f4f4f4; display: grid; place-items: center; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="1.8"></circle><circle cx="12" cy="5" r="1.8"></circle><circle cx="19" cy="5" r="1.8"></circle><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle><circle cx="5" cy="19" r="1.8"></circle><circle cx="12" cy="19" r="1.8"></circle><circle cx="19" cy="19" r="1.8"></circle></svg>
+</button>KEYPAD</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<button class="key" onClick="{{ speaker }}" aria-label="Speaker" aria-pressed="{{loudA}}" style="width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: {{loudBg}}; color: {{loudInk}}; display: grid; place-items: center; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor"></path><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"></path></svg>
+</button>SPEAKER</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<button class="key" onClick="{{ add }}" aria-label="Add someone to the call" aria-pressed="{{thirdA}}" style="width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: {{addBg}}; color: {{addInk}}; display: grid; place-items: center; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+</button>ADD</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<button class="key" aria-label="More" style="width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: #1c1c1c; color: #f4f4f4; display: grid; place-items: center; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"></circle><circle cx="12" cy="12" r="1.9"></circle><circle cx="19" cy="12" r="1.9"></circle></svg>
+</button>MORE</div>
+</div>
+
+<a class="key" href="Main.dc.html" style="position: absolute; left: 16px; right: 16px; bottom: 24px; height: 56px; border-radius: 28px; background: #ff453a; display: grid; place-items: center; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; text-decoration: none">END CALL</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+componentDidMount() {
+this._tick = setInterval(() => this.setState({ t: ((this.state || {}).t || 0) + 1 }), 1000);
+this._turn = setInterval(() => {
+const s = this.state || {};
+const room = s.third ? [0, 2, 1] : [0, 1];
+let next = room[(room.indexOf(s.talk || 0) + 1 + Math.floor(Math.random() * 2)) % room.length];
+if (s.muted && next === 1) next = 0;
+this.setState({ talk: next });
+}, 1700);
+}
+componentWillUnmount() { clearInterval(this._tick); clearInterval(this._turn); }
+face(name) {
+let h = 2166136261;
+for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619) >>> 0;
+const cells = [];
+for (let j = 0; j < 9; j++) {
+for (let i = 0; i < 9; i++) {
+const m = Math.min(i, 8 - i);
+const bit = ((h >>> ((j * 5 + m) % 29)) ^ (h >>> ((m * 7 + j * 3) % 31))) & 3;
+cells.push({ s: Math.hypot(i - 4, j - 4) > 4.4 ? 0 : [2, 4, 6, 8][bit], d: '-' + i * 90 + 'ms' });
+}
+}
+return cells;
+}
+renderVals() {
+const s = this.state || {};
+const third = !!s.third, muted = !!s.muted, loud = !!s.loud, talk = s.talk || 0;
+if (!this._f) this._f = [this.face('Marcus Vance'), this.face('You'), this.face('Toni McNally')];
+const xs = third ? [57, 261, 159] : [97, 221, 159];
+const who = (i) => {
+const here = i !== 2 || third;
+const live = here && talk === i && !(i === 1 && muted);
+return { cells: this._f[i], x: xs[i] - 48, k: !here ? 0.4 : third ? 0.86 : 1, o: !here ? 0 : i === 1 && muted ? 0.45 : 1, cls: live ? 'talk' : '', ink: live ? '#f4f4f4' : '#8c8c8c' };
+};
+const t = 272 + (s.t || 0);
+const on = (v) => (v ? '#f4f4f4' : '#1c1c1c');
+const ink = (v) => (v ? '#0c0c0c' : '#f4f4f4');
+return {
+p0: who(0), p1: who(1), p2: who(2),
+title: third ? 'Marcus and Toni' : 'Marcus Vance',
+time: String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'),
+slashO: muted ? 1 : 0, mutedA: muted ? 'true' : 'false', muteBg: on(muted), muteInk: ink(muted),
+loudA: loud ? 'true' : 'false', loudBg: on(loud), loudInk: ink(loud),
+thirdA: third ? 'true' : 'false', addBg: on(third), addInk: ink(third),
+mute: () => this.setState({ muted: !muted, talk: !muted && talk === 1 ? 0 : talk }),
+speaker: () => this.setState({ loud: !loud }),
+add: () => this.setState({ third: !third, talk: 0 }),
+};
+}
+}
+</script>
+</body>
+</html>

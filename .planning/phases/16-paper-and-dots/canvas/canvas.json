@@ -1,0 +1,35 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-14T11:50:00Z" },
+  "title": "GoStupid OS canvas",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "01 · Home", "is_interactive": true, "radius": 36 },
+    "Maps.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "02 · Maps", "is_interactive": true, "radius": 36 },
+    "Call.dc.html": { "x": 940, "y": 0, "w": 390, "h": 844, "title": "03 · Call", "is_interactive": true, "radius": 36 },
+    "Incoming.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 844, "title": "04 · Incoming call", "is_interactive": true, "radius": 36 },
+    "Messages.dc.html": { "x": 1880, "y": 0, "w": 390, "h": 844, "title": "05 · Messages", "is_interactive": true, "radius": 36 },
+    "Note.dc.html": { "x": 0, "y": 964, "w": 390, "h": 844, "title": "06 · Note", "is_interactive": true, "radius": 36 },
+    "Controls.dc.html": { "x": 470, "y": 964, "w": 390, "h": 844, "title": "07 · Controls", "is_interactive": true, "radius": 36 },
+    "Music.dc.html": { "x": 940, "y": 964, "w": 390, "h": 844, "title": "08 · Music", "is_interactive": true, "radius": 36 },
+    "Markets.dc.html": { "x": 1410, "y": 964, "w": 390, "h": 844, "title": "09 · Markets", "is_interactive": true, "radius": 36 },
+    "Wifi.dc.html": { "x": 1880, "y": 964, "w": 390, "h": 844, "title": "10 · Wi-Fi", "is_interactive": true, "radius": 36 }
+  },
+  "order": [
+    "Main.dc.html",
+    "Maps.dc.html",
+    "Call.dc.html",
+    "Incoming.dc.html",
+    "Messages.dc.html",
+    "Note.dc.html",
+    "Controls.dc.html",
+    "Music.dc.html",
+    "Markets.dc.html",
+    "Wifi.dc.html"
+  ],
+  "notes": {
+    "title": { "x": 0, "y": -300, "text": "GoStupid OS · screen by screen", "kind": "title1", "maxW": 2270 }
+  },
+  "designSystems": []
+}

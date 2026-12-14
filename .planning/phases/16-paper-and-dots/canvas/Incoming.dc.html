@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GoStupid incoming call</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#f4f4f4}a:hover{color:#ffffff}
+.halo{position:absolute;border-radius:50%;border-style:dotted;border-color:#f4f4f4;animation:turn 40s linear infinite}
+.ring{position:absolute;box-sizing:border-box;border-radius:50%;border-style:dotted;border-color:#f4f4f4;animation:ringing 2.4s ease-out infinite}
+.face{width:90px;height:90px;display:grid;grid-template-columns:repeat(9,10px);grid-auto-rows:10px;align-items:center;justify-items:center}
+.lk{border-radius:50%;background:#f4f4f4;animation:wave 1.6s ease-in-out infinite}
+.glow{animation:breathe 2.4s ease-in-out infinite}
+.cap{transition:width .45s cubic-bezier(.3,1.4,.5,1)}
+.cap.held{transition:none}
+.fade{transition:opacity .16s ease}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes ringing{0%{transform:scale(.9);opacity:0}25%{opacity:.9}100%{transform:scale(1.08);opacity:0}}
+@keyframes wave{50%{transform:scale(1.5)}}
+@keyframes breathe{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.halo,.ring,.lk,.glow{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif">
+
+<div aria-hidden="true" style="position: absolute; left: 3px; top: 3px; width: 56px; height: 56px">
+<span class="halo" style="left: 2px; top: 2px; width: 48px; height: 48px; border-width: 2px; opacity: 0.9"></span>
+<span style="position: absolute; left: 19px; top: 19px; width: 18px; height: 18px; border-radius: 50%; background: #000000; box-shadow: 0 0 0 1px #1f1f1f"></span>
+</div>
+<div style="position: absolute; left: 68px; top: 9px; font: 400 22px/44px Outfit, sans-serif; letter-spacing: -0.01em">phone</div>
+<div style="position: absolute; right: 24px; top: 23px; font: 400 11px/16px 'JetBrains Mono', monospace; letter-spacing: 0.06em; color: #8c8c8c">22:14 · 84%</div>
+
+<div aria-hidden="true" style="position: absolute; left: 0; top: 60px; width: 390px; height: 320px">
+<span class="ring" style="left: 55px; top: 20px; width: 280px; height: 280px; border-width: 2px; opacity: 0.25; animation-delay: 0.6s"></span>
+<span class="ring" style="left: 85px; top: 50px; width: 220px; height: 220px; border-width: 2px; opacity: 0.5; animation-delay: 0.3s"></span>
+<span class="ring" style="left: 115px; top: 80px; width: 160px; height: 160px; border-width: 3px; opacity: 0.9"></span>
+<span class="glow" style="position: absolute; left: 153px; top: 118px; width: 84px; height: 84px; border-radius: 50%; background: #ff453a; filter: blur(18px); opacity: 0.6"></span>
+</div>
+<div class="face" role="img" aria-label="Toni, drawn in dots" style="position: absolute; left: 150px; top: 175px"><sc-for list="{{cells}}" as="c" hint-placeholder-count="9"><span class="lk" style="width: {{c.s}}px; height: {{c.s}}px; animation-delay: {{c.d}}"></span></sc-for></div>
+
+<section style="position: absolute; left: 16px; right: 16px; top: 384px; box-sizing: border-box; padding: 20px; border-radius: 28px; background: #111111; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c"><span>04 / INCOMING</span><span>MOBILE</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font: 500 36px/40px Outfit, sans-serif; letter-spacing: -0.03em">Toni McNally</h1>
+<div style="font: 400 16px/22px Outfit, sans-serif; color: #8c8c8c">is calling you</div>
+</div>
+<div style="height: 1px; background: #262626"></div>
+<div style="display: grid; grid-template-columns: 96px 1fr; row-gap: 5px; font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.12em">
+<span style="color: #8c8c8c">NUMBER</span><span>+61 412 555 019</span>
+<span style="color: #8c8c8c">LAST SPOKE</span><span>3 WEEKS AGO</span>
+</div>
+</section>
+
+<div onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" style="position: absolute; left: 16px; bottom: 82px; width: 358px; height: 64px; border-radius: 32px; background: #161616; touch-action: none; user-select: none; -webkit-user-select: none">
+<div class="fade" style="position: absolute; left: 0; top: 0; width: 358px; height: 64px; display: grid; place-items: center; font: 500 15px/20px Outfit, sans-serif; letter-spacing: -0.01em; color: #8c8c8c; opacity: {{sayO}}; pointer-events: none">Slide to answer</div>
+<button class="cap {{capCls}}" onKeyDown="{{ key }}" aria-label="Slide to answer" style="position: absolute; left: 4px; top: 4px; width: {{capW}}px; height: 56px; padding: 0; border: 0; border-radius: 28px; background: #f4f4f4; color: #0c0c0c; cursor: grab">
+<span aria-hidden="true" style="position: absolute; right: 0; top: 0; width: 56px; height: 56px; display: grid; place-items: center; opacity: {{arrowO}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0c0c0c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+<span class="fade" style="position: absolute; left: 0; top: 0; width: 100%; height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 500 15px/20px Outfit, sans-serif; letter-spacing: -0.01em; white-space: nowrap; opacity: {{doneO}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0c0c0c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Answered</span>
+</button>
+</div>
+
+<div style="position: absolute; left: 24px; right: 24px; bottom: 22px; display: flex; justify-content: space-between">
+<a href="Main.dc.html" style="display: inline-block; padding: 19px 0 8px; border-bottom: 1.5px solid #f4f4f4; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; text-decoration: none">DECLINE</a>
+<a href="Messages.dc.html" style="display: inline-block; padding: 19px 0 8px; border-bottom: 1.5px solid #f4f4f4; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; text-decoration: none">TEXT INSTEAD</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+componentWillUnmount() { clearTimeout(this._t); }
+face(name) {
+let h = 2166136261;
+for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619) >>> 0;
+const cells = [];
+for (let j = 0; j < 9; j++) {
+for (let i = 0; i < 9; i++) {
+const m = Math.min(i, 8 - i);
+const bit = ((h >>> ((j * 5 + m) % 29)) ^ (h >>> ((m * 7 + j * 3) % 31))) & 3;
+cells.push({ s: Math.hypot(i - 4, j - 4) > 4.4 ? 0 : [2, 4, 6, 8][bit], d: '-' + Math.round(Math.hypot(i - 4, j - 4) * 180) + 'ms' });
+}
+}
+return cells;
+}
+down(e) {
+if ((this.state || {}).done) return;
+this._r = e.currentTarget.getBoundingClientRect();
+this._grab = null;
+this._held = true;
+try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { this._cap = false; }
+this.setState({ held: true });
+}
+move(e) {
+if (!this._held) return;
+const at = (e.clientX - this._r.left) / (this._r.width / 358 || 1);
+const x = (this.state || {}).x || 0;
+if (this._grab === null) { this._grab = at - x; return; }
+this.setState({ x: Math.max(0, Math.min(294, at - this._grab)) });
+}
+up() {
+if (!this._held) return;
+this._held = false;
+if (((this.state || {}).x || 0) >= 293) this.answer();
+else this.setState({ held: false, x: 0 });
+}
+answer() {
+this.setState({ held: false, done: true, x: 294 });
+clearTimeout(this._t);
+this._t = setTimeout(() => this.setState({ done: false, x: 0 }), 1900);
+}
+renderVals() {
+const s = this.state || {};
+const x = s.x || 0, done = !!s.done;
+if (!this._cells) this._cells = this.face('Toni McNally');
+const unit = (v) => Math.max(0, Math.min(1, v));
+return {
+cells: this._cells,
+capW: 56 + x,
+capCls: s.held ? 'held' : '',
+sayO: unit(1 - x / 162),
+arrowO: done ? 0 : unit(1 - (x - 162) / 118),
+doneO: done ? 1 : 0,
+down: (e) => this.down(e),
+move: (e) => this.move(e),
+up: () => this.up(),
+key: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.answer(); } },
+};
+}
+}
+</script>
+</body>
+</html>

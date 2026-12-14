@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GoStupid controls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#f4f4f4}a:hover{color:#ffffff}
+.ring{position:absolute;border-radius:50%;border-style:dotted;border-color:#f4f4f4;animation:turn 40s linear infinite}
+.sw{transition:color .16s ease}
+.track{display:flex;align-items:center;gap:4px;height:58px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:8px;outline-offset:6px}
+.track:focus-visible{outline:2px solid #f4f4f4}
+.bar{flex:none;width:3px;height:22px;border-radius:3px;transition:background-color .16s ease}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ring{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif">
+
+<div aria-hidden="true" style="position: absolute; left: 3px; top: 3px; width: 56px; height: 56px">
+<span class="ring" style="left: 2px; top: 2px; width: 48px; height: 48px; border-width: 2px; opacity: 0.9"></span>
+<span style="position: absolute; left: 19px; top: 19px; width: 18px; height: 18px; border-radius: 50%; background: #000000; box-shadow: 0 0 0 1px #1f1f1f"></span>
+</div>
+<a href="Main.dc.html" aria-label="Back to home" style="position: absolute; left: 64px; top: 9px; height: 44px; padding: 0 4px; font: 400 22px/44px Outfit, sans-serif; letter-spacing: -0.01em; text-decoration: none">controls</a>
+<div style="position: absolute; right: 24px; top: 23px; font: 400 11px/16px 'JetBrains Mono', monospace; letter-spacing: 0.06em; color: #8c8c8c">22:14 · 84%</div>
+
+<div style="position: absolute; left: 24px; right: 24px; top: 68px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c"><span>07 / CONTROLS</span><span>MON 14 DEC</span></div>
+
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{switches}}" as="w" hint-placeholder-count="6">
+<button class="sw" onClick="{{ w.flip }}" aria-pressed="{{w.pressed}}" style="display: flex; align-items: center; justify-content: space-between; width: 100%; height: 44px; padding: 0; border: 0; background: none; color: {{w.ink}}; text-align: left; cursor: pointer">
+<span style="font: 400 26px/44px Outfit, sans-serif; letter-spacing: -0.02em">{{w.name}}</span>
+<span style="font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.14em">{{w.says}}</span>
+</button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; margin-top: 6px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span id="lb" style="font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c">BRIGHTNESS</span><span style="font: 500 15px/18px Outfit, sans-serif; font-variant-numeric: tabular-nums">{{bright.value}}</span></div>
+<div class="track" role="slider" tabIndex="0" aria-labelledby="lb" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{bright.value}}" onPointerDown="{{ bright.down }}" onPointerMove="{{ bright.move }}" onPointerUp="{{ bright.up }}" onPointerCancel="{{ bright.up }}" onKeyDown="{{ bright.key }}">
+<sc-for list="{{ bright.bars }}" as="b" hint-placeholder-count="49"><span class="bar" style="transform: scaleY({{b.k}}); background-color: {{b.bg}}"></span></sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span id="lv" style="font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c">VOLUME</span><span style="font: 500 15px/18px Outfit, sans-serif; font-variant-numeric: tabular-nums">{{vol.value}}</span></div>
+<div class="track" role="slider" tabIndex="0" aria-labelledby="lv" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{vol.value}}" onPointerDown="{{ vol.down }}" onPointerMove="{{ vol.move }}" onPointerUp="{{ vol.up }}" onPointerCancel="{{ vol.up }}" onKeyDown="{{ vol.key }}">
+<sc-for list="{{ vol.bars }}" as="b" hint-placeholder-count="49"><span class="bar" style="transform: scaleY({{b.k}}); background-color: {{b.bg}}"></span></sc-for>
+</div>
+</div>
+
+<a href="Music.dc.html" aria-label="Now playing: Low Tide by Marlow Quartet. Open music." style="position: relative; display: block; height: 78px; margin-top: 6px; border-radius: 26px; background: #111111; text-decoration: none">
+<span aria-hidden="true" style="position: absolute; left: 14px; top: 12px; width: 44px; height: 44px; border-radius: 12px; background-color: #1c1c1c; background-image: radial-gradient(circle, #f4f4f4 1.2px, rgba(244, 244, 244, 0) 1.6px); background-size: 6px 6px; background-position: 1px 1px"></span>
+<span style="position: absolute; left: 70px; top: 13px; display: flex; flex-direction: column"><span style="font: 500 16px/22px Outfit, sans-serif; letter-spacing: -0.01em">Low Tide</span><span style="font: 400 13px/18px Outfit, sans-serif; color: #8c8c8c">Marlow Quartet</span></span>
+<span aria-hidden="true" style="position: absolute; right: 14px; top: 14px; display: flex; align-items: center; gap: 6px; color: #f4f4f4">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M19 5v14L8 12z"></path><path d="M5 5v14"></path></svg>
+<span style="width: 40px; height: 40px; border-radius: 50%; background: #f4f4f4; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="#0c0c0c"><rect x="6" y="4" width="4.5" height="16" rx="1.2"></rect><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"></rect></svg></span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 5v14l11-7z"></path><path d="M19 5v14"></path></svg>
+</span>
+<span aria-hidden="true" style="position: absolute; left: 14px; right: 14px; bottom: 11px; height: 3px; border-radius: 2px; background: #2b2b2b"><span style="display: block; width: 38%; height: 3px; border-radius: 2px; background: #f4f4f4"></span></span>
+</a>
+
+<div><a href="Wifi.dc.html" style="display: inline-block; padding: 19px 0 8px; border-bottom: 1.5px solid #f4f4f4; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; text-decoration: none">ALL SETTINGS</a></div>
+</div>
+
+<div aria-hidden="true" style="position: absolute; left: 173px; bottom: 14px; width: 44px; height: 4px; border-radius: 2px; background: #3a3a3a"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+componentWillUnmount() { cancelAnimationFrame(this._raf); }
+sl(id) {
+this._sl = this._sl || {};
+if (!this._sl[id]) this._sl[id] = { e: new Float32Array(49), at: id === 'b' ? 0.62 : 0.4, down: false, lastX: 0, lastT: 0, speed: 0, r: null };
+return this._sl[id];
+}
+to(id, f, speed) {
+const s = this.sl(id);
+f = Math.max(0, Math.min(1, f));
+const a = Math.round(s.at * 48), b = Math.round(f * 48);
+const push = 1 - Math.exp(-speed / 900);
+for (let i = Math.min(a, b); i <= Math.max(a, b); i++) s.e[i] = Math.max(s.e[i], push);
+s.at = f;
+this.loop();
+}
+loop() {
+if (this._raf) return;
+let prev = performance.now();
+const run = (now) => {
+const dt = Math.min(0.05, (now - prev) / 1000);
+prev = now;
+let live = false;
+const fall = Math.exp(-dt * 6.5);
+['b', 'v'].forEach((id) => {
+const s = this.sl(id);
+for (let i = 0; i < 49; i++) { s.e[i] *= fall; if (s.e[i] < 0.002) s.e[i] = 0; else live = true; }
+if (s.down) live = true;
+});
+this.setState({ f: ((this.state || {}).f || 0) + 1 });
+this._raf = live ? requestAnimationFrame(run) : 0;
+};
+this._raf = requestAnimationFrame(run);
+}
+handlers(id) {
+const s = this.sl(id);
+return {
+down: (e) => {
+s.r = e.currentTarget.getBoundingClientRect();
+s.down = true; s.lastX = e.clientX; s.lastT = performance.now(); s.speed = 0;
+try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { s.cap = false; }
+this.to(id, (e.clientX - s.r.left) / s.r.width, 0);
+},
+move: (e) => {
+if (!s.down) return;
+const now = performance.now();
+const dt = Math.max(0.008, (now - s.lastT) / 1000);
+const v = Math.abs(e.clientX - s.lastX) / (s.r.width / 339 || 1) / dt;
+s.speed = s.speed * 0.5 + v * 0.5; s.lastX = e.clientX; s.lastT = now;
+this.to(id, (e.clientX - s.r.left) / s.r.width, s.speed);
+},
+up: () => { s.down = false; },
+key: (e) => {
+const step = e.shiftKey ? 0.1 : 0.02;
+let next = null;
+if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = s.at + step;
+if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = s.at - step;
+if (next === null) return;
+e.preventDefault();
+this.to(id, next, 600);
+},
+};
+}
+slider(id) {
+const s = this.sl(id);
+this._h = this._h || {};
+if (!this._h[id]) this._h[id] = this.handlers(id);
+const lit = Math.round(s.at * 48), value = Math.round(s.at * 100);
+const bars = [];
+for (let i = 0; i < 49; i++) bars.push({ k: (1 + s.e[i] * 1.6).toFixed(3), bg: value > 0 && i <= lit ? '#f4f4f4' : '#454545' });
+return Object.assign({ bars: bars, value: value }, this._h[id]);
+}
+renderVals() {
+const on = (this.state || {}).on || { wifi: true, bt: false, data: true, air: false, torch: false, sound: true };
+const rows = [['wifi', 'wi-fi', 'THE LOFT', 'OFF'], ['bt', 'bluetooth', 'ON', 'OFF'], ['data', 'mobile data', 'ON', 'OFF'], ['air', 'airplane', 'ON', 'OFF'], ['torch', 'torch', 'ON', 'OFF'], ['sound', 'sound', 'RING', 'SILENT']];
+const switches = rows.map((r) => ({
+name: r[1],
+says: on[r[0]] ? r[2] : r[3],
+ink: on[r[0]] ? '#f4f4f4' : '#8c8c8c',
+pressed: on[r[0]] ? 'true' : 'false',
+flip: () => { const next = Object.assign({}, on); next[r[0]] = !on[r[0]]; this.setState({ on: next }); },
+}));
+return { switches: switches, bright: this.slider('b'), vol: this.slider('v') };
+}
+}
+</script>
+</body>
+</html>
