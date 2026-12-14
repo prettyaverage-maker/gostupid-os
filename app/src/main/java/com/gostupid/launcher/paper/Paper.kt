@@ -19,15 +19,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -142,29 +146,31 @@ fun Table(fields: List<Field>, modifier: Modifier = Modifier, keyWidth: Dp = 96.
 fun Hairline(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(1.dp).background(Paper.Rule))
 
 /**
- * The one red light: something is waiting. A soft disc [size] across, breathing gently. It is drawn with
- * a gradient, not a blur, and its glow runs a little past its box. [strength] dims the whole of it.
+ * The one red light: something is waiting. A soft disc [size] across, breathing gently unless told not
+ * to (keep [breathing] off while it can't be seen). It is drawn with a gradient, not a blur. Its glow
+ * runs a little past the box it is laid out in. [strength] dims the whole of it.
  */
 @Composable
-fun RedLight(modifier: Modifier = Modifier, size: Dp = 24.dp, strength: Float = 1f) {
+fun RedLight(modifier: Modifier = Modifier, size: Dp = 24.dp, strength: Float = 1f, breathing: Boolean = true) {
     // The board's breath: down to a little over half and back, 3.2 seconds in all, easing both ways.
-    val breath = rememberInfiniteTransition(label = "light").animateFloat(
+    val breath = if (!breathing) null else rememberInfiniteTransition(label = "light").animateFloat(
         1f, .55f, infiniteRepeatable(tween(1600, easing = CubicBezierEasing(.42f, 0f, .58f, 1f)), RepeatMode.Reverse), label = "breath",
     )
-    Canvas(modifier.size(size)) {
-        // What a disc this size looks like under the board's blur: nearly full at the heart, half at
-        // its own edge, gone at not quite twice its radius.
-        val reach = this.size.minDimension / 2f * 22f / 12f
-        val a = breath.value * strength
-        drawCircle(
-            Brush.radialGradient(
-                0f to Paper.Red.copy(alpha = .94f * a), .27f to Paper.Red.copy(alpha = .9f * a), .545f to Paper.Red.copy(alpha = .5f * a),
-                .77f to Paper.Red.copy(alpha = .16f * a), 1f to Paper.Red.copy(alpha = 0f),
-                center = center, radius = reach,
-            ),
-            reach,
-        )
-    }
+    Spacer(
+        // Laid out as the disc, drawn in a layer of its own that takes in the glow: a breath then redraws
+        // this much of the screen and no more.
+        modifier.size(size).wrapContentSize(unbounded = true).size(size * (22f / 12f)).graphicsLayer { clip = true }.drawWithCache {
+            // What a disc looks like under the board's blur: nearly full at the heart, half at its own
+            // edge (12 parts of the 22 drawn), gone at not quite twice its radius.
+            val reach = this.size.minDimension / 2f
+            val glow = Brush.radialGradient(
+                0f to Paper.Red.copy(alpha = .94f), .27f to Paper.Red.copy(alpha = .9f), .545f to Paper.Red.copy(alpha = .5f),
+                .77f to Paper.Red.copy(alpha = .16f), 1f to Paper.Red.copy(alpha = 0f),
+                center = this.size.center, radius = reach,
+            )
+            onDrawBehind { drawCircle(glow, reach, alpha = ((breath?.value ?: 1f) * strength).coerceIn(0f, 1f)) }
+        },
+    )
 }
 
 /** Where a dot sits on a ring: [degrees] round from three o'clock, clockwise. */

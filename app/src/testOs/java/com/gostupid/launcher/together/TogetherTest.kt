@@ -48,7 +48,13 @@ import org.robolectric.annotation.GraphicsMode
 private val NOW = 1_765_000_000_000L
 private val people = listOf(Person("Maya Chen", "+61400000001"), Person("Dad", "+61400000002"), Person("Marcus Lee", "+61400000005"))
 
-private fun sample(now: Long = System.currentTimeMillis()) = HomeData(
+private val sydney = java.util.TimeZone.getTimeZone("Australia/Sydney")
+/** A moment in December 2026, in Sydney. */
+private fun dec(day: Int, h: Int, m: Int = 0) = java.util.Calendar.getInstance(sydney).apply { clear(); set(2026, java.util.Calendar.DECEMBER, day, h, m) }.timeInMillis
+/** A Monday afternoon. */
+private val MONDAY = dec(14, 14, 10)
+
+private fun sample(now: Long = MONDAY) = HomeData(
     recents = listOf(
         RecentCall("+61400000001", "Maya Chen", CallKind.Missed, now - 3_600_000, 0),
         RecentCall("+61400000002", "Dad", CallKind.Outgoing, now - 86_400_000, 300),
@@ -65,12 +71,6 @@ private fun sample(now: Long = System.currentTimeMillis()) = HomeData(
     people = people,
     at = now,
 )
-
-private val sydney = java.util.TimeZone.getTimeZone("Australia/Sydney")
-/** A moment in December 2026, in Sydney. */
-private fun dec(day: Int, h: Int, m: Int = 0) = java.util.Calendar.getInstance(sydney).apply { clear(); set(2026, java.util.Calendar.DECEMBER, day, h, m) }.timeInMillis
-/** A Monday afternoon. */
-private val MONDAY = dec(14, 14, 10)
 
 /** A week of pick-ups as a phone might have them: mornings, lunch and evenings, a quiet weekend, Friday night the busiest. */
 private fun busyWeek(): com.gostupid.launcher.system.Week {
@@ -287,8 +287,7 @@ class TogetherScreenshotTest {
     /** Each thing that needs you is a card: what it is, what is known of it, what you can do. The numbers under it turn the page. */
     @Test
     fun whatNeedsYouIsACardForEachThing() {
-        val now = System.currentTimeMillis()
-        val data = sample(now).let { it.copy(recents = it.recents + RecentCall("+61400000001", "Maya Chen", CallKind.Incoming, now - 48 * 3_600_000, 320)) }
+        val data = sample().let { it.copy(recents = it.recents + RecentCall("+61400000001", "Maya Chen", CallKind.Incoming, MONDAY - 48 * 3_600_000, 320)) }
         show(data = data)
         compose.onNodeWithText("01 / 05").assertIsDisplayed()
         compose.onNodeWithText("MISSED CALL").assertIsDisplayed()

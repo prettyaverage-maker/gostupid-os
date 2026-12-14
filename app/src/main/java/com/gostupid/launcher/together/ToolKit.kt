@@ -1,6 +1,5 @@
 package com.gostupid.launcher.together
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -53,18 +54,20 @@ object Look {
 /** The one dot: something here is waiting for you. It glows softly, a little way past its own box. */
 @Composable
 fun Dot(modifier: Modifier = Modifier) {
-    Canvas(modifier.size(13.dp)) {
-        // The board's dot: 9dp of red, and around it what a 12dp blur of the same red would leave.
-        val reach = 19.dp.toPx()
-        drawCircle(
-            Brush.radialGradient(
+    Spacer(
+        modifier.size(13.dp).drawWithCache {
+            // The board's dot: 9dp of red, and around it what a 12dp blur of the same red would leave.
+            val reach = 19.dp.toPx()
+            val glow = Brush.radialGradient(
                 0f to Look.Alert.copy(alpha = .3f), .39f to Look.Alert.copy(alpha = .22f), .69f to Look.Alert.copy(alpha = .08f), 1f to Look.Alert.copy(alpha = 0f),
-                center = center, radius = reach,
-            ),
-            reach,
-        )
-        drawCircle(Look.Alert, 4.5.dp.toPx())
-    }
+                center = size.center, radius = reach,
+            )
+            onDrawBehind {
+                drawCircle(glow, reach)
+                drawCircle(Look.Alert, 4.5.dp.toPx())
+            }
+        },
+    )
 }
 
 /** A row in a list: a name, a small line under it, and maybe a time on the right. No lines between rows. */

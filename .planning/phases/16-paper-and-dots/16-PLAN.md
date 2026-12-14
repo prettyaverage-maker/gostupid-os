@@ -3,8 +3,8 @@
 **Asked for (2026-12-14):** a new look and nine new interactions, worked through on a design canvas
 one screen at a time, each going into the OS once it is agreed.
 
-Canvas: https://claude.ai/artifact/26U3J1WEUcNYMHy6DjeTYv (ten boards, 2026-12-14). Nothing in the app
-has changed yet.
+Canvas: https://claude.ai/artifact/26U3J1WEUcNYMHy6DjeTYv (ten boards, 2026-12-14). What is in the app
+so far is in the Slices table at the end; how each slice is built is in `16-BUILD.md`.
 
 ## Where it comes from
 
@@ -73,11 +73,31 @@ To prove on a phone: frame rate while panning; whether Google's map view can sit
 
 | # | What | Status |
 |---|------|--------|
-| 16-01 | Kit: the numbers above as tokens, the card and table, the ring of dots, and the nine blocks as Compose pieces with tests | planned |
-| 16-02 | Home and Controls | planned |
+| 16-01 | Kit: the numbers above as tokens, the card and table, the ring of dots, and the nine blocks as Compose pieces with tests | built, not yet tried on a phone: `paper/Paper.kt` (tokens, card, header, table, hairline, red light, ring of dots) and the wake slider. The other eight blocks are built with their screens, 16-03 to 16-05 |
+| 16-02 | Home and Controls | built, not yet tried on a phone |
 | 16-03 | Call and Incoming call | planned |
 | 16-04 | Note and Messages | planned |
 | 16-05 | Music, Markets, Wi-Fi | planned |
 | 16-06 | Maps in dots, with the fold | planned |
 
 Order is the user's to set from the canvas.
+
+## Decided while building 16-01 and 16-02 (to confirm on a phone)
+
+- The red light is only on a card that is waiting (a missed call, a new message), as the dots beside the
+  tool names are. A note and the way home are cards without one.
+- When nothing needs you the first card still says so ("Nothing new"); "This week" is the card after it.
+- "This week" is the last seven days ending today, not Monday to Sunday. An hour before counting began,
+  or still to come, is left blank; a tiny dot means an hour that was counted and had none.
+- Cards are all as tall as the tallest, so the names under them never move. With more names on home
+  than there is room for at 44dp each, the cards drop their tables and the week keeps to one line.
+- The halo's second, inner ring shows only while something needs you, as on the Home board. The outer
+  one turns in steps about twenty times a second, in a small layer of its own.
+- The line beside the camera hole starts 24dp past the hole (it was 16dp), clear of the rings. The "›"
+  before "say it" and the "‹" back arrow stay.
+- A wake slider takes the value when a sideways drag begins or on a tap that stays put, not on
+  touch-down: a swipe up across it has to close the panel. Volume moves in the phone's own steps.
+- Controls keeps its auto-brightness row and the arrow on ALL SETTINGS; its header says CONTROLS with no
+  number, since nothing is being counted there. The PLAYING row waits for 16-05.
+- Word actions everywhere are now the boards' type (medium, 0.2em) and 44dp high; one too long for its
+  place wraps instead of losing its end.

@@ -350,7 +350,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             Box(
                 Modifier.fillMaxWidth().fold(1f - folded).graphicsLayer { alpha = (1f - folded * 1.7f).coerceIn(0f, 1f) }.arrive(2),
             ) {
-                NowPager(now, data.week, status, data.at, tables,
+                NowPager(now, data.week, status, data.at, tables, awake = folded < 1f,
                     onCall = { placeCall(context, it); Seen.markCalls(context); onChanged() },
                     onText = { number, _ -> Router.go(Route.Conversation(number)); openWord(Word.Messages) },
                     onReply = { Router.go(Route.Conversation(it.address)); openWord(Word.Messages) },
@@ -513,11 +513,12 @@ private fun ToolContent(word: Word, notesStart: NotesStart, onClose: () -> Unit,
 /**
  * The cards: each thing that needs you (or one saying nothing does), then this week, always last.
  * Swipe between them, or press a number under them. With [tables] off there is too little room, and
- * the cards keep to what they are and what you can do.
+ * the cards keep to what they are and what you can do. [awake] is false while a tool or the typing
+ * covers them, and then nothing in them moves.
  */
 @Composable
 private fun NowPager(
-    items: List<Now>, week: Week, status: Status, at: Long, tables: Boolean,
+    items: List<Now>, week: Week, status: Status, at: Long, tables: Boolean, awake: Boolean,
     onCall: (String) -> Unit, onText: (String, String) -> Unit, onReply: (Thread) -> Unit,
     onThread: (Thread) -> Unit, onNote: (NotesStart) -> Unit, onMaps: () -> Unit,
 ) {
@@ -551,7 +552,7 @@ private fun NowPager(
                     }
                 }
                 else -> PaperCard(card(page)) {
-                    CardHeader(number, item.kind, light = if (item.waiting) ({ RedLight() }) else null)
+                    CardHeader(number, item.kind, light = if (item.waiting) ({ RedLight(breathing = awake && page == pager.currentPage) }) else null)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(item.headline, style = Paper.Title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (item.sub.isNotEmpty()) Text(item.sub, style = Paper.Sub, maxLines = 1, overflow = TextOverflow.Ellipsis)

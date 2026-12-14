@@ -8,7 +8,8 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,10 +25,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.gostupid.launcher.paper.Paper
 import com.gostupid.launcher.paper.dotRing
@@ -37,6 +41,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** Things the halo around the camera hole reacts to. */
 enum class HaloEvent { Incoming, Type, Open, Close, Call, Hangup, Sent, Shutter, SwipeForward, SwipeBack, Tick, Absorb, Swallow }
@@ -91,6 +96,8 @@ private val OuterGap = 14.dp
 private val InnerGap = 6.75.dp
 private const val OUTER_DOTS = 36
 private const val INNER_DOTS = 32
+/** The widest a ripple grows, in inner rings: a call ringing out. */
+private const val FARTHEST = 4.2f
 
 /** Where the rings have turned to after [ms] at rest: the outer one once round in 40 seconds, the inner the other way in 64. */
 internal fun haloTurn(ms: Long): Pair<Float, Float> = (ms % 40_000) * 360f / 40_000 to -((ms % 64_000) * 360f / 64_000)
@@ -191,7 +198,7 @@ internal class HaloState(private val scope: CoroutineScope) {
                 HaloEvent.Call -> {
                     reset()
                     repeat(8) {
-                        ripple(1100, 4.2f)
+                        ripple(1100, FARTHEST)
                         alpha.animateTo(1f, tween(500)); alpha.animateTo(.35f, tween(500))
                     }
                 }
@@ -268,14 +275,20 @@ fun HaloOverlay(breathing: Boolean, modifier: Modifier = Modifier) {
         }
     }
 
-    Canvas(modifier.fillMaxSize()) { drawHalo(hole, state, turned) }
+    // The rings have a small layer of their own, cut to the farthest a ripple travels: the slow turn
+    // then redraws this corner of the screen and nothing under or beyond it.
+    val density = LocalDensity.current
+    val reach = with(density) { (hole.radius + InnerGap.toPx()) * FARTHEST + 2.dp.toPx() }
+    val corner = IntOffset((hole.center.x - reach).roundToInt(), (hole.center.y - reach).roundToInt())
+    Canvas(modifier.offset { corner }.size(with(density) { (reach * 2).toDp() }).graphicsLayer { clip = true }) {
+        drawHalo(hole.center - Offset(corner.x.toFloat(), corner.y.toFloat()), hole.radius, state, turned)
+    }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHalo(hole: Hole, state: HaloState, turned: Long) {
-    val c = hole.center
+private fun DrawScope.drawHalo(c: Offset, hole: Float, state: HaloState, turned: Long) {
     val (outerTurn, innerTurn) = haloTurn(turned)
-    dotRing(c, hole.radius + OuterGap.toPx(), OUTER_DOTS, 2.dp.toPx(), Paper.Ink.copy(alpha = .9f), outerTurn)
-    val r = hole.radius + InnerGap.toPx()
+    dotRing(c, hole + OuterGap.toPx(), OUTER_DOTS, 2.dp.toPx(), Paper.Ink.copy(alpha = .9f), outerTurn)
+    val r = hole + InnerGap.toPx()
     // A ripple is the inner ring thrown outward: its dots part and fade as they go.
     state.ripples.forEach { rp ->
         val p = rp.progress.value
