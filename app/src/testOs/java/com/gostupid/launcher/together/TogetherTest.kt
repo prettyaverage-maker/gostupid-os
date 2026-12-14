@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -59,7 +63,26 @@ private fun sample(now: Long = System.currentTimeMillis()) = HomeData(
     places = listOf("Home", "Work", "Bondi Beach"),
     homeAddress = "12 Ocean St, Bondi",
     people = people,
+    at = now,
 )
+
+private val sydney = java.util.TimeZone.getTimeZone("Australia/Sydney")
+/** A moment in December 2026, in Sydney. */
+private fun dec(day: Int, h: Int, m: Int = 0) = java.util.Calendar.getInstance(sydney).apply { clear(); set(2026, java.util.Calendar.DECEMBER, day, h, m) }.timeInMillis
+/** A Monday afternoon. */
+private val MONDAY = dec(14, 14, 10)
+
+/** A week of pick-ups as a phone might have them: mornings, lunch and evenings, a quiet weekend, Friday night the busiest. */
+private fun busyWeek(): com.gostupid.launcher.system.Week {
+    val stamps = buildList {
+        (8..14).forEach { day ->
+            val weekend = day == 12 || day == 13
+            (if (weekend) listOf(10, 16) else listOf(7, 8, 9, 12, 13, 17, 18, 19, 21)).forEach { h -> repeat(1 + (day + h) % 3) { add(dec(day, h, 5 + it * 7)) } }
+        }
+        repeat(6) { add(dec(11, 19, 20 + it)) }
+    }.filter { it <= MONDAY }
+    return com.gostupid.launcher.system.week(stamps, dec(1, 0), MONDAY, sydney, java.util.Locale.ENGLISH)
+}
 
 class TogetherLogicTest {
     @Test
@@ -104,6 +127,60 @@ class TogetherLogicTest {
         val old = sample(NOW).let { it.copy(recents = it.recents.map { r -> r.copy(date = NOW - 3 * 86_400_000) }) }
         assertTrue(nowItems(old, NOW).none { it is Now.Missed })
         assertTrue(nowItems(HomeData(), NOW).isEmpty())
+    }
+
+    @Test
+    fun aCardSaysOnlyWhatIsKnown() {
+        val en = java.util.Locale.ENGLISH
+        assertEquals("10:23 today", whenLabel(dec(14, 10, 23), MONDAY, sydney, en))
+        assertEquals("22:05 yesterday", whenLabel(dec(13, 22, 5), MONDAY, sydney, en))
+        assertEquals("Sat 21:40", whenLabel(dec(12, 21, 40), MONDAY, sydney, en))
+        assertEquals("1 Dec", whenLabel(dec(1, 9), MONDAY, sydney, en))
+        // A minute before midnight was yesterday, however few minutes ago it is.
+        assertEquals("23:59 yesterday", whenLabel(dec(13, 23, 59), dec(14, 0, 1), sydney, en))
+        assertEquals("today", agoLabel(dec(14, 0, 5), MONDAY, sydney))
+        assertEquals("yesterday", agoLabel(dec(13, 23, 0), MONDAY, sydney))
+        assertEquals("2 days ago", agoLabel(dec(12, 23, 0), MONDAY, sydney))
+
+        // A missed call: when, the number behind the name, how often they tried, and when you last really spoke.
+        val maya = "+61400000001"
+        val calls = listOf(
+            RecentCall(maya, "Maya Chen", CallKind.Missed, dec(14, 10, 23), 0),
+            RecentCall(maya, "Maya Chen", CallKind.Missed, dec(14, 9, 50), 0),
+            RecentCall("+61400000002", "Dad", CallKind.Outgoing, dec(13, 20), 300),
+            RecentCall(maya, "Maya Chen", CallKind.Outgoing, dec(13, 12), 0),          // rang out: not speaking
+            RecentCall(maya, "Maya Chen", CallKind.Incoming, dec(12, 18), 320),
+        )
+        val missed = nowItems(HomeData(recents = calls, at = MONDAY)).single()
+        assertEquals("missed call", missed.kind)
+        assertTrue(missed.waiting)
+        assertEquals("2 times", missed.sub)
+        assertEquals(
+            listOf("when" to "10:23 today", "number" to maya, "last spoke" to "2 days ago"),
+            missed.fields(MONDAY, sydney, en).map { it.key to it.value },
+        )
+        // Someone unknown who rang once: the title is already the number, and there is no last time to give.
+        val stranger = nowItems(HomeData(recents = listOf(RecentCall("+61400000003", null, CallKind.Missed, dec(14, 13), 0)), at = MONDAY)).single()
+        assertEquals("", stranger.sub)
+        assertEquals(listOf("when"), stranger.fields(MONDAY, sydney, en).map { it.key })
+
+        val text = Now.Unread(Thread(maya, "Maya Chen", "see you at 7?", "21:40", dec(13, 21, 40), true))
+        assertEquals("new message", text.kind)
+        assertEquals("from Maya Chen", text.sub)
+        assertEquals(listOf("when" to "21:40 yesterday", "number" to maya), text.fields(MONDAY, sydney, en).map { it.key to it.value })
+        // A conversation from another app has no number to show.
+        val chat = Now.Unread(Thread("chat:org.telegram.messenger|7", "Sam", "ha, classic", "now", dec(14, 14), true))
+        assertEquals(listOf("when"), chat.fields(MONDAY, sydney, en).map { it.key })
+
+        // A note and the way home are there, not waiting: no red light.
+        val note = Now.Note("Groceries\nmilk\neggs", edited = dec(14, 9))
+        assertTrue(!note.waiting)
+        assertEquals("milk · eggs", note.sub)
+        assertEquals(listOf("lines" to "2", "edited" to "09:00 today"), note.fields(MONDAY, sydney, en).map { it.key to it.value })
+        assertTrue(Now.Note("Groceries").fields(MONDAY, sydney, en).isEmpty())
+        val home = Now.Home("12 Ocean St, Bondi")
+        assertTrue(!home.waiting && home.fields(MONDAY, sydney, en).isEmpty())
+        assertEquals("12 Ocean St, Bondi", home.sub)
     }
 
     @Test
@@ -204,6 +281,115 @@ class TogetherScreenshotTest {
 
     @Test
     fun allClear() { show(data = HomeData()); compose.onNodeWithText("Nothing new").assertExists(); shot("02-all-clear") }
+
+    private fun turnTo(card: Int) { compose.onNodeWithTag("tab-$card").performClick(); compose.mainClock.advanceTimeBy(800) }
+
+    /** Each thing that needs you is a card: what it is, what is known of it, what you can do. The numbers under it turn the page. */
+    @Test
+    fun whatNeedsYouIsACardForEachThing() {
+        val now = System.currentTimeMillis()
+        val data = sample(now).let { it.copy(recents = it.recents + RecentCall("+61400000001", "Maya Chen", CallKind.Incoming, now - 48 * 3_600_000, 320)) }
+        show(data = data)
+        compose.onNodeWithText("01 / 05").assertIsDisplayed()
+        compose.onNodeWithText("MISSED CALL").assertIsDisplayed()
+        listOf("WHEN", "NUMBER", "+61400000001", "LAST SPOKE").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithTag("tab-1").assertIsSelected()
+        // Only the card in front is there to be read: the next one's words aren't, until you turn to it.
+        compose.onAllNodes(hasText("see you at 7?")).assertCountEquals(0)
+        turnTo(2)
+        compose.onNodeWithTag("tab-2").assertIsSelected()
+        compose.onNodeWithText("02 / 05").assertIsDisplayed()
+        compose.onNodeWithText("NEW MESSAGE").assertIsDisplayed()
+        compose.onNodeWithText("see you at 7?").assertIsDisplayed()
+        compose.onNodeWithText("from Maya Chen").assertIsDisplayed()
+        compose.onNodeWithText("REPLY").assertIsDisplayed()
+        compose.onAllNodes(hasText("Maya called")).assertCountEquals(0)
+        shot("01b-message-card")
+        turnTo(3)
+        compose.onNodeWithText("NOTE").assertIsDisplayed()
+        compose.onNodeWithText("Groceries").assertIsDisplayed()
+        compose.onNodeWithText("milk · eggs · sourdough · coffee beans").assertIsDisplayed()
+        compose.onNodeWithText("LINES").assertIsDisplayed()
+        compose.onNodeWithText("NEW NOTE +").assertIsDisplayed()
+        shot("01c-note-card")
+        turnTo(4)
+        compose.onNodeWithText("MAPS").assertIsDisplayed()
+        compose.onNodeWithText("12 Ocean St, Bondi").assertIsDisplayed()
+        compose.onNodeWithText("GO →").assertIsDisplayed()
+        // Nothing is known about the way home but where it is, so there is no table.
+        compose.onAllNodes(hasText("WHEN")).assertCountEquals(0)
+        shot("01d-home-card")
+    }
+
+    @Test
+    fun aSwipeStillTurnsThePage() {
+        show()
+        compose.onNodeWithText("Maya called").performTouchInput { swipeLeft() }
+        compose.mainClock.advanceTimeBy(800)
+        compose.onNodeWithText("see you at 7?").assertIsDisplayed()
+        compose.onNodeWithTag("tab-2").assertIsSelected()
+        compose.onNodeWithText("see you at 7?").performTouchInput { swipeRight() }
+        compose.mainClock.advanceTimeBy(800)
+        compose.onNodeWithText("Maya called").assertIsDisplayed()
+    }
+
+    /** "This week" is always the last card: pick-ups hour by hour for seven days, in dots. */
+    @Test
+    fun thisWeekIsAlwaysTheLastCard() {
+        val week = busyWeek()
+        show(data = sample().copy(week = week))
+        val words = compose.onNodeWithText("phone").fetchSemanticsNode().boundsInRoot
+        turnTo(5)
+        compose.onNodeWithText("05 / 05").assertIsDisplayed()
+        compose.onNodeWithText("THIS PHONE").assertIsDisplayed()
+        compose.onNodeWithText("This week").assertIsDisplayed()
+        compose.onNodeWithTag("week-dots").assertIsDisplayed()
+        compose.onNodeWithText("TOTAL").assertIsDisplayed()
+        compose.onNodeWithText("${week.total}").assertIsDisplayed()
+        compose.onNodeWithText("BUSIEST").assertIsDisplayed()
+        compose.onNodeWithText("Friday").assertIsDisplayed()
+        assertEquals("Friday", week.busiest)
+        assertEquals(3 to 19, week.peak)
+        // The cards are different lengths, but turning the page moves nothing under them.
+        assertEquals(words, compose.onNodeWithText("phone").fetchSemanticsNode().boundsInRoot)
+        shot("10-this-week")
+    }
+
+    @Test
+    fun thisWeekSaysSoWhenNothingHasBeenCountedYet() {
+        // Nothing needs you and nothing is counted: one card says so, and the week says so too, with no empty grid.
+        show(data = HomeData())
+        turnTo(2)
+        compose.onNodeWithText("02 / 02").assertIsDisplayed()
+        compose.onNodeWithTag("week-empty").assertIsDisplayed()
+        compose.onAllNodes(hasTestTag("week-dots")).assertCountEquals(0)
+        compose.onAllNodes(hasText("TOTAL")).assertCountEquals(0)
+        shot("10b-this-week-empty")
+    }
+
+    /** Twelve names on home: the cards give up their tables so that every name keeps a row big enough to press. */
+    @Test
+    fun aFullHomeScreenKeepsEveryNamePressable() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val apps = (1..6).map { AppEntry("App $it", "com.example.app$it") }
+        apps.forEach { assertTrue(com.gostupid.launcher.apps.AppShelf.setAppOnHome(context, it.packageName, true)) }
+        show(data = sample().copy(apps = apps, week = busyWeek()))
+        compose.mainClock.advanceTimeBy(400)
+        (listOf("phone", "messages", "camera", "notes", "maps", "music") + apps.map { it.label.lowercase() }).forEach {
+            compose.onNodeWithText(it).assertIsDisplayed()
+            assertTrue("$it has room for a thumb", compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.height >= 44 * 3)
+        }
+        shot("10c-full-home")
+        // The card still says what it is and what you can do; the week keeps its picture and one line.
+        compose.onNodeWithText("Maya called").assertIsDisplayed()
+        compose.onNodeWithText("CALL").assertIsDisplayed()
+        compose.onAllNodes(hasText("WHEN")).assertCountEquals(0)
+        turnTo(5)
+        compose.onNodeWithTag("week-dots").assertIsDisplayed()
+        compose.onAllNodes(hasText("TOTAL")).assertCountEquals(0)
+        compose.onNode(hasText("MOST ON FRIDAY", substring = true)).assertIsDisplayed()
+        shot("10d-full-home-week")
+    }
 
     @Test
     fun typing() {

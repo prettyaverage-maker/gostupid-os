@@ -2,6 +2,7 @@ package com.gostupid.launcher.together
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -25,14 +27,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -46,6 +52,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,6 +65,7 @@ import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
@@ -68,6 +76,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -75,39 +87,41 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.Geist
 import com.gostupid.launcher.Grotesk
 import com.gostupid.launcher.Mono
 import com.gostupid.launcher.Screen
 import com.gostupid.launcher.Status
 import com.gostupid.launcher.messages.SmsEvents
 import com.gostupid.launcher.messages.SmsRepository
+import com.gostupid.launcher.paper.CardHeader
+import com.gostupid.launcher.paper.Hairline
+import com.gostupid.launcher.paper.Paper
+import com.gostupid.launcher.paper.PaperCard
+import com.gostupid.launcher.paper.RedLight
+import com.gostupid.launcher.paper.Table
 import com.gostupid.launcher.phone.CallKind
 import com.gostupid.launcher.phone.placeCall
+import com.gostupid.launcher.system.Week
 import com.gostupid.launcher.ui.ContactActionSheet
 import com.gostupid.launcher.ui.Route
 import com.gostupid.launcher.ui.Router
 import com.gostupid.launcher.ui.shortTime
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val Ink = Color(0xFFF4F4F4)
-private val Muted = Color(0xFF8C8C8C)
-private val Faint = Color(0xFF2B2B2B)
-private val Alert = Color(0xFFFF453A)
+private val Ink = Paper.Ink
+private val Muted = Paper.Grey
 private val Snappy = CubicBezierEasing(.2f, .8f, .2f, 1f)
 
-private val Kicker = TextStyle(fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.5.sp, color = Muted)
 private val Meta = TextStyle(fontFamily = Mono, fontSize = 11.sp, color = Muted)
-private val Action = TextStyle(fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.3.sp, color = Ink)
-private val RowName = TextStyle(fontFamily = Geist, fontSize = 20.sp, color = Ink)
 
 /** Together: one line to say it, the one thing that needs you, and five words that open in place. */
 @Composable
 fun TogetherHome(status: Status, open: (Screen) -> Unit) {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
-    val data by produceState(HomeData(), SmsEvents.version, refresh, com.gostupid.launcher.lock.LockState.unlocks, com.gostupid.launcher.apps.AppShelf.version) {
+    val data by produceState(HomeData(), SmsEvents.version, refresh, com.gostupid.launcher.lock.LockState.unlocks, com.gostupid.launcher.apps.AppShelf.version, com.gostupid.launcher.system.Pickups.version) {
         value = withContext(Dispatchers.IO) { loadHomeData(context) }
     }
     // Stay current: a call or text arriving (or being read elsewhere) updates the card and dots at once.
@@ -170,6 +184,17 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
         else { openness.animateTo(0f, Motion); shown = null }
     }
     val typing by animateFloatAsState(if (text.isNotBlank() && word == null) 1f else 0f, Motion, label = "typing")
+
+    // What's on the home screen: GoStupid's tools (less any taken off), then the apps you've put there.
+    val shelf = com.gostupid.launcher.apps.AppShelf.version
+    val chosen = remember(shelf) { com.gostupid.launcher.apps.AppShelf.homeWords(context) }
+    val homeApps = remember(shelf, data.apps) { com.gostupid.launcher.apps.AppShelf.homeApps(context).mapNotNull { p -> data.apps.firstOrNull { it.packageName == p } } }
+    val names = chosen.size + homeApps.size
+    // The cards carry their tables only while every name under them keeps a row big enough to press.
+    // That is found out by looking, at rest, and then kept, so nothing flips back and forth.
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    var tables by remember(names, now.size, config.screenHeightDp, config.fontScale) { mutableStateOf(true) }
+    val keyboardUp = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     // Where the travelling name starts (its row at rest) and ends (the top line), in this screen's coordinates.
     var frame by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
@@ -255,7 +280,8 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
         if (com.gostupid.launcher.lock.LockState.unlocks > 0) { arrival.snapTo(0f); arrival.animateTo(1f, tween(560, easing = androidx.compose.animation.core.LinearEasing)) }
     }
     fun Modifier.arrive(i: Int) = this.graphicsLayer {
-        val p = ((arrival.value - i * .06f) / .5f).coerceIn(0f, 1f)
+        // A beat apart, but never so late that the last names on a full home screen don't finish arriving.
+        val p = ((arrival.value - minOf(i * .06f, .5f)) / .5f).coerceIn(0f, 1f)
         val e = Snappy.transform(p)
         alpha *= e
         translationY = (1 - e) * 18.dp.toPx()
@@ -274,7 +300,7 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
                 val here = word?.let { (chrome.title ?: it.label).lowercase() }
                 if (text.isEmpty()) Text(here ?: "say it", maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = align,
                     onTextLayout = { titleLeft = it.getLineLeft(0) },
-                    style = TextStyle(fontFamily = Grotesk, fontSize = 22.sp, color = if (here != null) Ink else Color(0xFF3A3A3A)),
+                    style = TextStyle(fontFamily = Grotesk, fontSize = 22.sp, color = if (here != null) Ink else Muted),
                     modifier = Modifier.fillMaxWidth())
                 BasicTextField(
                     value = text,
@@ -321,9 +347,9 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             // What needs you. It folds away as a tool opens or as you type.
             val folded = maxOf(p, typing)
             Box(
-                Modifier.fillMaxWidth().fold(1f - folded).graphicsLayer { alpha = (1f - folded * 1.7f).coerceIn(0f, 1f) }.padding(horizontal = 24.dp).arrive(2),
+                Modifier.fillMaxWidth().fold(1f - folded).graphicsLayer { alpha = (1f - folded * 1.7f).coerceIn(0f, 1f) }.arrive(2),
             ) {
-                NowPager(now, status,
+                NowPager(now, data.week, status, data.at, tables,
                     onCall = { placeCall(context, it); Seen.markCalls(context); onChanged() },
                     onText = { number, _ -> Router.go(Route.Conversation(number)); openWord(Word.Messages) },
                     onReply = { Router.go(Route.Conversation(it.address)); openWord(Word.Messages) },
@@ -339,14 +365,11 @@ fun TogetherScreen(status: Status, data: HomeData, open: (Screen) -> Unit = {}, 
             val lit = found.mapNotNull { it.word }.toSet()
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val total = maxHeight
-                // What's on the home screen: GoStupid's tools (less any taken off), then the apps you've put
-                // there. A tool opened from elsewhere while it's off the home screen still gets its place.
-                val shelf = com.gostupid.launcher.apps.AppShelf.version
-                val chosen = remember(shelf) { com.gostupid.launcher.apps.AppShelf.homeWords(context) }
+                // A tool opened from elsewhere while it's off the home screen still gets its place.
                 val words = chosen + listOfNotNull(shown?.takeIf { it !in chosen })
-                val homeApps = remember(shelf, data.apps) { com.gostupid.launcher.apps.AppShelf.homeApps(context).mapNotNull { p -> data.apps.firstOrNull { it.packageName == p } } }
-                val count = chosen.size + homeApps.size
+                val count = names
                 val row = minOf(66.dp, total / count.coerceAtLeast(1))
+                if (tables && word == null && shown == null && text.isBlank() && typing == 0f && !keyboardUp && total < Paper.Press * count) SideEffect { tables = false }
                 Column(Modifier.fillMaxSize()) {
                     Spacer(Modifier.height((total - row * count) * (1f - p)))
                     words.forEach { w ->
@@ -453,10 +476,8 @@ private fun ToolSection(
             )
             Spacer(Modifier.weight(1f))
             // One red dot: something is waiting in this tool.
-            if (waiting) androidx.compose.foundation.Canvas(Modifier.width(20.dp).height(20.dp).graphicsLayer { alpha = 1f - p }.testTag("dot-${word.label}")) {
-                drawCircle(Alert.copy(alpha = .28f), 8.dp.toPx())
-                drawCircle(Alert, 4.dp.toPx())
-            }
+            // Faded without a layer of its own, which would cut its glow off square.
+            if (waiting) Dot(Modifier.size(20.dp).graphicsLayer { alpha = 1f - p; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha }.testTag("dot-${word.label}"))
         }
     }
 }
@@ -488,56 +509,78 @@ private fun ToolContent(word: Word, notesStart: NotesStart, onClose: () -> Unit,
     }
 }
 
+/**
+ * The cards: each thing that needs you (or one saying nothing does), then this week, always last.
+ * Swipe between them, or press a number under them. With [tables] off there is too little room, and
+ * the cards keep to what they are and what you can do.
+ */
 @Composable
 private fun NowPager(
-    items: List<Now>, status: Status,
+    items: List<Now>, week: Week, status: Status, at: Long, tables: Boolean,
     onCall: (String) -> Unit, onText: (String, String) -> Unit, onReply: (Thread) -> Unit,
     onThread: (Thread) -> Unit, onNote: (NotesStart) -> Unit, onMaps: () -> Unit,
 ) {
-    val count = items.size.coerceAtLeast(1)
+    val count = items.size.coerceAtLeast(1) + 1
     val pager = rememberPagerState { count }
+    val scope = rememberCoroutineScope()
     var last by remember { mutableIntStateOf(0) }
     LaunchedEffect(pager.currentPage) {
         if (pager.currentPage != last) Halo.emit(if (pager.currentPage > last) HaloEvent.SwipeForward else HaloEvent.SwipeBack)
         last = pager.currentPage
     }
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            if (count > 1) repeat(count) { i -> Box(Modifier.width(5.dp).height(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (i == pager.currentPage) Ink else Faint)) }
-        }
-        HorizontalPager(pager, Modifier.fillMaxWidth()) { page ->
+    // Every card is as tall as the tallest, so turning the page moves nothing under it.
+    var tallest by remember(items, tables) { mutableIntStateOf(0) }
+    val sameHeight = Modifier.heightIn(min = with(LocalDensity.current) { tallest.toDp() }).onSizeChanged { if (it.height > tallest) tallest = it.height }
+    // All the cards are laid out, to know the tallest; only the one in front can be read or pressed by a screen reader.
+    fun card(page: Int) = if (page == pager.currentPage) sameHeight else sameHeight.clearAndSetSemantics { }
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        HorizontalPager(
+            pager, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp), pageSpacing = 16.dp,
+            beyondViewportPageCount = count, verticalAlignment = Alignment.Top,
+        ) { page ->
+            val number = "%02d / %02d".format(page + 1, count)
             val item = items.getOrNull(page)
-            Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp)) {
-                if (item == null) {
-                    Text("ALL CLEAR", style = Kicker)
-                    Text("Nothing new", style = TextStyle(fontFamily = Grotesk, fontSize = 38.sp, letterSpacing = (-.6).sp, color = Ink), modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
-                    Text(status.date, style = Meta)
-                    return@Column
+            when {
+                page == count - 1 -> WeekCard(week, number, tables, Modifier.testTag("week").then(card(page)))
+                item == null -> PaperCard(card(page)) {
+                    CardHeader(number, "all clear")
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Nothing new", style = Paper.Title)
+                        Text(status.date, style = Paper.Sub)
+                    }
                 }
-                Text(item.kicker.uppercase(), style = Kicker)
-                Text(
-                    item.headline, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily = Grotesk, fontSize = 38.sp, letterSpacing = (-.6).sp, color = Ink),
-                    modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                    when (item) {
-                        is Now.Missed -> { Underlined("CALL") { onCall(item.call.number) }; Underlined("TEXT") { onText(item.call.number, item.call.name ?: item.call.number) } }
-                        is Now.Unread -> { Underlined("REPLY") { onReply(item.thread) }; Underlined("OPEN") { onThread(item.thread) } }
-                        is Now.Note -> { Underlined("OPEN") { onNote(NotesStart.Latest) }; Underlined("NEW NOTE +") { onNote(NotesStart.New) } }
-                        is Now.Home -> Underlined("GO →", onMaps)
+                else -> PaperCard(card(page)) {
+                    CardHeader(number, item.kind, light = if (item.waiting) ({ RedLight() }) else null)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(item.headline, style = Paper.Title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (item.sub.isNotEmpty()) Text(item.sub, style = Paper.Sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    val fields = remember(item, at) { item.fields(at) }
+                    if (tables && fields.isNotEmpty()) { Hairline(); Table(fields) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                        when (item) {
+                            is Now.Missed -> { WordAction("CALL", underlined = true) { onCall(item.call.number) }; WordAction("TEXT", underlined = true) { onText(item.call.number, item.call.name ?: item.call.number) } }
+                            is Now.Unread -> { WordAction("REPLY", underlined = true) { onReply(item.thread) }; WordAction("OPEN", underlined = true) { onThread(item.thread) } }
+                            is Now.Note -> { WordAction("OPEN", underlined = true) { onNote(NotesStart.Latest) }; WordAction("NEW NOTE +", underlined = true) { onNote(NotesStart.New) } }
+                            is Now.Home -> WordAction("GO →", underlined = true, onClick = onMaps)
+                        }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Underlined(label: String, onClick: () -> Unit) {
-    Column(Modifier.clickable(onClick = onClick).padding(vertical = 4.dp)) {
-        Text(label, style = Action)
-        Box(Modifier.padding(top = 5.dp).height(1.dp).width((label.length * 9).dp).background(Ink))
+        Row(Modifier.padding(start = 24.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            repeat(count) { i ->
+                val on = i == pager.currentPage
+                val ink by animateColorAsState(if (on) Ink else Muted, tween(160), label = "tab")
+                Box(
+                    Modifier.size(Paper.Press)
+                        .selectable(on, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { scope.launch { pager.animateScrollToPage(i) } }
+                        .semantics { contentDescription = "Card ${i + 1} of $count" }
+                        .testTag("tab-${i + 1}"),
+                    contentAlignment = Alignment.Center,
+                ) { Text("%02d".format(i + 1), style = Paper.Tab.copy(color = ink)) }
+            }
+        }
     }
 }
 
