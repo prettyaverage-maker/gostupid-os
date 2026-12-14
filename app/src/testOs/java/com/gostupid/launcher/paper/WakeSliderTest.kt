@@ -276,6 +276,28 @@ class WakeSliderTest {
     }
 
     @Test
+    fun itOnlySpeaksWhenTheValueHasChanged() {
+        value = 7 / 15f
+        show(steps = 15)
+        // A drag that stays inside the step it started on sets nothing; the first new step is said once.
+        compose.onNodeWithTag("slider").performTouchInput {
+            down(Offset(width * .45f, bars))
+            moveTo(Offset(width * .48f, bars))
+            moveTo(Offset(width * .49f, bars))
+            moveTo(Offset(width * .48f, bars))
+        }
+        compose.waitForIdle()
+        assertTrue(told.isEmpty())
+        compose.onNodeWithTag("slider").performTouchInput { moveTo(Offset(width * .59f, bars)); moveTo(Offset(width * .61f, bars)); up() }
+        compose.waitForIdle()
+        assertEquals(listOf(9 / 15f), told)
+        // A tap where the value already is says nothing either.
+        compose.onNodeWithTag("slider").performTouchInput { down(Offset(width * .6f, bars)); up() }
+        compose.waitForIdle()
+        assertEquals(1, told.size)
+    }
+
+    @Test
     fun aFastDragLeavesItsWake() {
         compose.mainClock.autoAdvance = false
         value = .1f

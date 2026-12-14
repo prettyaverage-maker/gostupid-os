@@ -171,6 +171,7 @@ fun RedLight(modifier: Modifier = Modifier, size: Dp = 24.dp, strength: Float = 
             // What a disc looks like under the board's blur: nearly full at the heart, half at its own
             // edge (12 parts of the 22 drawn), gone at not quite twice its radius.
             val reach = this.size.minDimension / 2f
+            if (reach <= 0f) return@drawWithCache onDrawBehind { }
             val glow = Brush.radialGradient(
                 0f to Paper.Red.copy(alpha = .94f), .27f to Paper.Red.copy(alpha = .9f), .545f to Paper.Red.copy(alpha = .5f),
                 .77f to Paper.Red.copy(alpha = .16f), 1f to Paper.Red.copy(alpha = 0f),

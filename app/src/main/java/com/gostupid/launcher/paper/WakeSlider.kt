@@ -142,10 +142,12 @@ fun WakeSlider(label: String, value: Float, onValue: (Float) -> Unit, modifier: 
         running = false
     }
     fun moved(tell: Boolean = true) {
+        val before = at
         at = model.at
         frame++
         running = true
-        if (tell) changed(model.at)
+        // Said once per change: a finger moving inside one step of the volume has nothing new to say.
+        if (tell && model.at != before) changed(model.at)
     }
     // Whatever the phone says the value is wins, whenever no finger is on it.
     LaunchedEffect(value, held) { if (!held && model.at != value) { model.set(value); moved(tell = false) } }
