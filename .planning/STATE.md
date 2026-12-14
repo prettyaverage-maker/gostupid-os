@@ -4,7 +4,7 @@ milestone: LightOS v1
 milestone_name: Roadmap
 status: phase_10_complete
 stopped_at: context exhaustion at 77% (2026-12-01)
-last_updated: "2026-12-08T11:15:00.000Z"
+last_updated: "2026-12-14T12:20:00.000Z"
 state_head: f447bbb81ed8df500efab60bf5a205245de98056
 progress:
   total_phases: 7
@@ -21,7 +21,7 @@ current_phase: 10
 # LightOS — Project State
 
 ## Current Status
-**0.44.0** on `prototype/together` (203 OS tests + 23 launcher tests). Phase 15 (a launcher that works like a launcher): slices 15-01 to 15-03 are built and none has been confirmed on a phone yet. The launcher no longer opens over a locked phone (a bug from 0.36.0, fixed in 0.40.1). Messages swipe to archive or delete and show ten conversations at a time. Pushing up on home lists every app with find, sort, hide, info and uninstall; any app can sit on the home screen and any tool can be taken off it. With notification access, a filter holds back what can wait and other chat apps' conversations sit in Messages with replies. From 0.43.0 the launcher is built with the user's Google key: Google's map, places and routes, with the drive handed to Google Maps (search and routing checked against Google's real answers; the map itself not yet seen on a phone). Next: 15-04 small things (weather, unlock count, folders, reordering home), then whatever the phone shows.
+**0.44.0** on `prototype/together` (203 OS tests + 23 launcher tests). Phase 16 (paper and dots) opened 2026-12-14: a new look (a map drawn in dots, cards with typewriter labels and dot marks, one soft red light) and nine Bencho interactions, laid out as ten screens on a design canvas to go through one at a time; nothing in the app has changed for it yet (see `phases/16-paper-and-dots/16-PLAN.md`). Phase 15 (a launcher that works like a launcher): slices 15-01 to 15-03 are built and none has been confirmed on a phone yet. The launcher no longer opens over a locked phone (a bug from 0.36.0, fixed in 0.40.1). Messages swipe to archive or delete and show ten conversations at a time. Pushing up on home lists every app with find, sort, hide, info and uninstall; any app can sit on the home screen and any tool can be taken off it. With notification access, a filter holds back what can wait and other chat apps' conversations sit in Messages with replies. From 0.43.0 the launcher is built with the user's Google key: Google's map, places and routes, with the drive handed to Google Maps (search and routing checked against Google's real answers; the map itself not yet seen on a phone). Next: 15-04 small things (weather, unlock count, folders, reordering home), then whatever the phone shows.
 
 ## Phase Progress
 | Phase | Name | Status | Started | Completed | Notes |
