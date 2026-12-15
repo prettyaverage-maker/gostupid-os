@@ -28,6 +28,12 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -37,6 +43,7 @@ import com.gostupid.launcher.Status
 import com.gostupid.launcher.phone.CallKind
 import com.gostupid.launcher.phone.RecentCall
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -452,13 +459,15 @@ class TogetherScreenshotTest {
         compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithText("‹ NOTES").assertExists()
         compose.onNodeWithText("sourdough", substring = true).assertExists()
-        // Turn the first line into a to-do with the ring icon at the bottom, then tick it by tapping its ring.
+        // Turn the first line into a to-do from the Add menu at the bottom, then tick it by tapping its box.
         compose.onNodeWithTag("note-body").performTouchInput { down(androidx.compose.ui.geometry.Offset(120f, 40f)); up() }
         compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithTag("add").performClick()
+        compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithTag("kind-Todo").performClick()
-        compose.mainClock.advanceTimeBy(200)
+        compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithTag("note-body").performTouchInput { down(androidx.compose.ui.geometry.Offset(24f, 40f)); up() }
-        compose.mainClock.advanceTimeBy(200)
+        compose.mainClock.advanceTimeBy(600)
         shot("06b-note")
         val saved = NotesStore(ApplicationProvider.getApplicationContext()).all().single()
         assertEquals(BlockType.Todo, saved.blocks[0].type)
@@ -470,6 +479,120 @@ class TogetherScreenshotTest {
         compose.mainClock.advanceTimeBy(200)
         val again = NotesStore(ApplicationProvider.getApplicationContext()).all().single()
         assertEquals(BlockType.Bullet to "oat milk", again.blocks[1].type to again.blocks[1].text)
+    }
+
+    /** The board's note: a line of writing and four to-dos, the first already done. Its words are made up. */
+    private val beforeSaturday = Note(
+        200, "Before Saturday",
+        listOf(
+            Block(201, BlockType.Text, "Leave by nine. The ferry goes from wharf 3."),
+            Block(202, BlockType.Todo, "Book the ferry tickets", done = true),
+            Block(203, BlockType.Todo, "Charge the camera"),
+            Block(204, BlockType.Todo, "Text Maya the plan"),
+            Block(205, BlockType.Todo, "Pick up sourdough"),
+        ),
+        500,
+    )
+
+    /** Opens Notes on [note], the only note there is. */
+    private fun showNote(note: Note) {
+        ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("notes", Context.MODE_PRIVATE)
+            .edit().putString("v2", notesToJson(listOf(note))).commit()
+        compose.setContent { GoTheme { TogetherScreen(status = status, data = sample(), startWith = Word.Notes) } }
+        compose.mainClock.advanceTimeBy(800)
+        compose.onNodeWithText(note.name).performClick()
+        compose.mainClock.advanceTimeBy(600)
+    }
+
+    private val body get() = compose.onNodeWithTag("note-body")
+    private fun bodyText() = body.fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+    private fun cursor() = body.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange].start
+    private fun saved() = NotesStore(ApplicationProvider.getApplicationContext()).all().single()
+
+    /** Taps the box of the to-do whose line starts at [start], where the note draws it: 20dp across at the line's start, its middle 0.37 of the 18sp type over the baseline. Three pixels a dp. */
+    private fun tapBox(start: Int) {
+        val l = mutableListOf<TextLayoutResult>().also { body.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(it) }.single()
+        val at = Offset(l.getHorizontalPosition(start, true) + 30f, l.getLineBaseline(l.getLineForOffset(start)) - .37f * 54f)
+        body.performTouchInput { down(at); up() }
+    }
+
+    @Test
+    fun aToDoTicksAndUnticksWithOneTapOnItsBox() {
+        showNote(beforeSaturday)
+        compose.onNodeWithText("1 / 4 DONE").assertExists()
+        val open = bodyText()
+        val camera = open.indexOf("${NoteText.TODO}Charge")
+        tapBox(camera)
+        compose.mainClock.advanceTimeBy(600)
+        // The note's text changes exactly as it always has: the to-do's marker, and nothing else.
+        assertEquals(NoteText.toggle(open, camera), bodyText())
+        assertTrue(saved().blocks.single { it.text == "Charge the camera" }.done)
+        compose.onNodeWithText("2 / 4 DONE").assertExists()
+        tapBox(camera)
+        compose.mainClock.advanceTimeBy(600)
+        assertEquals(open, bodyText())
+        assertFalse(saved().blocks.single { it.text == "Charge the camera" }.done)
+        // A screen reader ticks it by name.
+        val tick = body.fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == "Tick Pick up sourdough" }
+        compose.runOnIdle { tick.action() }
+        assertTrue(saved().blocks.single { it.text == "Pick up sourdough" }.done)
+    }
+
+    /** A note with open and ticked to-dos: the ticked ones filled and ticked, their words crossed through and faded. */
+    @Test
+    fun aNoteWithToDosOpenAndTicked() {
+        showNote(beforeSaturday)
+        tapBox(bodyText().indexOf("${NoteText.TODO}Charge"))
+        compose.mainClock.advanceTimeBy(600)
+        shot("06c-note-todos")
+    }
+
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @Test
+    fun eachChoiceInTheAddMenuDoesWhatItsIconDid() {
+        showNote(Note(300, "Trip", listOf(Block(301, BlockType.Text, "passport"), Block(302, BlockType.Text, "tickets"), Block(303, BlockType.Text, "snacks")), 500))
+        // The cursor in the middle line.
+        body.performTextInputSelection(TextRange("passport\ntic".length))
+        compose.mainClock.advanceTimeBy(200)
+        listOf(BlockType.Heading, BlockType.Todo, BlockType.Bullet, BlockType.Text, BlockType.Todo).forEach { kind ->
+            val text = bodyText()
+            val at = cursor()
+            compose.onNodeWithTag("add").performClick()
+            compose.mainClock.advanceTimeBy(500)
+            compose.onNodeWithTag("kind-${kind.name}").performClick()
+            compose.mainClock.advanceTimeBy(500)
+            // What the icon did: the line the cursor is on becomes that kind, and the cursor keeps its place in the words.
+            val icon = NoteText.setKind(text, at, kind)
+            assertEquals("$kind", icon.text, bodyText())
+            assertEquals("$kind", icon.cursor, cursor())
+            compose.onAllNodes(hasTestTag("kind-Text")).assertCountEquals(0)
+        }
+        assertEquals(BlockType.Todo to "tickets", saved().blocks[1].let { it.type to it.text })
+        assertEquals(listOf("passport", "snacks"), saved().blocks.filter { it.type == BlockType.Text }.map { it.text })
+    }
+
+    @Test
+    fun theAddMenuOpensWhereTheIconsWereAndAPressElsewhereOnlyClosesIt() {
+        showNote(beforeSaturday)
+        compose.onNodeWithText("‹ NOTES").assertIsDisplayed()
+        compose.onNodeWithTag("add").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        listOf("Text", "Heading", "To-do", "Bullet").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        shot("06d-note-add-menu")
+        // A press on a to-do's box while it is open closes the menu, and ticks nothing.
+        val before = bodyText()
+        tapBox(before.indexOf("${NoteText.TODO}Charge"))
+        compose.mainClock.advanceTimeBy(500)
+        compose.onAllNodes(hasTestTag("kind-Todo")).assertCountEquals(0)
+        assertEquals(before, bodyText())
+        // Nor does a press on DELETE do anything but close it.
+        compose.onNodeWithTag("add").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("DELETE").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onAllNodes(hasTestTag("kind-Todo")).assertCountEquals(0)
+        compose.onAllNodes(hasText("SURE?")).assertCountEquals(0)
+        assertEquals(before, bodyText())
     }
 
     @Test

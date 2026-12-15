@@ -73,6 +73,17 @@ class NoteTextTest {
     }
 
     @Test
+    fun theToDosAreFoundInOrderWithTheirTicks() {
+        val text = "${H}Trip\n${D}passport\nLeave early\n${T}tickets\n${B}snacks\n$T"
+        // Where each to-do's line starts, and whether it is ticked; an empty one is still a to-do.
+        assertEquals(
+            listOf(text.indexOf(D) to true, text.indexOf("${T}tickets") to false, text.lastIndexOf(T) to false),
+            NoteText.todos(text),
+        )
+        assertEquals(emptyList<Pair<Int, Boolean>>(), NoteText.todos("plain\n${B}list"))
+    }
+
+    @Test
     fun theCursorStaysOutOfMarkers() {
         val text = "one\n${B}two"
         assertEquals(6, NoteText.snap(text, 9, 4))     // tapped on the marker: lands after it

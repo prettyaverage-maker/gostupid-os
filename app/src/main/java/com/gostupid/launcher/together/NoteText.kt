@@ -134,6 +134,10 @@ object NoteText {
         return if (from == start + marker.length && start > 0) start - 1 else start + marker.length
     }
 
+    /** The to-dos, in order: where each line starts, and whether it is ticked. */
+    fun todos(text: String): List<Pair<Int, Boolean>> =
+        lines(text).filter { (_, line) -> markerOf(line).let { it == TODO || it == DONE } }.map { (start, line) -> start to (markerOf(line) == DONE) }
+
     /** Where each line starts, with what kind of line it is: what the editor styles and draws from. */
     fun lines(text: String): List<Pair<Int, String>> {
         val out = mutableListOf<Pair<Int, String>>()
