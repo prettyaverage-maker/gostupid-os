@@ -29,7 +29,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Message
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +57,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gostupid.launcher.GoTheme
+import com.gostupid.launcher.paper.Paper
+import com.gostupid.launcher.paper.SeekWords
+import com.gostupid.launcher.paper.lens
 import kotlinx.coroutines.delay
 import kotlin.Deprecated
 import kotlin.ReplaceWith
@@ -134,7 +136,8 @@ fun ScreenTitle(title: String?) {
 }
 
 /**
- * Search field using design system tokens.
+ * A search field, in the look of the lens grown open (see [com.gostupid.launcher.paper.Seek]): a pill on the
+ * well, the lens at its start, the words where the open lens puts them.
  * @param value Current text value
  * @param onChange Callback when text changes
  * @param hint Placeholder text
@@ -152,32 +155,28 @@ fun SearchField(
     trailingIcon: ImageVector? = null,
     onTrailingClick: (() -> Unit)? = null,
 ) {
-    val colors = MaterialTheme.colorScheme
-
     Row(
         modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(MaterialTheme.shapes.small)
-            .background(colors.surfaceVariant)
-            .padding(horizontal = 12.dp),
+            .clip(CircleShape)
+            .background(Paper.Well)
+            .padding(start = 14.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        leadingIcon?.let {
-            Icon(it, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-        } ?: Icon(Icons.Filled.Search, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        leadingIcon?.let { Icon(it, null, tint = Paper.Ink, modifier = Modifier.size(20.dp)) }
+            ?: androidx.compose.foundation.Canvas(Modifier.size(20.dp)) { lens(Paper.Ink) }
 
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(11.dp))
 
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, color = colors.onSurfaceVariant))
+            if (value.isEmpty()) Text(hint, style = SeekWords.copy(color = Paper.Grey), maxLines = 1)
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
-                cursorBrush = SolidColor(colors.primary),
+                textStyle = SeekWords,
+                cursorBrush = SolidColor(Paper.Ink),
                 keyboardOptions = KeyboardOptions(keyboardType = type),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -185,7 +184,7 @@ fun SearchField(
 
         trailingIcon?.let {
             Spacer(Modifier.width(8.dp))
-            Icon(it, null, tint = colors.onSurfaceVariant, modifier = Modifier
+            Icon(it, null, tint = Paper.Grey, modifier = Modifier
                 .size(20.dp)
                 .fillMaxHeight()
                 .clickable(onClick = onTrailingClick ?: { })
