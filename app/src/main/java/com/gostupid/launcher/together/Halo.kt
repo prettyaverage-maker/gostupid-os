@@ -1,6 +1,5 @@
 package com.gostupid.launcher.together
 
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -28,13 +27,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.gostupid.launcher.paper.Paper
 import com.gostupid.launcher.paper.dotRing
+import com.gostupid.launcher.paper.rememberStill
 import com.gostupid.launcher.paper.ringPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -253,13 +252,12 @@ internal class HaloState(private val scope: CoroutineScope) {
  */
 @Composable
 fun HaloOverlay(breathing: Boolean, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
     val hole = rememberHole()
     val scope = rememberCoroutineScope()
     val state = remember { HaloState(scope) }
     val breathe by rememberUpdatedState(breathing)
     // Respect "remove animations" in Android's accessibility settings.
-    val still = remember { runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false) }
+    val still = rememberStill()
 
     LaunchedEffect(breathing) { state.rest(breathing && !still) }
     LaunchedEffect(Unit) { Halo.events.collect { if (!still) state.play(it) { breathe } } }

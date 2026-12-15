@@ -1,5 +1,6 @@
 package com.gostupid.launcher.paper
 
+import android.provider.Settings
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -32,6 +34,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +70,8 @@ object Paper {
     val Faint = Color(0xFF454545)
     /** For "waiting" and END CALL only. */
     val Red = Color(0xFFFF453A)
+    /** What is written on ink, or on red. */
+    val OnInk = Color(0xFF0C0C0C)
 
     val Corner = 28.dp
     val Pad = 20.dp
@@ -96,37 +101,39 @@ object Paper {
 }
 
 /**
- * A card: near-black on black with round corners, its parts 14dp apart. A [footer] (the card's actions)
- * keeps to the bottom edge when the card is made taller than its parts.
+ * A card: near-black on black with round corners, its parts 14dp apart unless told another [gap]. A
+ * [footer] (the card's actions) keeps to the bottom edge when the card is made taller than its parts.
  */
 @Composable
-fun PaperCard(modifier: Modifier = Modifier, footer: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun PaperCard(modifier: Modifier = Modifier, footer: (@Composable () -> Unit)? = null, gap: Dp = 14.dp, content: @Composable ColumnScope.() -> Unit) {
     val card = modifier.fillMaxWidth().background(Paper.Card, RoundedCornerShape(Paper.Corner)).padding(Paper.Pad)
-    val parts = Arrangement.spacedBy(14.dp)
+    val parts = Arrangement.spacedBy(gap)
     if (footer == null) Column(card, verticalArrangement = parts, content = content)
     else Column(card, verticalArrangement = Arrangement.SpaceBetween) {
         Column(verticalArrangement = parts, content = content)
-        Box(Modifier.padding(top = 14.dp)) { footer() }
+        Box(Modifier.padding(top = gap)) { footer() }
     }
 }
 
 /**
  * The line at the top of a card: [left] and [right] in small capitals. Given a [light] (the red one),
- * the light takes the left and both labels stack on the right.
+ * the light takes the left and both labels stack on the right. [bright] writes the right one in ink,
+ * for a reading that is live (a call's running time).
  */
 @Composable
-fun CardHeader(left: String, right: String, modifier: Modifier = Modifier, light: (@Composable () -> Unit)? = null) {
+fun CardHeader(left: String, right: String, modifier: Modifier = Modifier, light: (@Composable () -> Unit)? = null, bright: Boolean = false) {
+    val reading = if (bright) Paper.Label.copy(color = Paper.Ink) else Paper.Label
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         if (light != null) {
             light()
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
                 if (left.isNotEmpty()) Text(left.uppercase(), style = Paper.Label, maxLines = 1)
-                Text(right.uppercase(), style = Paper.Label, maxLines = 1)
+                Text(right.uppercase(), style = reading, maxLines = 1)
             }
         } else {
             Text(left.uppercase(), style = Paper.Label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(right.uppercase(), style = Paper.Label, maxLines = 1)
+            Text(right.uppercase(), style = reading, maxLines = 1)
         }
     }
 }
@@ -180,6 +187,13 @@ fun RedLight(modifier: Modifier = Modifier, size: Dp = 24.dp, strength: Float = 
             onDrawBehind { drawCircle(glow, reach, alpha = ((breath?.value ?: 1f) * strength).coerceIn(0f, 1f)) }
         },
     )
+}
+
+/** True while "remove animations" is on in Android's accessibility settings: then nothing here moves by itself. */
+@Composable
+fun rememberStill(): Boolean {
+    val context = LocalContext.current
+    return remember { runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false) }
 }
 
 /** Where a dot sits on a ring: [degrees] round from three o'clock, clockwise. */
