@@ -6,6 +6,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -76,6 +78,34 @@ class ControlsTest {
         compose.onAllNodesWithTag("brightness").assertCountEquals(0)
         compose.onAllNodesWithTag("volume").assertCountEquals(0)
         compose.onNodeWithText("ALL SETTINGS →").assertExists()
+    }
+
+    @Test
+    fun thePlayingBarDrivesThePlayerAndGoesToMusic() {
+        val did = mutableListOf<String>()
+        compose.setContent {
+            GoTheme {
+                QuickPanelContent(
+                    status = status, tiles = emptyList(), brightness = null, onBrightness = {},
+                    music = com.gostupid.launcher.music.NowPlaying("u", "Borderline", "Tame Impala", "The Slow Rush", 237_000, 84_000, paused = true),
+                    onMusicToggle = { did += "toggle" }, onMusicNext = { did += "next" }, onMusicPrevious = { did += "previous" }, onMusicOpen = { did += "open" },
+                )
+            }
+        }
+        compose.onNodeWithText("Borderline").assertExists()
+        compose.onNodeWithContentDescription("Play").performClick()
+        compose.onNodeWithContentDescription("Next").performClick()
+        compose.onNodeWithContentDescription("Previous").performClick()
+        // The bar itself goes to Music; here it stays a bar.
+        compose.onNodeWithContentDescription("Open music").performClick()
+        assertEquals(listOf("toggle", "next", "previous", "open"), did)
+        compose.onAllNodesWithText("1:24").assertCountEquals(0)
+    }
+
+    @Test
+    fun withNothingPlayingThereIsNoBar() {
+        compose.setContent { GoTheme { QuickPanelContent(status = status, tiles = emptyList(), brightness = null, onBrightness = {}) } }
+        compose.onAllNodesWithTag("playing").assertCountEquals(0)
     }
 
     @Test

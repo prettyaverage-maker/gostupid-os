@@ -27,15 +27,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -49,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -60,7 +54,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gostupid.launcher.music.MusicBar
 import com.gostupid.launcher.music.NowPlaying
+import com.gostupid.launcher.music.PlayerActions
+import com.gostupid.launcher.music.PlayerWanted
+import com.gostupid.launcher.music.rememberPlayClock
 import com.gostupid.launcher.paper.CardHeader
 import com.gostupid.launcher.paper.WakeSlider
 import com.gostupid.launcher.music.SpotifyPlayer
@@ -253,10 +251,12 @@ fun QuickPanel(status: Status, onClose: () -> Unit, open: (Screen) -> Unit) {
         status = status,
         tiles = tiles,
         music = SpotifyPlayer.now,
+        musicArt = SpotifyPlayer.art,
         onMusicToggle = { SpotifyPlayer.togglePlay(context) },
         onMusicNext = { SpotifyPlayer.next(context) },
         onMusicPrevious = { SpotifyPlayer.previous(context) },
-        onMusicOpen = { go(Screen.Music) },
+        // The bar goes to Music with its player open, where it was going all along.
+        onMusicOpen = { PlayerWanted.open = true; go(Screen.Music) },
         brightness = if (Brightness.canWrite(context)) Brightness.percent(context) / 100f else null,
         onBrightness = { Brightness.setPercent(context, (it * 100).roundToInt()) },
         volume = Volume.level(context),
@@ -275,6 +275,7 @@ fun QuickPanelContent(
     brightness: Float?,
     onBrightness: (Float) -> Unit,
     music: NowPlaying? = null,
+    musicArt: ImageBitmap? = null,
     onMusicToggle: () -> Unit = {},
     onMusicNext: () -> Unit = {},
     onMusicPrevious: () -> Unit = {},
@@ -318,17 +319,14 @@ fun QuickPanelContent(
                 WakeSlider("volume", value, { value = it; onVolume(it) }, Modifier.padding(top = 10.dp).testTag("volume"), steps = volumeSteps)
             }
 
+            // What is playing: the bar from Music, shut. Pressing it goes to Music, where it opens into the player.
             music?.let { m ->
-                Text("PLAYING", style = Label, modifier = Modifier.padding(top = 14.dp))
-                Row(Modifier.fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onMusicOpen).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(m.title, style = TextStyle(fontFamily = Outfit, fontSize = 20.sp, color = Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(m.artist, style = Label.copy(letterSpacing = 0.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    PanelIcon(Icons.Filled.SkipPrevious, "Previous", onMusicPrevious)
-                    PanelIcon(if (m.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (m.paused) "Play" else "Pause", onMusicToggle)
-                    PanelIcon(Icons.Filled.SkipNext, "Next", onMusicNext)
-                }
+                MusicBar(
+                    m, musicArt, rememberPlayClock(m), where = null,
+                    actions = PlayerActions(toggle = onMusicToggle, next = onMusicNext, previous = onMusicPrevious),
+                    open = false, onTap = onMusicOpen, jumps = false, tapLabel = "Open music",
+                    modifier = Modifier.padding(top = 16.dp).testTag("playing"),
+                )
             }
 
             // The tools that don't live on the home screen.
@@ -348,12 +346,5 @@ fun QuickPanelContent(
         Box(Modifier.fillMaxWidth().padding(bottom = 10.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Faint))
         }
-    }
-}
-
-@Composable
-private fun PanelIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, tint = Ink, modifier = Modifier.size(24.dp))
     }
 }

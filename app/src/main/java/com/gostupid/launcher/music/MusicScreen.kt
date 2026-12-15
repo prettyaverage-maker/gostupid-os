@@ -13,17 +13,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +34,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -42,25 +42,22 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Forward30
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,6 +71,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,13 +81,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.gostupid.launcher.Chip
-import com.gostupid.launcher.ProgressRing
-import com.gostupid.launcher.Scrubber
 import com.gostupid.launcher.Toggle
 import com.gostupid.launcher.ToggleStyle
 import com.gostupid.launcher.MobileBlankShell
 import com.gostupid.launcher.MobileStackShell
 import com.gostupid.launcher.Section
+import com.gostupid.launcher.paper.Beside
+import com.gostupid.launcher.paper.NowPlayingBar
+import com.gostupid.launcher.paper.Paper
+import com.gostupid.launcher.together.WordAction
 import com.gostupid.launcher.ui.InnerBack
 import com.gostupid.launcher.ui.Notice
 import com.gostupid.launcher.ui.PillButton
@@ -97,7 +99,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
 
-enum class MusicTab(val label: String) { Playlists("Playlists"), Podcasts("Podcasts"), Search("Search"), Playing("Playing") }
+enum class MusicTab(val label: String) { Playlists("Playlists"), Podcasts("Podcasts"), Search("Search") }
+
+/** Asks Music to show its player open: set by the bar in Controls, which goes to Music for it. */
+object PlayerWanted {
+    var open by mutableStateOf(false)
+}
 
 val likedSongs = Source(SourceKind.Liked, "liked", null, "Liked Songs", "Your library")
 val recentlyPlayed = Source(SourceKind.Recent, "recent", null, "Recently played", "Last 50 songs")
@@ -283,8 +290,9 @@ private fun SpotifyWebLogin(clientId: String, onResult: (AuthResult, String?) ->
 @Composable
 private fun MusicHome() {
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableStateOf(if (SpotifyPlayer.now != null) MusicTab.Playing else MusicTab.Playlists) }
+    var tab by rememberSaveable { mutableStateOf(MusicTab.Playlists) }
     var opened by remember { mutableStateOf<Source?>(null) }
+    var playerOpen by rememberSaveable { mutableStateOf(false) }
     remember { MusicCache.load(context) }
     LaunchedEffect(Unit) { SpotifyPlayer.connect(context) }
     LaunchedEffect(Unit) {
@@ -293,7 +301,13 @@ private fun MusicHome() {
             delay(if (SpotifyPlayer.now?.paused == false) 4_000 else 8_000)
         }
     }
-    InnerBack(opened != null) { opened = null }
+    LaunchedEffect(PlayerWanted.open) {
+        if (PlayerWanted.open) { playerOpen = true; PlayerWanted.open = false }
+    }
+    val playing = SpotifyPlayer.now
+    val open = playerOpen && playing != null
+    // Back closes the player first, then the page that is open.
+    InnerBack(opened != null || open) { if (open) playerOpen = false else opened = null }
 
     MobileBlankShell(
         header = {
@@ -316,24 +330,41 @@ private fun MusicHome() {
         },
         immersive = true,
         content = {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.weight(1f)) {
-                    val source = opened
-                    when {
-                        source != null -> SourcePage(source)
-                        tab == MusicTab.Playlists -> LibraryTab(podcasts = false) { opened = it }
-                        tab == MusicTab.Podcasts -> LibraryTab(podcasts = true) { opened = it }
-                        tab == MusicTab.Search -> SearchTab { opened = it }
-                        else -> PlayingTab()
-                    }
-                }
-                val playing = SpotifyPlayer.now
-                if (playing != null && (tab != MusicTab.Playing || opened != null)) {
-                    MiniPlayer(
-                        state = playing,
-                        onOpen = { opened = null; tab = MusicTab.Playing },
-                        onToggle = { SpotifyPlayer.togglePlay(context) },
-                    )
+            MusicDock(
+                state = playing,
+                art = SpotifyPlayer.art,
+                now = rememberPlayClock(playing),
+                where = when {
+                    SpotifyPlayer.link == PhoneLink.Connected -> "Playing on this phone"
+                    playing?.device != null -> "Playing on ${playing.device}"
+                    else -> null
+                },
+                problem = when (SpotifyPlayer.link) {
+                    PhoneLink.Connecting -> "Connecting to the Spotify app…"
+                    PhoneLink.NotInstalled -> "Install the Spotify app to play on this phone"
+                    PhoneLink.Failed -> SpotifyPlayer.linkProblem ?: "Couldn't reach the Spotify app"
+                    else -> null
+                },
+                canRetry = SpotifyPlayer.link == PhoneLink.Failed,
+                actions = PlayerActions(
+                    toggle = { SpotifyPlayer.togglePlay(context) },
+                    next = { SpotifyPlayer.next(context) },
+                    previous = { SpotifyPlayer.previous(context) },
+                    seek = { SpotifyPlayer.seek(context, it) },
+                    shuffle = { SpotifyPlayer.toggleShuffle(context) },
+                    repeat = { SpotifyPlayer.cycleRepeat(context) },
+                    retry = { SpotifyPlayer.connect(context) },
+                    jump = { SpotifyPlayer.jump(context, it) },
+                ),
+                open = open,
+                onOpen = { playerOpen = it },
+            ) {
+                val source = opened
+                when {
+                    source != null -> SourcePage(source)
+                    tab == MusicTab.Playlists -> LibraryTab(podcasts = false) { opened = it }
+                    tab == MusicTab.Podcasts -> LibraryTab(podcasts = true) { opened = it }
+                    else -> SearchTab { opened = it }
                 }
             }
         },
@@ -576,50 +607,6 @@ fun SearchResultsView(results: SearchResults?, playingUri: String?, onTrack: (Tr
     }
 }
 
-@Composable
-private fun PlayingTab() {
-    val context = LocalContext.current
-    val state = SpotifyPlayer.now
-    var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(state?.paused, state?.sampledAt) {
-        while (state != null && !state.paused) {
-            clock = System.currentTimeMillis()
-            delay(500)
-        }
-    }
-    val where = when {
-        SpotifyPlayer.link == PhoneLink.Connected -> "Playing on this phone"
-        state?.device != null -> "Playing on ${state.device}"
-        SpotifyPlayer.link == PhoneLink.Connecting -> "Connecting to the Spotify app…"
-        SpotifyPlayer.link == PhoneLink.NotInstalled -> "Install the Spotify app to play on this phone"
-        else -> SpotifyPlayer.linkProblem
-    }
-    MobileBlankShell(
-        immersive = true,
-        content = {
-            Box(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-            NowPlayingView(
-                state = state,
-                art = SpotifyPlayer.art,
-                now = clock,
-                where = where,
-                canRetry = SpotifyPlayer.link == PhoneLink.Failed,
-                actions = PlayerActions(
-                    toggle = { SpotifyPlayer.togglePlay(context) },
-                    next = { SpotifyPlayer.next(context) },
-                    previous = { SpotifyPlayer.previous(context) },
-                    seek = { SpotifyPlayer.seek(context, it) },
-                    shuffle = { SpotifyPlayer.toggleShuffle(context) },
-                    repeat = { SpotifyPlayer.cycleRepeat(context) },
-                    retry = { SpotifyPlayer.connect(context) },
-                    jump = { SpotifyPlayer.jump(context, it) },
-                ),
-            )
-            }
-        },
-    )
-}
-
 class PlayerActions(
     val toggle: () -> Unit = {},
     val next: () -> Unit = {},
@@ -633,170 +620,133 @@ class PlayerActions(
 
 private val grayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
+/** The time now, and again every half second while [state] plays, so the rail and the times move. */
 @Composable
-fun NowPlayingView(state: NowPlaying?, art: ImageBitmap?, now: Long, where: String?, canRetry: Boolean, actions: PlayerActions) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        if (state == null) {
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(1f))
-            Icon(Icons.Filled.MusicNote, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(40.dp))
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
-            Text("NOTHING PLAYING", style = MaterialTheme.typography.labelLarge.copy(color = colors.onSurfaceVariant))
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
-            Text("Pick something from your library or search.", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, color = colors.onSurface.copy(alpha = 0.5f)), textAlign = TextAlign.Center)
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(1f))
-            Where(where, canRetry, actions.retry)
-            return@Column
+fun rememberPlayClock(state: NowPlaying?): Long {
+    var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(state?.paused, state?.sampledAt) {
+        clock = System.currentTimeMillis()
+        while (state != null && !state.paused) {
+            delay(500)
+            clock = System.currentTimeMillis()
         }
+    }
+    return clock
+}
 
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(0.4f))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.86f)
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(6.dp))
-                .background(colors.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (art != null) Image(art, state.album, contentScale = ContentScale.Crop, colorFilter = grayscale, modifier = Modifier.fillMaxSize())
-            else Icon(Icons.Filled.MusicNote, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(56.dp))
+/** Room at the foot of a page for the bar and the margin under it, so the end of a list is not under it. */
+private val BarRoom = 124.dp
+
+/**
+ * A page of Music with what is playing by the thumb: [content] above, and while there is a [state], the bar
+ * that opens in place over the page into the player. Open, a press anywhere else closes it and goes no
+ * further. [where] it is playing is said in the player; a [problem] with playing on this phone is said at
+ * the foot of the page, with RETRY when trying again can help.
+ */
+@Composable
+fun MusicDock(
+    state: NowPlaying?,
+    art: ImageBitmap?,
+    now: Long,
+    where: String?,
+    problem: String?,
+    canRetry: Boolean,
+    actions: PlayerActions,
+    open: Boolean,
+    onOpen: (Boolean) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val shut by rememberUpdatedState { onOpen(false) }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+            problem?.let { PlayerNote(it, canRetry, actions.retry) }
+            if (state != null) Spacer(Modifier.height(BarRoom))
         }
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                state.title,
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 24.sp),
-                maxLines = 1,
-                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2_000),
+        if (state != null) {
+            if (open) Box(
+                Modifier.fillMaxSize().pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false).consume()
+                        shut()
+                        do {
+                            val event = awaitPointerEvent()
+                            event.changes.forEach { it.consume() }
+                        } while (event.changes.any { it.pressed })
+                    }
+                },
             )
-            Text(state.artist, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, color = colors.onSurfaceVariant.copy(alpha = 0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Column(Modifier.fillMaxWidth()) {
-            Scrubber(
-                progress = if (state.durationMs > 0) (state.position(now).toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f,
-                onProgressChange = { actions.seek((it * state.durationMs).toLong()) },
+            MusicBar(
+                state, art, now, where, actions, open, onTap = { onOpen(!open) },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             )
-            Row(Modifier.fillMaxWidth()) {
-                Text(formatDuration(state.position(now)), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), modifier = Modifier.weight(1f))
-                Text("-" + formatDuration(state.durationMs - state.position(now)), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
-            }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ModeButton(Icons.Filled.Shuffle, "Shuffle", state.shuffle, actions.shuffle)
-            if (state.isEpisode) {
-                Control(Icons.Filled.Replay10, "Back 10 seconds", 32.dp) { actions.jump(-10_000) }
-            } else {
-                Control(Icons.Filled.SkipPrevious, "Previous", 36.dp, actions.previous)
-            }
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(colors.primary)
-                    .clickable(onClick = actions.toggle),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    if (state.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                    if (state.paused) "Play" else "Pause",
-                    tint = colors.onPrimary,
-                    modifier = Modifier.size(36.dp),
-                )
-            }
-            if (state.isEpisode) {
-                Control(Icons.Filled.Forward30, "Ahead 30 seconds", 32.dp) { actions.jump(30_000) }
-            } else {
-                Control(Icons.Filled.SkipNext, "Next", 36.dp, actions.next)
-            }
-            ModeButton(if (state.repeat == Repeat.One) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Repeat", state.repeat != Repeat.Off, actions.repeat)
-        }
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(0.6f))
-        Where(where, canRetry, actions.retry)
     }
 }
 
-/** Shuffle and repeat: a small icon with a dot underneath while on. */
+/**
+ * What is playing, as the bar that opens into the player, wired to [actions]. A podcast's buttons beside
+ * play jump back 10 seconds and ahead 30, unless [jumps] says otherwise; shuffle and repeat sit at the two
+ * ends of the player's transport. [tapLabel] is what pressing the bar is called.
+ */
 @Composable
-private fun ModeButton(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
+fun MusicBar(
+    state: NowPlaying,
+    art: ImageBitmap?,
+    now: Long,
+    where: String?,
+    actions: PlayerActions,
+    open: Boolean,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
+    jumps: Boolean = state.isEpisode,
+    tapLabel: String = if (open) "Collapse the player" else "Open the player",
+) {
+    val at = state.position(now)
+    NowPlayingBar(
+        title = state.title,
+        artist = state.artist,
+        playing = !state.paused,
+        progress = if (state.durationMs > 0) (at.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f,
+        onPlay = actions.toggle,
+        previous = if (jumps) Beside("Back 10 seconds", Icons.Filled.Replay10) { actions.jump(-10_000) } else Beside("Previous", onClick = actions.previous),
+        next = if (jumps) Beside("Ahead 30 seconds", Icons.Filled.Forward30) { actions.jump(30_000) } else Beside("Next", onClick = actions.next),
+        onTap = onTap,
+        modifier = modifier,
+        open = open,
+        tapLabel = tapLabel,
+        art = art,
+        gone = formatDuration(at),
+        left = "−" + formatDuration(state.durationMs - at),
+        note = where.orEmpty(),
+        onSeek = { actions.seek((it * state.durationMs).toLong()) },
+        start = { Mode(Icons.Filled.Shuffle, "Shuffle", state.shuffle, actions.shuffle) },
+        end = { Mode(if (state.repeat == Repeat.One) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Repeat", state.repeat != Repeat.Off, actions.repeat) },
+    )
+}
+
+/** Shuffle and repeat: a mark in ink with a dot under it while on, in grey while off. */
+@Composable
+private fun Mode(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
     Column(
-        Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick),
+        Modifier.size(44.dp)
+            .toggleable(on, remember { MutableInteractionSource() }, indication = null, role = Role.Switch) { onClick() }
+            .semantics { contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, label, tint = if (on) colors.onSurface else colors.onSurface.copy(alpha = 0.4f), modifier = Modifier.size(22.dp))
-        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
-        Box(Modifier.size(4.dp).clip(CircleShape).background(if (on) colors.onSurface else Color.Transparent))
+        Icon(icon, null, tint = if (on) Paper.Ink else Paper.Grey, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.height(4.dp))
+        Box(Modifier.size(4.dp).clip(CircleShape).background(if (on) Paper.Ink else Color.Transparent))
     }
 }
 
+/** A problem with playing on this phone, in small capitals at the foot of the page, and RETRY if it can help. */
 @Composable
-private fun Where(where: String?, canRetry: Boolean, retry: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        where?.let { Text(it.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false)) }
-        if (canRetry) Text("   RETRY", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, color = colors.primary), modifier = Modifier.clickable(onClick = retry))
-    }
-}
-
-@Composable
-private fun Control(icon: ImageVector, label: String, size: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .clip(CircleShape)
-            .background(colors.surfaceContainer)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, label, tint = colors.onSurface, modifier = Modifier.size(size))
-    }
-}
-
-@Composable
-fun MiniPlayer(state: NowPlaying, onOpen: () -> Unit, onToggle: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.outlineVariant))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onOpen)
-                .padding(vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(state.title, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(state.artist.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(colors.surfaceContainer)
-                    .clickable(onClick = onToggle),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    if (state.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                    if (state.paused) "Play" else "Pause",
-                    tint = colors.onSurface,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-        }
+private fun PlayerNote(text: String, canRetry: Boolean, retry: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text.uppercase(), style = Paper.Label, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
+        if (canRetry) WordAction("RETRY", modifier = Modifier.padding(start = 16.dp, bottom = 8.dp), onClick = retry)
     }
 }
 

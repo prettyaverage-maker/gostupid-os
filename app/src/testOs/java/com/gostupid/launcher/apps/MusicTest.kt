@@ -11,21 +11,33 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.gostupid.launcher.Colors
 import com.gostupid.launcher.music.AuthResult
 import com.gostupid.launcher.music.Library
 import com.gostupid.launcher.music.LibraryList
-import com.gostupid.launcher.music.MiniPlayer
+import com.gostupid.launcher.music.MusicDock
 import com.gostupid.launcher.music.MusicSetup
 import com.gostupid.launcher.music.MusicSignIn
 import com.gostupid.launcher.music.NowPlaying
-import com.gostupid.launcher.music.NowPlayingView
 import com.gostupid.launcher.music.Pkce
 import com.gostupid.launcher.music.PlayRequest
 import com.gostupid.launcher.music.PlayerActions
@@ -50,6 +62,7 @@ import com.gostupid.launcher.music.playRequest
 import com.gostupid.launcher.GoTheme
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -242,9 +255,9 @@ class MusicTest {
 
     // ---------- Screens ----------
 
-    private fun render(name: String, content: @Composable () -> Unit) {
+    private fun render(name: String, padded: Boolean = true, content: @Composable () -> Unit) {
         compose.setContent {
-            GoTheme { Box(Modifier.fillMaxSize().background(Colors.background).padding(horizontal = 24.dp, vertical = 16.dp)) { content() } }
+            GoTheme { Box(Modifier.fillMaxSize().background(Colors.background).then(if (padded) Modifier.padding(horizontal = 24.dp, vertical = 16.dp) else Modifier)) { content() } }
         }
         compose.onRoot().captureRoboImage("screenshots/$name.png")
     }
@@ -275,25 +288,28 @@ class MusicTest {
     @Test
     fun signInScreen() = render("51-music-sign-in") { MusicSignIn(spotifyInstalled = true, onConnect = {}) }
 
-    @Test
-    fun libraryScreen() = render("52-music-library") {
-        Column {
-            Box(Modifier.weight(1f)) {
-                LibraryList(
-                    Library(
-                        playlists = listOf(
-                            Source(SourceKind.Playlist, "p1", "spotify:playlist:p1", "Morning Surf", "Jerry · 48 songs"),
-                            Source(SourceKind.Playlist, "p2", "spotify:playlist:p2", "Deep Focus", "Spotify · 200 songs"),
-                            Source(SourceKind.Playlist, "p3", "spotify:playlist:p3", "Road Trip 2026", "Jerry · 112 songs"),
-                        ),
-                        albums = listOf(Source(SourceKind.Album, "a1", "spotify:album:a1", "The Slow Rush", "Tame Impala · 2020")),
-                    ),
-                    null, {}, {}, note = "Offline · saved list",
-                )
-            }
-            MiniPlayer(playing, {}, {})
+    private val library = Library(
+        playlists = listOf(
+            Source(SourceKind.Playlist, "p1", "spotify:playlist:p1", "Morning Surf", "Jerry · 48 songs"),
+            Source(SourceKind.Playlist, "p2", "spotify:playlist:p2", "Deep Focus", "Spotify · 200 songs"),
+            Source(SourceKind.Playlist, "p3", "spotify:playlist:p3", "Road Trip 2026", "Jerry · 112 songs"),
+        ),
+        albums = listOf(Source(SourceKind.Album, "a1", "spotify:album:a1", "The Slow Rush", "Tame Impala · 2020")),
+    )
+
+    /** Music's page as the screen has it: the library, and what is playing by the thumb, shut or [open]. */
+    @Composable
+    private fun Page(state: NowPlaying?, open: Boolean = false, art: Boolean = false, problem: String? = null, canRetry: Boolean = false,
+                     actions: PlayerActions = PlayerActions(), onOpen: (Boolean) -> Unit = {}, onSource: (Source) -> Unit = {}) {
+        MusicDock(state, if (art) art() else null, now = 0, where = "Playing on this phone", problem = problem, canRetry = canRetry,
+            actions = actions, open = open, onOpen = onOpen) {
+            Box(Modifier.padding(horizontal = 24.dp)) { LibraryList(library, null, onSource, {}, note = "Offline · saved list") }
         }
     }
+
+    /** The library with the bar by the thumb: the sleeve, the words, the transport and the rail along its foot. */
+    @Test
+    fun libraryScreen() = render("52-music-library", padded = false) { Page(playing) }
 
     @Test
     fun playlistScreen() = render("53-music-playlist") {
@@ -312,10 +328,9 @@ class MusicTest {
         )
     }
 
+    /** The bar opened in place into the player, over the library: the art in grey, the times, shuffle and repeat on. */
     @Test
-    fun nowPlayingScreen() = render("55-music-now-playing") {
-        NowPlayingView(playing, art(), now = 0, where = "Playing on this phone", canRetry = false, actions = PlayerActions())
-    }
+    fun nowPlayingScreen() = render("55-music-now-playing", padded = false) { Page(playing, open = true, art = true) }
 
     private val show = Source(SourceKind.Show, "s1", "spotify:show:s1", "The Daily Surf Report", "Swell Media · 412 episodes")
     private val episodes = listOf(
@@ -335,14 +350,86 @@ class MusicTest {
     @Test
     fun podcastScreen() = render("58-music-podcast") { SourceView(show, null, episodes, false, "spotify:episode:2", {}, {}, {}) }
 
+    private val episode = playing.copy(title = "Reading a forecast like a local", artist = "The Daily Surf Report", durationMs = 2_700_000,
+        positionMs = 1_980_000, isEpisode = true, shuffle = false, repeat = Repeat.Off, paused = true)
+
+    /** A podcast, paused, with no art: a record in dots, the play mark, and jumps back and ahead either side of it. */
     @Test
-    fun episodePlayingScreen() = render("59-music-episode") {
-        NowPlayingView(playing.copy(title = "Reading a forecast like a local", artist = "The Daily Surf Report", durationMs = 2_700_000,
-            positionMs = 1_980_000, isEpisode = true, shuffle = false, repeat = Repeat.Off), art(), 0, "Playing on this phone", false, PlayerActions())
+    fun episodePlayingScreen() = render("59-music-episode", padded = false) { Page(episode, open = true) }
+
+    /** Nothing playing and the Spotify app would not let GoStupid in: no bar, and the problem said at the foot with RETRY. */
+    @Test
+    fun nothingPlayingScreen() = render("56-music-idle", padded = false) {
+        Page(null, problem = "Spotify refused GoStupid. Check the redirect URI and Android fingerprint in your Spotify dashboard.", canRetry = true)
+    }
+
+    // ---------- The bar and the player ----------
+
+    @Test
+    fun theBarOpensInPlaceIntoThePlayerAndAPressElsewhereClosesIt() {
+        var open by mutableStateOf(false)
+        val sources = mutableListOf<Source>()
+        compose.setContent { GoTheme { Page(playing, open = open, onOpen = { open = it }, onSource = { sources += it }) } }
+        compose.onAllNodesWithText("1:24").assertCountEquals(0)
+        compose.onNodeWithText("Borderline").performClick()
+        assertTrue(open)
+        compose.onNodeWithText("1:24").assertIsDisplayed()
+        compose.onNodeWithText("−2:33").assertIsDisplayed()
+        compose.onNodeWithText("PLAYING ON THIS PHONE").assertIsDisplayed()
+        // A press on the page closes the player, and the page under it is not pressed.
+        compose.onNodeWithText("Deep Focus").performClick()
+        assertFalse(open)
+        assertTrue(sources.isEmpty())
+        compose.onAllNodesWithText("1:24").assertCountEquals(0)
+        // Shut, the page is the page's own again.
+        compose.onNodeWithText("Deep Focus").performClick()
+        assertEquals(listOf("Deep Focus"), sources.map { it.name })
+        // Pressing the open player's sleeve or words closes it too.
+        open = true
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Collapse the player").performClick()
+        assertFalse(open)
     }
 
     @Test
-    fun nothingPlayingScreen() = render("56-music-idle") {
-        NowPlayingView(null, null, 0, "Spotify refused GoStupid. Check the redirect URI and Android fingerprint in your Spotify dashboard.", true, PlayerActions())
+    fun everyControlStillDrivesThePlayer() {
+        val did = mutableListOf<String>()
+        val actions = PlayerActions(
+            toggle = { did += "toggle" }, next = { did += "next" }, previous = { did += "previous" }, seek = { did += "seek ${it / 1000}" },
+            shuffle = { did += "shuffle" }, repeat = { did += "repeat" }, jump = { did += "jump ${it / 1000}" },
+        )
+        var state by mutableStateOf(playing)
+        var open by mutableStateOf(false)
+        compose.setContent { GoTheme { Page(state, open = open, actions = actions, onOpen = { open = it }) } }
+        // Shut: play and pause, and skip either way.
+        compose.onNodeWithContentDescription("Pause").performClick()
+        compose.onNodeWithContentDescription("Next").performClick()
+        compose.onNodeWithContentDescription("Previous").performClick()
+        assertEquals(listOf("toggle", "next", "previous"), did)
+        // Open: the same, and the rest of what the player could do before.
+        open = true
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Pause").performClick()
+        compose.onNodeWithContentDescription("Shuffle").performClick()
+        compose.onNodeWithContentDescription("Repeat").performClick()
+        compose.onNodeWithTag("now-playing-rail").performTouchInput { click(centerLeft.copy(x = width / 2f)) }
+        assertEquals(listOf("toggle", "next", "previous", "toggle", "shuffle", "repeat", "seek 118"), did)
+        // A podcast jumps rather than skips.
+        state = episode
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Play").performClick()
+        compose.onNodeWithContentDescription("Back 10 seconds").performClick()
+        compose.onNodeWithContentDescription("Ahead 30 seconds").performClick()
+        assertEquals(listOf("toggle", "jump -10", "jump 30"), did.takeLast(3))
+    }
+
+    @Test
+    fun withNothingPlayingThereIsNoBarAndAProblemCanBeTriedAgain() {
+        var retried = 0
+        compose.setContent { GoTheme { Page(null, problem = "Couldn't reach the Spotify app", canRetry = true, actions = PlayerActions(retry = { retried++ })) } }
+        compose.onAllNodesWithTag("now-playing").assertCountEquals(0)
+        compose.onNodeWithText("COULDN'T REACH THE SPOTIFY APP").assertIsDisplayed()
+        compose.onNodeWithText("RETRY").performClick()
+        assertEquals(1, retried)
     }
 }
