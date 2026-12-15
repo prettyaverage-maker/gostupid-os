@@ -48,14 +48,17 @@ at least 44 high.
 
 ## The map
 
-Keep the map engine and the data (HERE on the OS, Google on the launcher) and change only how it is
-drawn: the map's own picture goes through a dot screen. Every 4dp cell is on or off by what is under it:
-coast always on, land every other cell, green denser, water empty. On Android 13 and later that is a
-runtime shader over the map view; the route, place dots, labels, pin, title block and scale are drawn by
-GoStupid above it so they stay sharp. `sketches/004-paper-and-dots/dotmap.mjs` is the same rule run
-offline on OpenStreetMap vector tiles; it drew the canvas's map of Sydney Harbour.
+On GoStupidOS the map is drawn in dots by its own style, so it works on every Android version: land is
+a pattern of one dot per 8dp cell, green a denser one on the same cell, the coast and the roads lines
+of round dots, water empty, motorways and bridges thin solid lines, buildings gone. Proven on
+2026-12-14 in a browser and with the map engine's own core: `sketches/005-dot-map-style/`.
 
-To prove on a phone: frame rate while panning; whether Google's map view can sit under the shader.
+Between whole zoom levels the engine stretches patterns and dashes, so the map rests on whole levels:
+a pinch that ends between two eases to the nearer one. Near Sydney those are close to round scales
+(zoom 12 is about 1 : 100 000).
+
+`sketches/004-paper-and-dots/dotmap.mjs` is the offline rule that drew the canvas's map of the harbour.
+The launcher's Google map takes colours and line weights only, so it cannot be drawn in dots.
 
 ## Decided without asking (to confirm on the canvas)
 

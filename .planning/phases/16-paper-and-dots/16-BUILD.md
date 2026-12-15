@@ -182,15 +182,21 @@ edge while the outline parts under it from the middle; an eye shows or hides the
 
 ### 5 — Maps (board `Maps`; `maps/`, `app/src/main/assets/map/gostupid-dark.json`, `app/src/launcher/…/maps/`)
 
-A. The OS map (MapLibre with the app's own style) drawn in dots: water empty, land a sparse field of
-dots, green a denser one, coast and roads as runs of dots, buildings gone, the route a dashed white line,
-places plain white dots with labels, the position a white dot with a slow ring, never blue. Do it in the
-style itself (pattern images added to the style, dotted lines by dash and round caps) so it works on
-every Android version. Try the style in a headless browser with MapLibre GL JS before trusting it.
-`sketches/004-paper-and-dots/dotmap.mjs` shows the rule that drew the board.
-B. A title block on the map: the place name, the kind of map and its scale ("Driving map · 1 : 25 000"),
-a scale bar and north, computed from the real zoom and latitude.
-C. The fold: Maps opens by unfolding from a card and FOLD puts it back; tapping the card unfolds it.
+A. The OS map drawn in dots. This is already proven: read `.planning/sketches/005-dot-map-style/README.md`
+first and start from its `dots-style.json` (same tiles, fonts and layer ids as the app's style;
+`water-label` is still the first label layer) and `dots-style.images.json` (the two pattern images, as
+dots in an 8dp cell, to draw into bitmaps at the screen's density and add when the style loads, before
+anything draws). Add what the code draws itself in the same language: the route a dashed white line over
+a black one, places plain white dots with labels, the position a white dot with a slow ring, never blue.
+The map rests on whole zoom levels: when a gesture ends between two, ease to the nearer one; when
+fitting a route or a place, use the whole level below the fit; following a drive uses a whole level.
+Keep the pure parts (which level to rest on, the scale) in plain functions with tests.
+B. A title block on the map: the place name (the nearest place label the map itself is showing, no new
+request), the kind of map and its scale ("Driving map · 1 : 25 000"), a scale bar of a round distance
+and north, computed from the real zoom and latitude (the formula is in the sketch's README).
+C. The fold: Maps opens by unfolding from a card and FOLD puts it back; tapping the card unfolds it. The
+map stays live and full-size underneath; the fold is a black cover above it with a card-shaped window
+whose edges and corners move on one curve (no resizing of the map view). Folded, the map takes no touches.
 D. Place card and the other map panels in the new look; search starts from the lens (`paper/Seek.kt`).
 E. On the launcher with Google's map the dots are not possible; give it the same panels, title block and
 our own white position mark instead of Google's blue one, and say plainly what differs.

@@ -21,6 +21,7 @@ line by the camera hole stays the way in. The question is how far the home scree
 | 002 | chip-row | What goes in the chips above the keyboard, and when? | **B: The moment leads** | chips, keyboard, context |
 | 003 | conversation-in-place | How is a conversation across apps read and answered from the stream? | **B: Takes the screen** | inbox, messages, reply |
 | 004 | paper-and-dots | What do the map in dots, the Tidewatch look and the nine Bencho blocks look like on GoStupid's own screens? | on the canvas, with the user | canvas, map, look |
+| 005 | dot-map-style | Can the live map be drawn in dots by its own style, on any phone? | **Yes**, resting on whole zoom levels | map, dots, style |
 
 ## Outcome (2026-12-08)
 Sketch 001-B (type first) was built as 0.37.0 and then withdrawn: on seeing it in the app the user
@@ -31,3 +32,9 @@ A static mock-up and the real thing read differently here; the word list is the 
 Not variants this time: ten screens on a design canvas, https://claude.ai/artifact/26U3J1WEUcNYMHy6DjeTYv,
 to go through one at a time (phase 16). `004-paper-and-dots/dotmap.mjs` draws a map as dots from vector
 tiles; `harbour.svg` is its picture of Sydney Harbour (map data (c) OpenStreetMap contributors).
+
+## 005 (2026-12-14)
+The live map in dots, done in the map's own style: pattern images for land and green, the coast and
+roads as round-dot lines. Rendered in a browser and with MapLibre Native's own core at a phone's
+density; both agree. Between whole zoom levels the dots swell and the dotted lines turn to dashes, so
+the map should rest on whole levels. `005-dot-map-style/README.md` has the rules and the pictures.
