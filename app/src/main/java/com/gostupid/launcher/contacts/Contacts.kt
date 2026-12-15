@@ -61,6 +61,21 @@ class ContactsRepository(context: Context) {
         }.getOrNull()
     }
 
+    /** What the address book calls a number ("Mobile", "Work"), or null if it isn't in it or has no kind. */
+    fun labelFor(number: String): String? {
+        if (number.isBlank() || !can(Manifest.permission.READ_CONTACTS)) return null
+        return runCatching {
+            resolver.query(
+                Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number)),
+                arrayOf(ContactsContract.PhoneLookup.TYPE, ContactsContract.PhoneLookup.LABEL), null, null, null,
+            )?.use { c ->
+                // A kind that was never set, or "custom" with no words, is not a kind.
+                if (!c.moveToFirst() || c.isNull(0) || (c.getInt(0) == Phone.TYPE_CUSTOM && c.getString(1).isNullOrBlank())) null
+                else Phone.getTypeLabel(app.resources, c.getInt(0), c.getString(1)).toString()
+            }
+        }.getOrNull()?.ifBlank { null }
+    }
+
     fun add(name: String, number: String): Boolean {
         if (!can(Manifest.permission.WRITE_CONTACTS)) return false
         val ops = arrayListOf(

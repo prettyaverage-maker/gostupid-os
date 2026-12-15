@@ -135,6 +135,67 @@ class LauncherProductTest {
         listOf("USER_PRESENT", "PACKAGE_USAGE_STATS").forEach { assertFalse("$it is declared", manifest.contains(it)) }
     }
 
+    /**
+     * Nothing listens to call audio: showing who is talking would need it, and the user has not said yes.
+     * Neither the shared manifest nor the launcher's own holds RECORD_AUDIO or MODIFY_AUDIO_SETTINGS
+     * today, and the launcher as it is built asks for neither. This fails the day that changes.
+     */
+    @Test
+    fun nothingListensToACall() {
+        val hearing = listOf("RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "CAPTURE_AUDIO_OUTPUT")
+        listOf("src/main/AndroidManifest.xml", "src/launcher/AndroidManifest.xml").forEach { path ->
+            val manifest = File(path).readText()
+            hearing.forEach { assertEquals("$it in $path", 0, Regex(it).findAll(manifest).count()) }
+        }
+        val asked = context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty().toList()
+        assertTrue("the built app's permissions can be read", asked.contains("android.permission.CALL_PHONE"))
+        hearing.forEach { name -> assertTrue("the launcher asks for $name", asked.none { it.endsWith(name) }) }
+    }
+
+    /**
+     * A call may show over the lock; nothing it opens may, least of all here, where GoStupid has no lock of
+     * its own. With the phone locked an incoming call does not offer TEXT INSTEAD, and adding a call waits
+     * until Android has unlocked the phone.
+     */
+    @Test
+    fun aCallOpensNothingOverALockedPhone() {
+        var texted = 0
+        compose.setContent {
+            GoTheme {
+                com.gostupid.launcher.phone.CallScreen(
+                    "Maya Chen", "INCOMING CALL", incoming = true, ended = false, status = status, locked = true,
+                    fields = listOf(com.gostupid.launcher.paper.Field("number", maya.number)), onText = { texted++ },
+                )
+            }
+        }
+        compose.onNodeWithText("Maya Chen").assertExists()
+        compose.onNodeWithText("DECLINE").assertExists()
+        compose.onNodeWithTag("answer").assertExists()
+        assertEquals(0, compose.onAllNodes(androidx.compose.ui.test.hasText("TEXT INSTEAD")).fetchSemanticsNodes().size)
+        compose.onAllNodes(isRoot())[0].captureRoboImage("screenshots/launcher/05-call-incoming-locked.png")
+        assertEquals(0, texted)
+
+        // ADD opens GoStupid's keypad. Locked, it does not open: Android is asked to unlock, and it opens once it has.
+        val activity = org.robolectric.Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+        val keyguard = shadowOf(activity.getSystemService(android.app.KeyguardManager::class.java))
+        var opened = 0
+        keyguard.setKeyguardLocked(true)
+        com.gostupid.launcher.phone.whenUnlocked(activity) { opened++ }
+        assertEquals(0, opened)
+        keyguard.setKeyguardLocked(false)
+        assertEquals(1, opened)
+
+        // Unlocked, TEXT INSTEAD opens a message to the caller in GoStupid's own Messages with nothing written.
+        val draft = com.gostupid.launcher.phone.draftIntent(context, maya.number)
+        assertEquals(MainActivity::class.java.name, draft.component?.className)
+        assertEquals(maya.number, draft.getStringExtra(com.gostupid.launcher.messages.EXTRA_ADDRESS))
+        // A build that left texts to the phone's own app would hand it the number with an empty message.
+        val handed = com.gostupid.launcher.phone.draftIntent(context, maya.number, own = false)
+        assertEquals(Intent.ACTION_SENDTO, handed.action)
+        assertEquals(maya.number, handed.data?.schemeSpecificPart)
+        assertEquals("", handed.getStringExtra("sms_body"))
+    }
+
     @Test
     fun itsOwnScreensAndThePhonesApps() {
         assertEquals(listOf("phone", "messages", "calendar", "mail", "wallet", "camera", "notes", "maps", "music"), Product.words.map { it.label })

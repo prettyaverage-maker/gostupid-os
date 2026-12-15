@@ -2,6 +2,8 @@ package com.gostupid.launcher.phone
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -24,9 +26,20 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationCompat
+import com.gostupid.launcher.MainActivity
+import com.gostupid.launcher.Product
 import com.gostupid.launcher.R
 import com.gostupid.launcher.contacts.ContactsRepository
+import com.gostupid.launcher.messages.EXTRA_ADDRESS
+import com.gostupid.launcher.paper.Field
+import com.gostupid.launcher.paper.Guest
+import com.gostupid.launcher.system.Handoff
+import com.gostupid.launcher.together.agoLabel
 import com.gostupid.launcher.ui.Notice
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /** Live call state shared between the in-call service and the in-call screen. */
 object CallManager {
@@ -210,3 +223,95 @@ fun recentCalls(context: Context, limit: Int = 100): List<RecentCall> {
 }
 
 fun formatCallTimer(seconds: Long): String = "%02d:%02d".format(seconds / 60, seconds % 60)
+
+/**
+ * One call as the phone reports it: who it is with, and which of [Call]'s states it is in. [id] tells
+ * two calls apart; [connected] is when it was answered, or 0 if it has not been.
+ */
+data class Line(val id: Any, val name: String, val number: String, val state: Int, val connected: Long = 0) {
+    val live get() = state != Call.STATE_DISCONNECTED
+}
+
+const val YOU = "You"
+
+/**
+ * Who is in the room: one person for each call that has not ended, in the order the calls began, then
+ * you. Someone on hold is dimmed and says so; someone still being rung is marked as ringing; muted,
+ * you are dimmed. Nothing here joins two calls into one: the room shows what the phone reports.
+ */
+fun roomOf(lines: List<Line>, muted: Boolean = false): List<Guest> = lines.filter { it.live }.map {
+    val held = it.state == Call.STATE_HOLDING
+    Guest(it.name, it.id, note = if (held) "on hold" else "", dim = held, ringing = it.state == Call.STATE_DIALING || it.state == Call.STATE_CONNECTING)
+} + Guest(YOU, dim = muted)
+
+/** The call card's title: one name in full; more than one, first names side by side. A number is never cut short. */
+fun callTitle(names: List<String>): String {
+    fun short(name: String) = if (name.any { it.isLetter() }) name.trim().substringBefore(' ') else name.trim()
+    return when (names.size) {
+        0 -> ""
+        1 -> names[0]
+        else -> names.dropLast(1).joinToString(", ", transform = ::short) + " and " + short(names.last())
+    }
+}
+
+/** The reading at the top of the call card: the running time once it is answered, otherwise what the call is doing. */
+fun callReading(state: Int, connected: Long, now: Long): String = when (state) {
+    Call.STATE_RINGING -> "INCOMING CALL"
+    Call.STATE_DIALING, Call.STATE_CONNECTING -> "CALLING…"
+    Call.STATE_HOLDING -> "ON HOLD"
+    Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED -> "ENDING…"
+    Call.STATE_ACTIVE -> formatCallTimer(((now - connected) / 1000).coerceAtLeast(0))
+    else -> ""
+}
+
+/**
+ * A call's small table: only what is truly known of it. The number, unless the title is already the
+ * number; what the address book calls that number ([label]), which a call that is still ringing shows
+ * in its header instead; when it was answered; and, while it rings, when you last spoke ([lastSpoke]).
+ */
+fun callFields(line: Line, label: String?, lastSpoke: Long?, now: Long, zone: TimeZone = TimeZone.getDefault(), locale: Locale = Locale.getDefault()): List<Field> {
+    val ringing = line.state == Call.STATE_RINGING
+    return listOfNotNull(
+        line.number.takeIf { it.isNotBlank() && it != line.name }?.let { Field("number", it) },
+        label?.takeIf { it.isNotBlank() && !ringing }?.let { Field("line", it) },
+        line.connected.takeIf { it > 0 && (line.state == Call.STATE_ACTIVE || line.state == Call.STATE_HOLDING) }
+            ?.let { Field("started", SimpleDateFormat("HH:mm", locale).apply { timeZone = zone }.format(Date(it))) },
+        lastSpoke?.takeIf { ringing }?.let { Field("last spoke", agoLabel(it, now, zone)) },
+    )
+}
+
+/** When you last really spoke with [number], on a call that was answered, if the call log still says. */
+fun lastSpoke(recents: List<RecentCall>, number: String): Long? {
+    fun tail(n: String) = n.filter { it.isDigit() }.takeLast(9)
+    val who = tail(number)
+    if (who.isEmpty()) return null
+    return recents.firstOrNull { it.kind != CallKind.Missed && it.durationSeconds > 0 && tail(it.number) == who }?.date
+}
+
+/**
+ * Whether a call that is [ringing] can be answered with a text instead: there has to be a number to
+ * write to, and no other call going on, because leaving for Messages would put that call's keys out of reach.
+ */
+fun canTextInstead(lines: List<Line>, ringing: Line): Boolean = ringing.number.isNotBlank() && lines.none { it.live && it.id != ringing.id }
+
+/**
+ * A new message to [number], waiting to be written: GoStupid's own Messages where texts are its [own],
+ * otherwise the phone's messaging app with nothing in it. Either way nothing is sent: you write it and
+ * you send it.
+ */
+fun draftIntent(context: Context, number: String, own: Boolean = Product.OWN_TEXTS): Intent =
+    if (own) Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(EXTRA_ADDRESS, number)
+    else Handoff.text(number, "")
+
+/**
+ * Runs [then] with the phone unlocked: at once if it already is, otherwise only after Android has asked
+ * for the PIN or fingerprint and been given it. Refused or cancelled, nothing happens. The call screen
+ * may show over the lock; this is how it opens anything that may not.
+ */
+fun whenUnlocked(activity: Activity, then: () -> Unit) {
+    val keyguard = activity.getSystemService(KeyguardManager::class.java)
+    if (!keyguard.isKeyguardLocked) { then(); return }
+    keyguard.requestDismissKeyguard(activity, object : KeyguardManager.KeyguardDismissCallback() {
+        override fun onDismissSucceeded() = then()
+    })
+}

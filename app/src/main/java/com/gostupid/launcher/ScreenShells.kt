@@ -229,13 +229,13 @@ fun SubScreenBar(
 /**
  * The one line at the top of every screen, exactly where the home screen's say-it line sits:
  * just right of the camera hole and level with it. A screen's name appears here and nowhere else.
- * The little arrow goes back; so do the left-edge swipe and the swipe up from the bottom.
+ * The little arrow goes back; so do the left-edge swipe and the swipe up from the bottom. A screen with
+ * nowhere to go back to (a call) has no arrow.
  */
 @Composable
-fun TopLine(title: String, onBack: (() -> Unit)?) {
+fun TopLine(title: String, onBack: (() -> Unit)?, status: Status = rememberStatus()) {
     val hole = com.gostupid.launcher.together.rememberHole()
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val status = rememberStatus()
     val start = with(density) { (hole.center.x + hole.radius).toDp() } + com.gostupid.launcher.together.BesideHole
     val top = (with(density) { hole.center.y.toDp() } - 17.dp).coerceAtLeast(8.dp)
     val muted = androidx.compose.ui.graphics.Color(0xFF8C8C8C)
@@ -255,7 +255,7 @@ fun TopLine(title: String, onBack: (() -> Unit)?) {
                 if (!phoneBars) Text(status.battery, style = meta)
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-                Text("‹", style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = muted), modifier = back.align(Alignment.CenterStart).padding(end = 12.dp))
+                if (onBack != null) Text("‹", style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = muted), modifier = back.align(Alignment.CenterStart).padding(end = 12.dp))
                 Text(title.lowercase(), style = name, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 30.dp))
             }
@@ -266,7 +266,7 @@ fun TopLine(title: String, onBack: (() -> Unit)?) {
         modifier = Modifier.fillMaxWidth().padding(start = start, top = top, end = 24.dp, bottom = 10.dp).height(34.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("‹", style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = muted), modifier = back.padding(end = 12.dp))
+        if (onBack != null) Text("‹", style = TextStyle(fontFamily = Mono, fontSize = 20.sp, color = muted), modifier = back.padding(end = 12.dp))
         Text(title.lowercase(), style = name, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Text("${status.time} · ${status.battery}", style = meta)
     }

@@ -38,6 +38,8 @@ import com.gostupid.launcher.phone.PhonePad
 import com.gostupid.launcher.phone.dialMatches
 import com.gostupid.launcher.phone.RecentCall
 import com.gostupid.launcher.GoTheme
+import com.gostupid.launcher.Status
+import com.gostupid.launcher.paper.Field
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,14 +91,24 @@ class AppsScreenshotTest {
         PhonePad("62", {}, dialMatches("62", people, calls, now), onCall = {})
     }
 
+    private val status = Status("22:14", "Monday, December 14", "5G", "84%")
+
+    /** A call with one person: the card says who and for how long, the room draws them and you, the keys sit by the thumb. */
     @Test
     fun inCall() = render("32-call-active", padded = false) {
-        CallScreen("Marcus Vance", "+61 412 555 019", "04:32", incoming = false, ended = false, battery = "84%", speaker = true)
+        CallScreen(
+            "Marcus Vance", "04:32", incoming = false, ended = false, status = status, speaker = true,
+            fields = listOf(Field("number", "+61 412 555 019"), Field("line", "Mobile"), Field("started", "22:09")),
+        )
     }
 
+    /** Someone is ringing and the phone is unlocked: slide to answer, or decline, or decline and write to them instead. */
     @Test
     fun incomingCall() = render("33-call-incoming", padded = false) {
-        CallScreen("Toni McNally", "+61 412 555 019", "INCOMING CALL", incoming = true, ended = false, battery = "84%")
+        CallScreen(
+            "Toni McNally", "INCOMING CALL", incoming = true, ended = false, status = status, line = "Mobile", onText = {},
+            fields = listOf(Field("number", "+61 412 555 019"), Field("last spoke", "21 days ago")),
+        )
     }
 
     private val toni = Contact(1, "Toni McNally", listOf(PhoneNumber("+61 412 555 019", "Mobile"), PhoneNumber("+61 2 9555 0100", "Work")))
