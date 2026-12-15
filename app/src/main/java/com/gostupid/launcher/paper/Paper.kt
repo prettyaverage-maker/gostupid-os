@@ -189,6 +189,22 @@ fun RedLight(modifier: Modifier = Modifier, size: Dp = 24.dp, strength: Float = 
     )
 }
 
+/** The boards' curve for things that open in place: quick off the mark, landing without passing where it is going. */
+internal val Arrive = CubicBezierEasing(.22f, 1f, .36f, 1f)
+/** The web's plain "ease", which the boards fade with. */
+internal val Ease = CubicBezierEasing(.25f, .1f, .25f, 1f)
+
+/**
+ * From [from] to [to] along [curve], [t] seconds in: [seconds] for the whole way between nought and one, and
+ * that share of it for part of the way, so a change of mind part way takes only as long as is left to go.
+ */
+internal fun along(from: Float, to: Float, t: Float, seconds: Float, curve: androidx.compose.animation.core.Easing): Float {
+    val span = seconds * kotlin.math.abs(to - from)
+    if (span <= 0f || t >= span) return to
+    if (t <= 0f) return from
+    return from + (to - from) * curve.transform(t / span)
+}
+
 /** True while "remove animations" is on in Android's accessibility settings: then nothing here moves by itself. */
 @Composable
 fun rememberStill(): Boolean {
