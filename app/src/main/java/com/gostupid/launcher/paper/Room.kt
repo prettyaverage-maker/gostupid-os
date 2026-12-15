@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -242,7 +242,7 @@ private val Name = Paper.Sub.copy(fontWeight = FontWeight.Medium, lineHeight = 2
 @Composable
 fun Room(people: List<Guest>, modifier: Modifier = Modifier) {
     val still = rememberStill()
-    BoxWithConstraints(modifier.fillMaxWidth().height(136.dp), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = 136.dp), contentAlignment = Alignment.TopCenter) {
         val width = maxWidth.value
         val model = remember { RoomModel().apply { set(people, width) } }
         var seats by remember { mutableStateOf(model.seats) }

@@ -78,7 +78,7 @@ The launcher's Google map takes colours and line weights only, so it cannot be d
 |---|------|--------|
 | 16-01 | Kit: the numbers above as tokens, the card and table, the ring of dots, and the nine blocks as Compose pieces with tests | built, not yet tried on a phone: `paper/Paper.kt` (tokens, card, header, table, hairline, red light, ring of dots) and the wake slider. The other eight blocks are built with their screens, 16-03 to 16-05 |
 | 16-02 | Home and Controls | built, not yet tried on a phone |
-| 16-03 | Call and Incoming call | planned |
+| 16-03 | Call and Incoming call | built, not yet tried on a phone |
 | 16-04 | Note and Messages | planned |
 | 16-05 | Music, Markets, Wi-Fi | planned |
 | 16-06 | Maps in dots, with the fold | planned |
@@ -105,3 +105,29 @@ Order is the user's to set from the canvas.
   number, since nothing is being counted there. The PLAYING row waits for 16-05.
 - Word actions everywhere are now the boards' type (medium, 0.2em) and 44dp high; one too long for its
   place wraps instead of losing its end.
+
+## Decided while building 16-03 (to confirm on a phone)
+
+- The room draws what the phone reports: you, and one person for each call that has not ended. Two
+  calls are two people, the held one dimmed with ON HOLD under them; nothing joins them into one call.
+- Nobody is ever shown as talking, because nothing listens to a call. A face ripples only while a call
+  you placed is still ringing, and the caller's while an incoming one rings. Tests pin that no manifest
+  holds RECORD_AUDIO or MODIFY_AUDIO_SETTINGS and that no code opens the microphone.
+- The fifth key is HOLD: the board's MORE has nothing behind it. The card's headers say CALL and
+  INCOMING with no number, since nothing is being counted.
+- With two calls the title is first names side by side ("Marcus and Toni") and the table is about the
+  call in front. LINE (Mobile, Work) is what the address book calls the number, LAST SPOKE comes from
+  the call log, and neither is drawn when it is not known. "Call ended" says who it was with.
+- With the keypad open the pad takes the room's and the table's place in the card, and the title
+  becomes what you have typed.
+- ADD is the add-call there already was. On a locked phone it asks Android to unlock first, and the
+  keypad opens only once that has happened; ADD is not hidden.
+- TEXT INSTEAD is offered only when the phone is unlocked, the caller has a number, and no other call
+  is going on (leaving for Messages would put that call's keys out of reach). It declines, then opens
+  an empty message to the caller. Nothing is sent.
+- Slide to answer answers when it is let go within 1dp of the end of its track, not on reaching it; a
+  touch the system takes away does not answer. If "Answered" is left standing with the call still
+  ringing, it puts itself back after 1.9 seconds to be tried again. The phone's own back swipe is kept
+  off the slide.
+- The call screen now runs round the camera hole like every other screen, with the halo's rings, and
+  its top line has no back arrow: there is nowhere to go back to.

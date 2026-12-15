@@ -517,9 +517,10 @@ class CallGuardsTest {
         // "Call ended" stands for a little over half a second, by the real clock and not the test's.
         shadowOf(Looper.getMainLooper()).idle()
         assertFalse(screen.isFinishing)
-        Thread.sleep(900)
-        shadowOf(Looper.getMainLooper()).idle()
+        var waited = 0
+        while (!screen.isFinishing && waited++ < 50) { Thread.sleep(100); shadowOf(Looper.getMainLooper()).idle() }
         assertTrue(screen.isFinishing)
+        assertTrue("not before its moment was up", waited >= 5)
     }
 
     /** ADD opens GoStupid's keypad, which must never be put over a locked phone: Android is asked to unlock first. */
@@ -568,5 +569,7 @@ class CallGuardsTest {
         val sources = listOf("src/main/java", "src/os/java", "src/launcher/java").flatMap { File(it).walkTopDown().filter { f -> f.extension == "kt" || f.extension == "java" }.toList() }
         assertTrue("the code was found", sources.size > 50)
         sources.forEach { file -> listeners.forEach { assertFalse("${file.path} uses $it", file.readText().contains(it)) } }
+        // The room can ripple a face that is told it is talking. Nothing in the app tells one so.
+        sources.filter { it.name != "Room.kt" }.forEach { assertFalse("${it.path} tells a face it is talking", Regex("talking\\s*=").containsMatchIn(it.readText())) }
     }
 }

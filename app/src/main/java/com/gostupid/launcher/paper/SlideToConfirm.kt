@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -233,6 +234,8 @@ fun SlideToConfirm(label: String, done: String, action: String, onConfirm: () ->
             .onSizeChanged { model.travel = (it.width - it.height) / density }
             .graphicsLayer { frame.let { }; scaleX = model.pulse; scaleY = model.pulse }
             .background(Paper.Well, CircleShape)
+            // The drag is the whole of it, and it starts by the screen's edge: the phone's own back swipe may not take it.
+            .systemGestureExclusion()
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()

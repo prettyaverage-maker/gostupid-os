@@ -182,10 +182,11 @@ private fun InCall(onFinished: () -> Unit, onActive: (Boolean) -> Unit, onAdd: (
     val title = if (ringing) line.name else callTitle(lines.filter { it.live }.map { it.name })
     SideEffect { who = title }
 
-    val label = remember(line.number) { contacts.labelFor(line.number) }
-    val spoke by produceState<Long?>(null, line.number) {
-        value = withContext(Dispatchers.IO) { runCatching { lastSpoke(recentCalls(context, 200), line.number) }.getOrNull() }
+    // What the address book calls their number, and when you last spoke: looked up off the screen's own thread.
+    val known by produceState<Pair<String?, Long?>>(null to null, line.number) {
+        value = withContext(Dispatchers.IO) { contacts.labelFor(line.number) to runCatching { lastSpoke(recentCalls(context, 200), line.number) }.getOrNull() }
     }
+    val (label, spoke) = known
     // Locked is Android's lock or GoStupid's own. Read again with the clock, since either can go while a call rings.
     val keyguard = remember { context.getSystemService(KeyguardManager::class.java) }
     val locked = remember(now) { keyguard.isKeyguardLocked } || LockState.locked
