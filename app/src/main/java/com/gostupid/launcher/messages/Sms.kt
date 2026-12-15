@@ -25,7 +25,8 @@ import com.gostupid.launcher.MainActivity
 import com.gostupid.launcher.R
 import com.gostupid.launcher.contacts.ContactsRepository
 
-data class Conversation(val threadId: Long, val address: String, val snippet: String, val date: Long, val unread: Int, val fromMe: Boolean)
+/** [source] is where the conversation is kept, as the app knows it ("SMS", "Telegram"), or empty when it doesn't. */
+data class Conversation(val threadId: Long, val address: String, val snippet: String, val date: Long, val unread: Int, val fromMe: Boolean, val source: String = "")
 
 enum class Delivery { Received, Sending, Sent, Failed }
 
@@ -58,7 +59,7 @@ class SmsRepository(context: Context) {
                         val incoming = c.getInt(4) == Sms.MESSAGE_TYPE_INBOX
                         if (incoming && c.getInt(5) == 0) unread[thread] = (unread[thread] ?: 0) + 1
                         if (thread !in threads) {
-                            threads[thread] = Conversation(thread, c.getString(1).orEmpty(), c.getString(2).orEmpty(), c.getLong(3), 0, !incoming)
+                            threads[thread] = Conversation(thread, c.getString(1).orEmpty(), c.getString(2).orEmpty(), c.getLong(3), 0, !incoming, source = "SMS")
                         }
                     }
                 }

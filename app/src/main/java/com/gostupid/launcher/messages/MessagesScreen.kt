@@ -1,21 +1,28 @@
 package com.gostupid.launcher.messages
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,8 +36,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -41,28 +48,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.gostupid.launcher.Outfit
 import com.gostupid.launcher.contacts.Contact
 import com.gostupid.launcher.contacts.ContactsRepository
 import com.gostupid.launcher.notify.Chat
 import com.gostupid.launcher.notify.Chats
+import com.gostupid.launcher.paper.Paper
+import com.gostupid.launcher.paper.Seek
 import com.gostupid.launcher.phone.DefaultAppHint
 import com.gostupid.launcher.phone.placeCall
+import com.gostupid.launcher.together.Dot
 import com.gostupid.launcher.together.Flow
 import com.gostupid.launcher.together.ListRow
 import com.gostupid.launcher.together.Look
@@ -145,7 +160,7 @@ fun MessagesScreen() {
                     Inbox(
                         putAway, onOpen = { view = MessagesView.Thread(it.address) }, onNew = { view = MessagesView.Inbox },
                         onPutAway = { away = Archive.take(context, it.threadId) }, onDelete = delete,
-                        putAwayWord = "BRING BACK", bottomWord = "‹ MESSAGES", empty = "Nothing archived",
+                        putAwayWord = "BRING BACK", bottomWord = "‹ MESSAGES", empty = "Nothing archived", kind = "archived",
                     )
                 }
                 MessagesView.New -> {
@@ -202,9 +217,24 @@ fun MessagesScreen() {
     }
 }
 
+/** The conversations whose name or last message holds [query], whatever its case. With nothing asked, all of them. */
+fun findConversations(conversations: List<Pair<Conversation, String>>, query: String): List<Pair<Conversation, String>> {
+    val q = query.trim().lowercase()
+    if (q.isEmpty()) return conversations
+    return conversations.filter { (c, name) -> name.lowercase().contains(q) || c.snippet.lowercase().contains(q) }
+}
+
+private val RowName = Paper.Figure.copy(fontSize = 20.sp, lineHeight = 24.sp, letterSpacing = (-.01f).em)
+private val RowSaid = Paper.Sub.copy(fontSize = 15.sp, lineHeight = 20.sp)
+private val RowMeta = Paper.Label.copy(lineHeight = 14.sp, letterSpacing = .12f.em)
+/** The room the lens and the words beside it take at the bottom, over the list. */
+private val BarHeight = 60.dp
+
 /**
- * The inbox stacks up from the thumb: the latest conversation lowest, + NEW MESSAGE under it. Only
- * the latest [Archive.SHOWN] are listed until SHOW MORE, which sits above the oldest of them.
+ * The inbox stacks up from the thumb: the latest conversation lowest, the lens and NEW MESSAGE under it,
+ * and a line at the top saying how many are waiting. Only the latest [Archive.SHOWN] are listed until
+ * SHOW MORE, which sits above the oldest of them. The lens grows into a field that finds conversations by
+ * name or by what was said last, among all of them; what it finds is listed ten at a time the same way.
  * Swiping a conversation sideways (or holding it) trades it for what can be done with it.
  */
 @Composable
@@ -217,36 +247,101 @@ fun Inbox(
     onPutAway: (Conversation) -> Unit = {},
     onDelete: (Conversation) -> Unit = {},
     putAwayWord: String = "ARCHIVE",
-    bottomWord: String = "+ NEW MESSAGE",
+    bottomWord: String = "NEW MESSAGE",
     empty: String = "No messages yet",
+    kind: String = "messages",
 ) {
     var all by rememberSaveable { mutableStateOf(false) }
     var open by remember { mutableStateOf<Long?>(null) }
-    val shown = if (all) conversations else conversations.take(Archive.SHOWN)
+    var query by rememberSaveable { mutableStateOf("") }
+    var seeking by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val found = remember(conversations, query) { findConversations(conversations, query) }
+    val shown = if (all) found else found.take(Archive.SHOWN)
+    val waiting = conversations.count { it.first.unread > 0 }
+    // The words beside the lens step aside while it is a field, which covers them.
+    val words by animateFloatAsState(if (seeking) 0f else 1f, tween(200), label = "words")
     Column(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true) {
-            items(shown, key = { it.first.threadId }) { (c, name) ->
-                SwipeRow(
-                    open = open == c.threadId,
-                    onOpen = { open = if (it) c.threadId else null },
-                    modifier = Modifier.testTag("conversation-${c.threadId}"),
-                    actions = { RowActions(name, putAwayWord, onClose = { open = null }, onPutAway = { open = null; onPutAway(c) }, onDelete = { open = null; onDelete(c) }) },
-                ) {
-                    ListRow(
-                        name, (if (c.fromMe) "You: " else "") + c.snippet, trailing = shortTime(c.date), dot = c.unread > 0,
-                        onHold = { open = c.threadId },
-                    ) { open = null; onOpen(c) }
-                }
-            }
-            if (conversations.size > shown.size) item(key = "more") {
-                WordAction("SHOW MORE  ${conversations.size - shown.size}", color = Look.Muted, modifier = Modifier.testTag("show-more")) { all = true }
-            }
-            if (conversations.isEmpty()) item { Text(empty, style = Look.Meta, modifier = Modifier.padding(vertical = 12.dp)) }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(kind.uppercase(), style = Paper.Label, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(if (waiting > 0) "$waiting WAITING" else "NONE WAITING", style = Paper.Label, maxLines = 1)
+            if (waiting > 0) Dot(Modifier.padding(start = 6.dp), size = 7.dp)
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            WordAction(bottomWord, onClick = onNew, modifier = Modifier.testTag("new-message"))
-            Spacer(Modifier.weight(1f))
-            if (archived > 0) WordAction("ARCHIVED  $archived", color = Look.Muted, onClick = onArchived, modifier = Modifier.testTag("archived"))
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(
+                Modifier.fillMaxSize()
+                    // While the field is open, a tap on nothing in particular is focus going away from it.
+                    .then(if (seeking) Modifier.pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } } else Modifier),
+                reverseLayout = true,
+                contentPadding = PaddingValues(bottom = BarHeight),
+            ) {
+                if (query.isNotBlank() && found.isEmpty()) item(key = "none") {
+                    Text("No one here by that name.", style = Paper.Sub.copy(fontSize = 20.sp, lineHeight = 26.sp), modifier = Modifier.padding(vertical = 12.dp).testTag("none-found"))
+                }
+                items(shown, key = { it.first.threadId }) { (c, name) ->
+                    SwipeRow(
+                        open = open == c.threadId,
+                        onOpen = { open = if (it) c.threadId else null },
+                        modifier = Modifier.testTag("conversation-${c.threadId}"),
+                        actions = { RowActions(name, putAwayWord, onClose = { open = null }, onPutAway = { open = null; onPutAway(c) }, onDelete = { open = null; onDelete(c) }) },
+                    ) {
+                        ConversationRow(
+                            name, (if (c.fromMe) "You: " else "") + c.snippet,
+                            meta = listOf(c.source, shortTime(c.date)).filter { it.isNotEmpty() }.joinToString(" · ").uppercase(),
+                            waiting = c.unread > 0, onHold = { open = c.threadId },
+                        ) { open = null; onOpen(c) }
+                    }
+                }
+                if (found.size > shown.size) item(key = "more") {
+                    WordAction("SHOW MORE  ${found.size - shown.size}", underlined = true, modifier = Modifier.testTag("show-more")) { all = true }
+                }
+                if (conversations.isEmpty()) item { Text(empty, style = Look.Meta, modifier = Modifier.padding(vertical = 12.dp)) }
+            }
+            // What scrolls under the lens fades into the ground.
+            Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(BarHeight).background(Brush.verticalGradient(0f to Color.Transparent, .46f to Paper.Ground)))
+            // The lens sits 16dp from the edge, as on the board, and opens across all but 16dp of the screen.
+            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().bleed(8.dp).padding(top = 4.dp, bottom = 8.dp)) {
+                Row(
+                    Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(start = 64.dp, end = 8.dp).graphicsLayer { alpha = words },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    WordAction(bottomWord, underlined = true, enabled = !seeking, onClick = onNew, modifier = Modifier.testTag("new-message"))
+                    Spacer(Modifier.weight(1f))
+                    if (archived > 0) WordAction("ARCHIVED  $archived", color = Look.Muted, enabled = !seeking, onClick = onArchived, modifier = Modifier.testTag("archived"))
+                }
+                Seek(
+                    query, { query = it }, "Find", Modifier.align(Alignment.CenterStart).testTag("seek"),
+                    label = "Find a conversation", closeLabel = "Stop finding", onOpen = { seeking = it },
+                )
+            }
+        }
+    }
+}
+
+/** Lays this out [by] wider than its place on each side: the page's margin, that much narrower here. */
+private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
+    val side = by.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.minWidth + side * 2, maxWidth = constraints.maxWidth + side * 2))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-side, 0) }
+}
+
+/** A conversation in the inbox: who, what was said last, where it is kept and when, and the dot while it waits. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ConversationRow(name: String, said: String, meta: String, waiting: Boolean, onHold: () -> Unit, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp)
+            .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onLongClick = onHold, onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(name, style = RowName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (said.isNotEmpty()) Text(said, style = RowSaid, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Column(Modifier.padding(start = 12.dp, top = 5.dp), horizontalAlignment = Alignment.End) {
+            Text(meta, style = RowMeta, maxLines = 1)
+            if (waiting) Dot(Modifier.padding(top = 7.dp).testTag("waiting"))
         }
     }
 }
@@ -323,12 +418,12 @@ fun NewMessage(contacts: List<Contact>, onBack: () -> Unit = {}, onPick: (String
     }
 }
 
-/** Other messaging apps' conversations as inbox rows: the app's name leads the line under the person's. */
+/** Other messaging apps' conversations as inbox rows, kept in the app whose name they carry as their source. */
 fun chatConversations(context: android.content.Context): List<Pair<Conversation, String>> =
     if (!Chats.on(context)) emptyList() else Chats.all(context).mapNotNull { c ->
         val last = c.last ?: return@mapNotNull null
         val said = (if (last.fromMe) "You: " else if (c.group && last.sender != null) "${last.sender}: " else "") + last.text.ifEmpty { "Photo" }
-        Conversation(c.threadId, c.address, "${c.label.uppercase()} · $said", last.time, if (c.unread) 1 else 0, fromMe = false) to c.name
+        Conversation(c.threadId, c.address, said, last.time, if (c.unread) 1 else 0, fromMe = false, source = c.label) to c.name
     }
 
 /** A chat's messages as bubbles. In a group each one says who it's from. */

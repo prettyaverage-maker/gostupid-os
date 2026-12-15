@@ -147,7 +147,9 @@ class NotifyTest {
         Chats.take(context, readChat("com.whatsapp", "WhatsApp", n, null, now)!!, n)
         val (row, name) = chatConversations(context).single()
         assertEquals("Maya", name)
-        assertEquals("WHATSAPP · Are you coming?", row.snippet)
+        // What was said, and the app it is kept in as its source.
+        assertEquals("Are you coming?", row.snippet)
+        assertEquals("WhatsApp", row.source)
         assertEquals(1, row.unread)
         Chats.markRead(context, "com.whatsapp|jid-1")
         assertEquals(0, chatConversations(context).single().first.unread)
@@ -238,7 +240,7 @@ class NotifyTest {
         assertEquals(listOf("Look at this", "a voice note"), readChat("org.telegram.messenger", "Telegram", n, null, now)!!.messages.map { it.text })
         // In the inbox a picture with no words says so, and the bubble carries the file.
         Chats.take(context, chat.copy(messages = chat.messages.take(2)))
-        assertEquals("TELEGRAM · Photo", chatConversations(context).single().first.snippet)
+        assertEquals("Photo" to "Telegram", chatConversations(context).single().first.let { it.snippet to it.source })
         assertEquals(chat.messages[1].image, chatMessages(Chats.all(context).single())[1].image)
     }
 

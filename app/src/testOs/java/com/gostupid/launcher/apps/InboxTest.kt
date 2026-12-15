@@ -3,7 +3,12 @@ package com.gostupid.launcher.apps
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -19,6 +24,7 @@ import com.gostupid.launcher.GoTheme
 import com.gostupid.launcher.messages.Archive
 import com.gostupid.launcher.messages.Conversation
 import com.gostupid.launcher.messages.Inbox
+import com.gostupid.launcher.messages.findConversations
 import com.gostupid.launcher.messages.sortAway
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,6 +35,43 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+/** Finding a conversation: by who it is with or by what was said last, whatever the case, in memory only. */
+class FindingConversationsTest {
+    private val now = 1_800_000_000_000L
+    private val all = listOf(
+        Conversation(1, "+61400000001", "Running ten late, save me a seat", now, 1, false, "SMS") to "Maya Okafor",
+        Conversation(2, "chat:org.telegram.messenger|7", "Sent you the photos from Saturday", now - 60_000, 1, false, "Telegram") to "Toni McNally",
+        Conversation(3, "+61400000003", "Call when you land", now - 120_000, 0, false, "SMS") to "Dad",
+        Conversation(4, "+61400000004", "Café at noon?", now - 180_000, 0, true, "SMS") to "Zoë Martin",
+    )
+    private fun find(query: String) = findConversations(all, query).map { it.first.threadId }
+
+    @Test
+    fun byWhoItIsWithOrByWhatWasSaidLast() {
+        assertEquals(listOf(1L), find("maya"))
+        assertEquals(listOf(2L), find("photos"))
+        assertEquals(listOf(1L, 3L), find("la"))
+        assertEquals(listOf(3L), find("when you"))
+        // Where a conversation is kept is not what it says or who it is with.
+        assertEquals(emptyList<Long>(), find("telegram"))
+    }
+
+    @Test
+    fun whateverTheCaseAndWithTheSpaceAroundItIgnored() {
+        assertEquals(listOf(3L), find("DAD"))
+        assertEquals(listOf(1L), find("  Okafor "))
+        assertEquals(listOf(4L), find("ZOË"))
+        assertEquals(listOf(4L), find("café"))
+    }
+
+    @Test
+    fun withNothingAskedEverythingIsThereInItsOrder() {
+        assertEquals(listOf(1L, 2L, 3L, 4L), find(""))
+        assertEquals(listOf(1L, 2L, 3L, 4L), find("   "))
+        assertEquals(emptyList<Long>(), find("xyz"))
+    }
+}
 
 /** The inbox: ten at a time, and a sideways swipe to put a conversation away or delete it. */
 @RunWith(RobolectricTestRunner::class)
@@ -42,12 +85,14 @@ class InboxTest {
     private fun conversation(i: Int, unread: Int = 0) = Conversation(i.toLong(), "+6140000000$i", "message $i", now - i * 60_000L, unread, false) to "Person $i"
     private val fourteen = (1..14).map { conversation(it) }
 
+    private lateinit var focus: FocusManager
     private var putAway = mutableListOf<Long>()
     private var deleted = mutableListOf<Long>()
     private var opened = mutableListOf<Long>()
 
     private fun show(conversations: List<Pair<Conversation, String>> = fourteen, archived: Int = 0) = compose.setContent {
         GoTheme {
+            focus = LocalFocusManager.current
             Box(Modifier.fillMaxSize()) {
                 Inbox(
                     conversations, onOpen = { opened += it.threadId }, onNew = {}, archived = archived,
@@ -121,6 +166,87 @@ class InboxTest {
     fun whatIsPutAwayIsCounted() {
         show(archived = 3)
         compose.onNodeWithText("ARCHIVED  3").assertExists()
+    }
+
+    private fun find(query: String) {
+        compose.onNodeWithTag("seek-lens").performClick()
+        compose.onNodeWithTag("seek-field").assertIsFocused()
+        compose.onNodeWithTag("seek-field").performTextInput(query)
+    }
+
+    @Test
+    fun theHeaderSaysHowManyAreWaiting() {
+        show(fourteen.mapIndexed { i, (c, name) -> c.copy(unread = if (i % 5 == 0) 2 else 0) to name })
+        compose.onNodeWithText("MESSAGES").assertExists()
+        compose.onNodeWithText("3 WAITING").assertExists()
+    }
+
+    @Test
+    fun withNothingWaitingTheHeaderSaysSo() {
+        show()
+        compose.onNodeWithText("NONE WAITING").assertExists()
+    }
+
+    @Test
+    fun theLensFindsConversationsByNameOrByWhatWasSaid() {
+        show()
+        // The lens sits by the thumb with NEW MESSAGE beside it; open, the field covers the words.
+        compose.onNodeWithTag("new-message").assertExists()
+        find("person 1")
+        listOf(1, 10, 11, 12, 13, 14).forEach { compose.onNodeWithText("Person $it").assertExists() }
+        compose.onAllNodesWithText("Person 2").assertCountEquals(0)
+        compose.onAllNodesWithTag("show-more").assertCountEquals(0)
+        // By what was said last, whatever its case.
+        compose.onNodeWithTag("seek-field").performTextReplacement("MESSAGE 7")
+        compose.onNodeWithText("Person 7").assertExists()
+        compose.onAllNodesWithText("Person 1").assertCountEquals(0)
+        assertTrue("finding opens nothing", opened.isEmpty())
+    }
+
+    @Test
+    fun whatTheLensFindsComesTenAtATimeWithShowMore() {
+        show()
+        // Everyone is found, not only the ten on show, and SHOW MORE says how many more were found.
+        find("person")
+        compose.onNodeWithText("Person 10").assertExists()
+        compose.onAllNodesWithText("Person 11").assertCountEquals(0)
+        compose.onNodeWithText("SHOW MORE  4").performClick()
+        compose.onAllNodesWithTag("show-more").assertCountEquals(0)
+    }
+
+    @Test
+    fun whenNothingIsFoundItSaysSo() {
+        show()
+        find("zzz")
+        compose.onNodeWithText("No one here by that name.").assertExists()
+        compose.onAllNodesWithTag("show-more").assertCountEquals(0)
+    }
+
+    @Test
+    fun leftEmptyTheLensClosesAndShutItShowsEveryoneAgain() {
+        show()
+        compose.onNodeWithTag("seek-lens").performClick()
+        compose.runOnIdle { focus.clearFocus() }
+        compose.onAllNodesWithTag("seek-field").assertCountEquals(0)
+        // With something typed, it stays open and keeps finding.
+        find("person 3")
+        compose.runOnIdle { focus.clearFocus() }
+        compose.onNodeWithTag("seek-field").assertExists()
+        compose.onAllNodesWithText("Person 4").assertCountEquals(0)
+        // Pressing the lens again clears it and closes it: everyone is back, ten at a time.
+        compose.onNodeWithTag("seek-close").performClick()
+        compose.onAllNodesWithTag("seek-field").assertCountEquals(0)
+        compose.onNodeWithText("Person 4").assertExists()
+        compose.onNodeWithText("SHOW MORE  4").assertExists()
+    }
+
+    @Test
+    fun aSwipeStillWorksOnWhatIsFound() {
+        show()
+        find("person 2")
+        compose.onNodeWithTag("conversation-2").performTouchInput { swipeLeft() }
+        compose.onNodeWithTag("put-away").performClick()
+        assertEquals(listOf(2L), putAway)
     }
 
     @Test

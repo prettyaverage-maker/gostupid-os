@@ -13,8 +13,14 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.gostupid.launcher.camera.CameraCard
@@ -57,7 +63,8 @@ class AppsScreenshotTest {
     private val now = System.currentTimeMillis()
     private val hour = 60 * 60 * 1000L
 
-    private fun render(name: String, padded: Boolean = true, content: @Composable () -> Unit) {
+    /** Shows [content] and, given a [name], keeps a picture of it under that name. */
+    private fun render(name: String?, padded: Boolean = true, content: @Composable () -> Unit) {
         compose.setContent {
             GoTheme {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).then(if (padded) Modifier.padding(horizontal = 24.dp, vertical = 16.dp) else Modifier)) {
@@ -65,8 +72,11 @@ class AppsScreenshotTest {
                 }
             }
         }
-        compose.onRoot().captureRoboImage("screenshots/$name.png")
+        if (name != null) shot(name)
     }
+
+    // The first root is the screen itself; a text cursor can add a small popup root of its own.
+    private fun shot(name: String) = compose.onAllNodes(isRoot())[0].captureRoboImage("screenshots/$name.png")
 
     private val people = listOf(
         Contact(1, "Maya Chen", listOf(PhoneNumber("+61 412 555 019", "Mobile"))),
@@ -125,16 +135,36 @@ class AppsScreenshotTest {
     @Test
     fun contactDetail() = render("35-contact-detail") { ContactDetail(toni, {}, {}, {}) }
 
+    private val conversations get() = listOf(
+        Conversation(1, "+61412555019", "I'd love that! Last night was soooo fun!", now - hour, 2, false, "SMS") to "Toni McNally",
+        Conversation(4, "chat:org.telegram.messenger|9", "Sent you the photos from Saturday", now - 3 * hour, 1, false, "Telegram") to "Maya Chen",
+        Conversation(2, "+61412000111", "How are the piano lessons going?", now - 26 * hour, 0, false, "SMS") to "Mum",
+        Conversation(3, "+61400000000", "See you at 7", now - 5 * 24 * hour, 0, true, "SMS") to "Alex Kim",
+    )
+
+    /** The inbox at rest: how many are waiting at the top, the latest lowest, the lens and NEW MESSAGE by the thumb. */
     @Test
-    fun inbox() = render("36-messages-inbox") {
-        Inbox(
-            listOf(
-                Conversation(1, "+61412555019", "I'd love that! Last night was soooo fun!", now - hour, 2, false) to "Toni McNally",
-                Conversation(2, "+61412000111", "How are the piano lessons going?", now - 26 * hour, 0, false) to "Mum",
-                Conversation(3, "+61400000000", "See you at 7", now - 5 * 24 * hour, 0, true) to "Alex Kim",
-            ),
-            {}, {}, archived = 2,
-        )
+    fun inbox() = render("36-messages-inbox") { Inbox(conversations, {}, {}, archived = 2) }
+
+    /** The lens open with "to" typed: Toni by name, Maya by what she said last. */
+    @Test
+    fun inboxFinding() {
+        render(null) { Inbox(conversations, {}, {}, archived = 2) }
+        compose.onNodeWithTag("seek-lens").performClick()
+        compose.onNodeWithTag("seek-field").performTextInput("to")
+        compose.onNodeWithText("Toni McNally").assertExists()
+        compose.onNodeWithText("Maya Chen").assertExists()
+        compose.onAllNodesWithText("Mum").assertCountEquals(0)
+        shot("36b-messages-find")
+    }
+
+    @Test
+    fun inboxNothingFound() {
+        render(null) { Inbox(conversations, {}, {}, archived = 2) }
+        compose.onNodeWithTag("seek-lens").performClick()
+        compose.onNodeWithTag("seek-field").performTextInput("zz")
+        compose.onNodeWithText("No one here by that name.").assertExists()
+        shot("36c-messages-nothing-found")
     }
 
     @Test

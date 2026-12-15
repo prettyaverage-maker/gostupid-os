@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gostupid.launcher.Mono
@@ -51,20 +52,20 @@ object Look {
     val Field20 = TextStyle(fontFamily = Outfit, fontSize = 20.sp, color = Ink)
 }
 
-/** The one dot: something here is waiting for you. It glows softly, a little way past its own box. */
+/** The one dot: something here is waiting for you, [size] of red across. It glows softly, a little way past its own box. */
 @Composable
-fun Dot(modifier: Modifier = Modifier) {
+fun Dot(modifier: Modifier = Modifier, size: Dp = 9.dp) {
     Spacer(
-        modifier.size(13.dp).drawWithCache {
+        modifier.size(size + 4.dp).drawWithCache {
             // The board's dot: 9dp of red, and around it what a 12dp blur of the same red would leave.
-            val reach = 19.dp.toPx()
+            val reach = size.toPx() * 19f / 9f
             val glow = Brush.radialGradient(
                 0f to Look.Alert.copy(alpha = .3f), .39f to Look.Alert.copy(alpha = .22f), .69f to Look.Alert.copy(alpha = .08f), 1f to Look.Alert.copy(alpha = 0f),
-                center = size.center, radius = reach,
+                center = this.size.center, radius = reach,
             )
             onDrawBehind {
                 drawCircle(glow, reach)
-                drawCircle(Look.Alert, 4.5.dp.toPx())
+                drawCircle(Look.Alert, size.toPx() / 2f)
             }
         },
     )

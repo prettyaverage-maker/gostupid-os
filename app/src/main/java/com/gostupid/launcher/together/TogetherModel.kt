@@ -232,7 +232,7 @@ internal fun loadHomeData(context: Context): HomeData {
         }
     val chats = runCatching { com.gostupid.launcher.messages.chatConversations(context) }.getOrDefault(emptyList())
         .filterNot { com.gostupid.launcher.messages.Archive.isAway(it.first, away) }
-        .map { (c, name) -> Thread(c.address, name, c.snippet, shortTime(c.date), c.date, c.unread > 0, c.threadId) }
+        .map { (c, name) -> Thread(c.address, name, "${c.source.uppercase()} · ${c.snippet}", shortTime(c.date), c.date, c.unread > 0, c.threadId) }
     val threads = (texts + chats).sortedByDescending { it.date }.take(20)
     val saved = runCatching { SavedPlaces(context) }.getOrNull()
     val places = runCatching { listOfNotNull(saved?.home?.let { "Home" }, saved?.work?.let { "Work" }) + saved?.recents.orEmpty().map { it.title } }.getOrDefault(emptyList())
