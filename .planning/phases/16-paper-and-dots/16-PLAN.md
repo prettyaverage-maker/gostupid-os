@@ -79,7 +79,7 @@ The launcher's Google map takes colours and line weights only, so it cannot be d
 | 16-01 | Kit: the numbers above as tokens, the card and table, the ring of dots, and the nine blocks as Compose pieces with tests | built, not yet tried on a phone: `paper/Paper.kt` (tokens, card, header, table, hairline, red light, ring of dots) and the wake slider. The other eight blocks are built with their screens, 16-03 to 16-05 |
 | 16-02 | Home and Controls | built, not yet tried on a phone |
 | 16-03 | Call and Incoming call | built, not yet tried on a phone |
-| 16-04 | Note and Messages | planned |
+| 16-04 | Note and Messages | built, not yet tried on a phone |
 | 16-05 | Music, Markets, Wi-Fi | planned |
 | 16-06 | Maps in dots, with the fold | planned |
 
@@ -131,3 +131,34 @@ Order is the user's to set from the canvas.
   off the slide.
 - The call screen now runs round the camera hole like every other screen, with the halo's rings, and
   its top line has no back arrow: there is nowhere to go back to.
+
+## Decided while building 16-04 (to confirm on a phone)
+
+- A note is still one text field. Its to-dos are drawn over it from the text's own layout: the box
+  fills and ticks, a rule crosses the words and they fade to 0.42, all from one number per to-do on
+  the checklist block's spring. That spring is quicker than the board's four transitions: the box
+  answers at once, the words are crossed out in about a tenth of a second, and all is still in about
+  four tenths.
+- To-do lines keep the note's own line height (18sp type on 28sp lines, the board's paragraph size
+  near enough), not the board's 44dp rows: one text field has one line height. A box answers a press
+  within 22dp of its middle each way; between two close to-dos the nearer box takes it.
+- The heap fall when the last to-do is ticked is left out. In one text field, with the cursor and
+  typing live under it and to-dos mixed with other lines, it could not be done well.
+- The Add pill sits where the four icons were, after ‹ NOTES. Open, the panel covers PIN until it
+  closes. The kind of the line the cursor is on is marked in it with a faint wash, as the lit icon was.
+- The note's header says NOTE and, when it has to-dos with words, how many are done ("1 / 4 DONE").
+  SURE? after DELETE is no longer red: red is for waiting.
+- The inbox still stacks up from the thumb, the latest lowest, as asked for in phase 13; the board
+  lists from the top. The line saying how many are waiting stays at the top ("NONE WAITING" when
+  none are). ARCHIVED stays at the right of the bottom row; NEW MESSAGE is beside the lens, without
+  the "+".
+- The lens finds among every conversation, not only the ten on show, by name or by what was said
+  last, ignoring case. Accents are letters of their own, as everywhere else in the app. What it finds
+  still comes ten at a time, and SHOW MORE counts the rest it found. Nothing found says the board's
+  "No one here by that name."
+- Where a conversation is kept is SMS for texts from the phone's own store, and the app's name for
+  one another app's notifications brought in. It is not searched.
+- The lens grows on the search block's spring with its knob at 10 of 100, which is the board's
+  curve: about 4dp past on a phone's width. Shut, it is never drawn narrower than a circle. Back
+  closes an open lens or Add menu before anything else.
+- Search fields elsewhere (Contacts, Music) take the open lens's look.
