@@ -68,7 +68,8 @@ import androidx.compose.ui.zIndex
 class MenuModel(val rows: Int) {
     var open = false
         private set
-    private var since = 0f
+    // Seconds since it last opened or closed. A new menu is shut and still: nothing to run a frame for.
+    private var since = 10f
     private var shapeFrom = 0f
     private var pillFrom = 1f
     private val alphaFrom = FloatArray(rows)

@@ -33,6 +33,14 @@ class MenuModelTest {
     private fun MenuModel.run(seconds: Float) { var t = 0f; while (t < seconds - 1e-4f) { tick(.01f); t += .01f } }
 
     @Test
+    fun aNewMenuIsShutAndStill() {
+        val m = MenuModel(4)
+        assertTrue(m.resting)
+        assertFalse("no frames to run for", m.tick(1 / 60f))
+        assertEquals(listOf(0f, 1f, 0f), listOf(m.shape, m.pill, m.alpha(0)))
+    }
+
+    @Test
     fun itOpensOnOneCurveThatNeverPassesThePanel() {
         val m = MenuModel(4)
         assertEquals(0f, m.shape)
