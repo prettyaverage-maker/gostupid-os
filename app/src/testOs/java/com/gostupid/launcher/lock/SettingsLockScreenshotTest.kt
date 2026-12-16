@@ -22,10 +22,6 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.gostupid.launcher.QuickPanelContent
 import com.gostupid.launcher.Status
 import com.gostupid.launcher.Tile
-import com.gostupid.launcher.finance.Holding
-import com.gostupid.launcher.finance.MarketsEditor
-import com.gostupid.launcher.finance.Portfolio
-import com.gostupid.launcher.finance.Quote
 import com.gostupid.launcher.settings.BluetoothList
 import com.gostupid.launcher.settings.WifiList
 import com.gostupid.launcher.system.BtDevice
@@ -46,18 +42,6 @@ class SettingsLockScreenshotTest {
     val compose = createComposeRule()
 
     private val status = Status("22:14", "Saturday, November 28", "5G · Wi-Fi", "87%")
-
-    private val quotes = listOf(
-        Quote("^AXJO", "S&P/ASX 200", 8833.6, 8763.8, "AUD"),
-        Quote("^GSPC", "S&P 500", 7297.49, 7182.78, "USD"),
-        Quote("^IXIC", "NASDAQ", 24518.6, 24372.3, "USD"),
-    )
-    private val watch = listOf(
-        Quote("CBA.AX", "CBA", 169.29, 169.99, "AUD"),
-        Quote("BHP.AX", "BHP", 45.1, 44.6, "AUD"),
-        Quote("AAPL", "Apple", 280.1, 279.2, "USD"),
-        Quote("NVDA", "NVIDIA", 150.49, 149.3, "USD"),
-    )
 
     private fun render(name: String, padded: Boolean, content: @Composable () -> Unit) {
         compose.setContent {
@@ -124,14 +108,5 @@ class SettingsLockScreenshotTest {
         )
     }
 
-    @Test
-    fun markets() = render("24-settings-markets", true) {
-        MarketsEditor(
-            watchlist = watch.map { it.symbol },
-            holdings = listOf(Holding("CBA.AX", 80.0), Holding("NVDA", 40.0)),
-            quotes = (watch + Quote("AUDUSD=X", "AUD/USD", 0.65, 0.65, "USD")).associateBy { it.symbol },
-            message = null,
-            onAddWatch = {}, onRemoveWatch = {}, onAddHolding = { _, _ -> }, onRemoveHolding = {},
-        )
-    }
+    // Markets has its own tests now, with a recorded day: apps/MarketsTest.
 }
