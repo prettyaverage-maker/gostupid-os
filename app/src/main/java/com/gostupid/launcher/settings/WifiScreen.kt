@@ -1,10 +1,11 @@
 package com.gostupid.launcher.settings
 
 import android.net.wifi.WifiManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,8 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,15 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,9 +49,19 @@ import com.gostupid.launcher.ToggleStyle
 import com.gostupid.launcher.MobileStackShell
 import com.gostupid.launcher.Section
 import com.gostupid.launcher.SignalBars
+import com.gostupid.launcher.TopLine
+import com.gostupid.launcher.paper.CardHeader
+import com.gostupid.launcher.paper.Field
+import com.gostupid.launcher.paper.Hairline
+import com.gostupid.launcher.paper.LabelField
+import com.gostupid.launcher.paper.Paper
+import com.gostupid.launcher.paper.PaperCard
+import com.gostupid.launcher.paper.Table
 import com.gostupid.launcher.system.Security
 import com.gostupid.launcher.system.Wifi
 import com.gostupid.launcher.system.WifiNetwork
+import com.gostupid.launcher.together.WordAction
+import com.gostupid.launcher.underTopLine
 import kotlinx.coroutines.delay
 
 @Composable
@@ -155,43 +163,81 @@ private fun NetworkRow(network: WifiNetwork, expanded: Boolean, onClick: () -> U
     }
 }
 
+/** What a network's security is called on its card. */
+fun securityWords(security: Security): String = when (security) {
+    Security.Open -> "open"
+    Security.Wpa -> "WPA"
+    Security.Wpa3 -> "WPA3"
+    Security.Enterprise -> "enterprise"
+}
+
+/** How strong a signal of [level] (0 to 4 bars) is, in a word. */
+fun signalWords(level: Int): String = when (level.coerceIn(0, 4)) {
+    4 -> "strong"
+    3 -> "good"
+    2 -> "fair"
+    1 -> "weak"
+    else -> "very weak"
+}
+
+/**
+ * Joining a network that needs a password: a card with its name and what is truly known of it (its
+ * security, and its signal in bars and a word; the phone's list does not say its band, so neither does
+ * this), the password in a field whose label lifts into its edge, and JOIN and CANCEL. JOIN joins only with
+ * a password of eight or more, as before. The password goes to [onJoin] and nowhere else.
+ */
 @Composable
 fun PasswordSheet(network: WifiNetwork, onJoin: (String) -> Unit, onCancel: () -> Unit) {
     var password by remember { mutableStateOf("") }
-    var show by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
+    val ready = password.length >= 8
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    BackHandler { onCancel() }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
-        Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-            Text("Join", style = MaterialTheme.typography.labelSmall)
-            Text(network.ssid, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 24.sp))
-            Spacer(Modifier.height(28.dp))
-            Text("PASSWORD", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
-            Spacer(Modifier.height(6.dp))
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)).padding(14.dp)) {
-                BasicTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium,
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-                    visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                )
+    Column(Modifier.fillMaxSize().background(Paper.Ground).underTopLine().imePadding().verticalScroll(rememberScrollState())) {
+        TopLine("wi-fi", onCancel)
+        PaperCard(Modifier.padding(horizontal = 16.dp)) {
+            CardHeader("wi-fi", "new network")
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(network.ssid, style = Paper.Title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("needs a password", style = Paper.Sub)
             }
-            Spacer(Modifier.height(18.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextAction(if (show) "Hide" else "Show", { show = !show })
-                Spacer(Modifier.weight(1f))
-                TextAction("Cancel", onCancel)
-                TextAction("Join", { if (password.length >= 8) onJoin(password) })
-            }
-            if (password.isNotEmpty() && password.length < 8) {
-                Spacer(Modifier.height(10.dp))
-                Text("Wi-Fi passwords are at least 8 characters", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp))
-            }
+            Hairline()
+            Table(
+                listOf(
+                    Field("security", securityWords(network.security)),
+                    Field("signal") {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Bars(network.level)
+                            Text(signalWords(network.level).uppercase(), style = Paper.Cell)
+                        }
+                    },
+                ),
+            )
+        }
+        LabelField(
+            password, { password = it }, "Password", Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp), secret = true, focus = focus,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+            keyboardActions = KeyboardActions(onDone = { if (ready) onJoin(password) }),
+        )
+        Row(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            WordAction("JOIN", color = if (ready) Paper.Ink else Paper.Grey, underlined = true) { if (ready) onJoin(password) }
+            WordAction("CANCEL", underlined = true, onClick = onCancel)
+        }
+        if (password.isNotEmpty() && !ready) {
+            Text("Wi-Fi passwords are at least 8 characters", style = Paper.Sub.copy(fontSize = 13.sp, lineHeight = 18.sp), modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp))
+        }
+    }
+}
+
+/** A signal as four bars, 5 to 14 high, solid up to [level] and faint after. */
+@Composable
+private fun Bars(level: Int) {
+    Canvas(Modifier.size(width = 21.dp, height = 14.dp)) {
+        for (i in 0 until 4) {
+            val h = (5 + 3 * i).dp.toPx()
+            val x = (i * 6).dp.toPx()
+            drawRoundRect(Paper.Ink.copy(alpha = if (i < level) 1f else .3f), Offset(x, size.height - h), Size(3.dp.toPx(), h), CornerRadius(1.5.dp.toPx()))
         }
     }
 }
