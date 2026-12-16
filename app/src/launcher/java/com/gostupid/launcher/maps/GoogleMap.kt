@@ -31,9 +31,12 @@ import com.google.android.gms.maps.model.LatLng as GLatLng
 
 /**
  * Google's map, drawn black and white, behind the same [MapSurface] the maps screen already uses.
- * Routes are white lines, places white dots, you a white dot with a ring. Google's own mark stays on
- * the map, as its terms require; the bottom padding keeps it clear of the "Where to?" strip.
+ * Routes are white lines, places white dots, the place in hand a white pin, and you a white dot with a
+ * ring: Google's own blue position layer is kept off, and ours is drawn from the location the app already
+ * has. Google's map takes colours and line weights only, so it is not drawn in dots. Google's own mark
+ * stays on the map, as its terms require; the bottom padding keeps it clear of the lens at the map's foot.
  */
+@android.annotation.SuppressLint("MissingPermission")
 class GoogleSurface(private val map: GoogleMap, context: Context) : MapSurface {
     override var onUserMove: () -> Unit = {}
     override var onRouteTap: (Int) -> Unit = {}
@@ -41,24 +44,25 @@ class GoogleSurface(private val map: GoogleMap, context: Context) : MapSurface {
     override var onLongPress: (LatLng) -> Unit = {}
 
     private val density = context.resources.displayMetrics.density
-    /** The strip at the foot of the map on the explore screen: Google's mark must sit above it. */
-    private val footPx = (76 * density).toInt()
+    /** The lens at the foot of the map on the explore screen: Google's mark must sit above it. */
+    private val footPx = (84 * density).toInt()
     private val lines = ArrayList<Polyline>()
     private val pins = ArrayList<Marker>()
     private var selected: Marker? = null
     private var puck: Marker? = null
     private var headed = false
 
-    private val dotIcon = dot(11f, 0xFFF4F4F4.toInt(), ring = 0xFF000000.toInt())
-    private val selectedIcon = dot(17f, 0xFFFFFFFF.toInt(), ring = 0xFF000000.toInt())
-    private val youIcon = dot(9f, 0xFFFFFFFF.toInt(), halo = 0x33FFFFFF)
-    private val headingIcon = arrow()
+    private val dotIcon = dot(6f, 0xFFF4F4F4.toInt(), ring = 0xFF000000.toInt())
+    private val selectedIcon = BitmapDescriptorFactory.fromBitmap(pinBitmap(density))
+    private val youIcon = dot(5f, 0xFFFFFFFF.toInt(), ring = 0xFF000000.toInt(), halo = 0x24FFFFFF)
+    private val headingIcon = BitmapDescriptorFactory.fromBitmap(headingBitmap(density))
 
     init {
         map.uiSettings.apply {
             isCompassEnabled = false; isMyLocationButtonEnabled = false; isMapToolbarEnabled = false
             isZoomControlsEnabled = false; isIndoorLevelPickerEnabled = false
         }
+        map.isMyLocationEnabled = false
         map.isBuildingsEnabled = false
         map.isIndoorEnabled = false
         runCatching { map.setMapStyle(MapStyleOptions(context.assets.open("map/google-mono.json").bufferedReader().use { it.readText() })) }
@@ -73,6 +77,7 @@ class GoogleSurface(private val map: GoogleMap, context: Context) : MapSurface {
     override val bearing: Float get() = map.cameraPosition.bearing
     override val zoom: Double get() = map.cameraPosition.zoom - 1.0
     override val tilt: Double get() = map.cameraPosition.tilt.toDouble()
+    override val centre: LatLng get() = map.cameraPosition.target.let { LatLng(it.latitude, it.longitude) }
 
     private fun g(p: LatLng) = GLatLng(p.lat, p.lng)
     private fun position(target: LatLng, zoom: Double, bearing: Float, tilt: Double) =
@@ -112,7 +117,7 @@ class GoogleSurface(private val map: GoogleMap, context: Context) : MapSurface {
 
     override fun showSelected(place: Place?) {
         selected?.remove(); selected = null
-        if (place != null) selected = map.addMarker(MarkerOptions().position(g(place.position)).icon(selectedIcon).anchor(.5f, .5f).zIndex(4f))
+        if (place != null) selected = map.addMarker(MarkerOptions().position(g(place.position)).icon(selectedIcon).anchor(.5f, 1f).zIndex(4f))
     }
 
     override fun showPuck(position: LatLng?, heading: Float?) {
@@ -153,19 +158,6 @@ class GoogleSurface(private val map: GoogleMap, context: Context) : MapSurface {
         if (halo != null) { p.color = halo; c.drawCircle(size / 2f, size / 2f, size / 2f, p) }
         if (ring != null) { p.color = ring; c.drawCircle(size / 2f, size / 2f, r + 1.5f * density, p) }
         p.color = fill; c.drawCircle(size / 2f, size / 2f, r, p)
-        return BitmapDescriptorFactory.fromBitmap(bitmap)
-    }
-
-    /** A white arrowhead pointing up; the marker turns it to the way you're heading. */
-    private fun arrow(): BitmapDescriptor {
-        val size = (34 * density).toInt()
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bitmap); val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        fun shape(inset: Float) = android.graphics.Path().apply {
-            moveTo(size / 2f, inset); lineTo(size - inset - 4 * density, size - inset); lineTo(size / 2f, size - inset - 7 * density); lineTo(inset + 4 * density, size - inset); close()
-        }
-        p.color = 0xFF000000.toInt(); c.drawPath(shape(1 * density), p)
-        p.color = 0xFFFFFFFF.toInt(); c.drawPath(shape(4 * density), p)
         return BitmapDescriptorFactory.fromBitmap(bitmap)
     }
 }

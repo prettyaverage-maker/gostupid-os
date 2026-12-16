@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gostupid.launcher.Status
+import com.gostupid.launcher.paper.Paper
 
 /** Everything the navigation HUD shows, computed by the Maps screen on every GPS fix. */
 data class NavUi(
@@ -110,13 +111,13 @@ fun NavHud(
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.Top) {
                 Column(
-                    Modifier.size(64.dp).clip(RoundedCornerShape(6.dp)).background(Ink.raised.copy(alpha = 0.7f)),
+                    Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(Paper.Card),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Icon((ui.turn ?: Turn.Straight).icon(), null, tint = Ink.text, modifier = Modifier.size(34.dp))
                     if (ui.turn != null && !ui.arrived) {
-                        Text(formatDistance(ui.metersToNext).uppercase(), style = MapType.mono(9.sp, Ink.text, FontWeight.Bold))
+                        Text(formatDistance(ui.metersToNext).uppercase(), style = MapType.mono(9.sp, Ink.text, FontWeight.Medium))
                     }
                 }
                 Spacer(Modifier.width(12.dp))
@@ -128,7 +129,7 @@ fun NavHud(
                     }
                     ui.note?.let {
                         Spacer(Modifier.height(3.dp))
-                        Text(it.uppercase(), style = MapType.mono(10.sp, Ink.text, FontWeight.Bold))
+                        Text(it.uppercase(), style = MapType.mono(10.sp, Ink.text, FontWeight.Medium))
                     }
                 }
             }
@@ -141,14 +142,14 @@ fun NavHud(
             Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 205.dp, start = 14.dp, end = 14.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Row(Modifier.panel(0.7f, 4.dp).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.panel(0.92f, 14.dp).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Navigation, null, tint = Ink.text, modifier = Modifier.size(15.dp).rotate(ui.heading))
                 Spacer(Modifier.width(6.dp))
-                Text(compassLabel(ui.heading), style = MapType.mono(10.sp, Ink.text, FontWeight.Bold))
+                Text(compassLabel(ui.heading), style = MapType.mono(10.sp, Ink.text, FontWeight.Medium))
             }
             Spacer(Modifier.weight(1f))
             ui.speedKmh?.let { speed ->
-                Column(Modifier.widthIn(min = 92.dp).panel(0.7f, 4.dp).padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.End) {
+                Column(Modifier.widthIn(min = 92.dp).panel(0.92f, 14.dp).padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.End) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text("$speed", style = MapType.stat.copy(fontSize = 36.sp, lineHeight = 36.sp))
                         Spacer(Modifier.width(4.dp))
@@ -159,7 +160,7 @@ fun NavHud(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(6.dp).clip(CircleShape).background(if (speed > limit) Ink.text else Ink.faint))
                             Spacer(Modifier.width(5.dp))
-                            Text("LIMIT $limit", style = MapType.mono(9.sp, if (speed > limit) Ink.text else Ink.secondary, FontWeight.SemiBold))
+                            Text("LIMIT $limit", style = MapType.mono(9.sp, if (speed > limit) Ink.text else Ink.secondary, FontWeight.Medium))
                         }
                     }
                 }
@@ -185,7 +186,7 @@ fun NavHud(
                 return@Column
             }
             ProgressBar(ui.tripFraction)
-            Row(Modifier.fillMaxWidth().panel(0.75f).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().panel(0.92f).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 val (time, timeUnit) = splitDuration(ui.remainingSeconds)
                 val (dist, distUnit) = splitDistance(ui.remainingMeters)
                 Stat(time, timeUnit, Modifier.weight(1f))
@@ -195,11 +196,11 @@ fun NavHud(
                 Stat(ui.eta, "ETA", Modifier.weight(1f))
             }
             ui.nextCue?.let { cue ->
-                Row(Modifier.fillMaxWidth().panel(0.75f, 4.dp).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().panel(0.92f, 14.dp).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.NearMe, null, tint = Ink.text, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(cue, style = MapType.body.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(formatDistance(ui.metersToNext).uppercase(), style = MapType.mono(10.sp, Ink.text, FontWeight.SemiBold))
+                    Text(formatDistance(ui.metersToNext).uppercase(), style = MapType.mono(10.sp, Ink.text, FontWeight.Medium))
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

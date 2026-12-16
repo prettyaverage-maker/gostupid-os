@@ -40,6 +40,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gostupid.launcher.paper.CardHeader
+import com.gostupid.launcher.together.WordAction
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.time.OffsetDateTime
@@ -145,13 +147,13 @@ fun TransitKind.icon(): ImageVector = when (this) {
 @Composable
 fun TransitRow(route: TransitRoute, selected: Boolean, onClick: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(if (selected) Ink.raised else Ink.surface)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (selected) Ink.raised else androidx.compose.ui.graphics.Color.Transparent)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${formatClock(route.depart)} → ${formatClock(route.arrive)}", style = MapType.stat.copy(fontSize = 19.sp, color = if (selected) Ink.text else Ink.secondary),
                 modifier = Modifier.weight(1f))
-            Text(formatDuration(route.durationSeconds).uppercase(), style = MapType.mono(10.sp, Ink.text, FontWeight.SemiBold))
+            Text(formatDuration(route.durationSeconds).uppercase(), style = MapType.mono(10.sp, Ink.text, FontWeight.Medium))
         }
         Spacer(Modifier.height(6.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
@@ -160,7 +162,7 @@ fun TransitRow(route: TransitRoute, selected: Boolean, onClick: () -> Unit) {
                 Icon(leg.kind.icon(), null, tint = if (leg.walking) Ink.muted else Ink.text, modifier = Modifier.size(15.dp))
                 leg.line?.takeIf { !leg.walking }?.let {
                     Spacer(Modifier.width(3.dp))
-                    Text(it, style = MapType.mono(10.sp, Ink.text, FontWeight.Bold), maxLines = 1)
+                    Text(it, style = MapType.mono(10.sp, Ink.text, FontWeight.Medium), maxLines = 1)
                 }
             }
         }
@@ -178,37 +180,23 @@ fun TransitRow(route: TransitRoute, selected: Boolean, onClick: () -> Unit) {
 /** The whole trip as a timeline: when to leave, where to board, how many stops, where to get off. */
 @Composable
 fun TransitItinerary(destination: String, route: TransitRoute, onClose: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Ink.surface.copy(alpha = 0.5f)).clickable(onClick = onClose)) {
-        Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = 680.dp)
-                .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)).background(Ink.surface)
-                .clickable(enabled = false) {}.safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
-            SheetHandle()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("ITINERARY", style = MapType.title.copy(fontSize = 18.sp))
-                    Text("${formatClock(route.depart)} → ${formatClock(route.arrive)} · ${formatDuration(route.durationSeconds)}".uppercase(),
-                        style = MapType.mono(10.sp, Ink.muted))
-                }
-                IconSquare(Icons.Filled.Close, "Close", onClose, size = 34.dp)
-            }
-            Spacer(Modifier.height(14.dp))
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                route.legs.forEach { leg -> LegRow(leg, destination) }
-                Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(formatClock(route.arrive), style = MapType.mono(11.sp, Ink.text, FontWeight.Bold), modifier = Modifier.width(52.dp))
-                    Text("Arrive at $destination", style = MapType.body.copy(fontWeight = FontWeight.Bold))
-                }
+    MapSheet(onClose, maxHeight = 680.dp) {
+        CardHeader("Itinerary", "${formatClock(route.depart)} → ${formatClock(route.arrive)} · ${formatDuration(route.durationSeconds)}")
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            route.legs.forEach { leg -> LegRow(leg, destination) }
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(formatClock(route.arrive), style = MapType.mono(11.sp, Ink.text, FontWeight.Medium), modifier = Modifier.width(52.dp))
+                Text("Arrive at $destination", style = MapType.body.copy(fontWeight = FontWeight.Medium))
             }
         }
+        WordAction("CLOSE", underlined = true, onClick = onClose)
     }
 }
 
 @Composable
 private fun LegRow(leg: TransitLeg, destination: String) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(if (leg.walking) Ink.surface else Ink.raised.copy(alpha = 0.6f)).padding(10.dp)) {
-        Text(formatClock(leg.depart), style = MapType.mono(11.sp, Ink.text, FontWeight.Bold), modifier = Modifier.width(52.dp))
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (leg.walking) androidx.compose.ui.graphics.Color.Transparent else Ink.raised).padding(10.dp)) {
+        Text(formatClock(leg.depart), style = MapType.mono(11.sp, Ink.text, FontWeight.Medium), modifier = Modifier.width(52.dp))
         Icon(leg.kind.icon(), null, tint = if (leg.walking) Ink.muted else Ink.text, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {

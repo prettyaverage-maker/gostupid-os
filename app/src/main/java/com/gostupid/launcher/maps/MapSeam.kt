@@ -16,6 +16,13 @@ interface MapSurface {
     /** Zoom on the scale the maps screen was tuned on (the vector map's); a surface converts if its own differs. */
     val zoom: Double
     val tilt: Double
+    /** The middle of what the map shows. */
+    val centre: LatLng
+
+    /** The nearest place name the map itself is showing near its middle, where the map can tell. Never a guess. */
+    fun placeName(): String? = null
+    /** The slow ring round your position: [phase] runs 0 to 1 through one breath; null is the ring at rest. */
+    fun pulse(phase: Float?) {}
 
     fun showRoutes(routes: List<Route>, selected: Int)
     fun showRemaining(route: Route, fromSegment: Int, position: LatLng?)

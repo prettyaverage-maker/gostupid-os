@@ -52,7 +52,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.Chip
+import com.gostupid.launcher.paper.CardHeader
+import com.gostupid.launcher.paper.Fold
+import com.gostupid.launcher.paper.Paper
+import com.gostupid.launcher.paper.rememberStill
+import com.gostupid.launcher.together.WordAction
 import com.gostupid.launcher.ProgressRing
 import com.gostupid.launcher.MobileBlankShell
 import com.gostupid.launcher.StatusBar
@@ -199,6 +203,13 @@ private fun MapsApp(client: MapData, onExit: () -> Unit, status: Status) {
     var showSteps by remember { mutableStateOf(false) }
     var alongResults by remember { mutableStateOf<Loadable<List<Place>>?>(null) }
     var savedVersion by remember { mutableIntStateOf(0) }
+    // The map folds away to a card and opens by unfolding from it, where the map is ours to cover.
+    val folds = remember { MapsProvider.folds(context) }
+    var unfolded by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { unfolded = true }
+    val still = rememberStill()
+    // What the map itself says of where it is looking, read a few times a second while it is open.
+    var looking by remember { mutableStateOf<Looking?>(null) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -220,7 +231,7 @@ private fun MapsApp(client: MapData, onExit: () -> Unit, status: Status) {
         val c = controller ?: return@LaunchedEffect
         val at = fix?.position ?: return@LaunchedEffect
         // Straight to street level on you, without a flight across the world to get there.
-        if (!opened && state == MapState.Explore) { opened = true; c.place(at, 15.5, 0f, 0.0) }
+        if (!opened && state == MapState.Explore) { opened = true; c.place(at, STREET_ZOOM, 0f, 0.0) }
     }
     LaunchedEffect(fix?.position) { fix?.position?.let { context.rememberLocation(it) } }
     LaunchedEffect(Unit) {
@@ -269,11 +280,14 @@ private fun MapsApp(client: MapData, onExit: () -> Unit, status: Status) {
         val c = controller ?: return@LaunchedEffect
         var shown: LatLng? = null
         var shownBearing = 0f
+        // Following a journey, the map keeps to whole zoom levels; between two it travels, a level a second.
+        var shownZoom: Double? = null
         snapshotFlow { puckTarget }.filterNotNull().collectLatest { target ->
             val from = shown ?: target.position
             val fromBearing = shownBearing
             val toBearing = target.heading ?: shownBearing
             val start = withFrameNanos { it }
+            var last = start
             do {
                 val now = withFrameNanos { it }
                 val t = ((now - start) / 900_000_000f).coerceIn(0f, 1f)
@@ -282,11 +296,34 @@ private fun MapsApp(client: MapData, onExit: () -> Unit, status: Status) {
                 shown = position
                 shownBearing = bearing
                 c.showPuck(position, target.heading?.let { bearing })
-                if (followNow) {
-                    if (navigating) c.place(position, navZoom(modeNow, speedNow), bearing, if (tiltNow) 55.0 else 0.0)
-                    else c.place(position, c.zoom, c.bearing, c.tilt)
+                var travelling = false
+                if (followNow && navigating) {
+                    val goal = navZoom(modeNow, speedNow)
+                    val step = ((now - last) / 1e9).coerceIn(0.0, .05)
+                    val zoom = shownZoom?.let { it + (goal - it).coerceIn(-step, step) } ?: goal
+                    shownZoom = zoom
+                    travelling = zoom != goal
+                    c.place(position, zoom, bearing, if (tiltNow) 55.0 else 0.0)
+                } else {
+                    shownZoom = null
+                    if (followNow) c.place(position, c.zoom, c.bearing, c.tilt)
                 }
-            } while (t < 1f)
+                last = now
+            } while (t < 1f || travelling)
+        }
+    }
+
+    // The slow ring round where you are: only while the map can be seen, you are a dot on it, and the
+    // phone has not asked for stillness. Twenty steps a second is plenty for a ring that takes 2.4.
+    val ringing = controller != null && fix != null && fix?.heading == null && state !is MapState.Navigating && (unfolded || !folds) && !still
+    LaunchedEffect(controller, ringing) {
+        val c = controller ?: return@LaunchedEffect
+        if (!ringing) { c.pulse(null); return@LaunchedEffect }
+        val start = withFrameNanos { it }
+        var step = -1L
+        while (true) {
+            val since = withFrameNanos { it } - start
+            if (since / 50_000_000L != step) { step = since / 50_000_000L; c.pulse((since % 2_400_000_000L) / 2.4e9f) }
         }
     }
 
@@ -300,8 +337,13 @@ private fun MapsApp(client: MapData, onExit: () -> Unit, status: Status) {
                 state = MapState.Viewing(place, state.let { if (it is MapState.Viewing) it.back else it })
             }
         }
+        var beat = 0
+        var name: String? = null
         while (true) {
             cameraBearing = c.bearing
+            // The name is asked of the map once a second: it is the dearer question.
+            if (beat++ % 4 == 0) name = c.placeName()
+            looking = Looking(name, c.zoom, c.centre.lat)
             delay(250)
         }
     }
@@ -314,19 +356,19 @@ private fun MapsApp(client: MapData, onExit: () -> Unit, status: Status) {
                 c.clearRoutes(); c.showPins(emptyList()); c.showSelected(null); c.setPadding(0, 0)
             }
             is MapState.Results -> {
-                c.clearRoutes(); c.showSelected(null); c.showPins(s.places); c.setPadding(dp(90), dp(340))
+                c.clearRoutes(); c.showSelected(null); c.showPins(s.places); c.setPadding(dp(120), dp(380))
                 following = false
                 c.fit(s.places.map { it.position } + listOfNotNull(fix?.position), dp(40), dp(40), dp(40))
             }
             is MapState.Viewing -> {
                 c.clearRoutes(); c.showSelected(s.place)
                 c.showPins((s.back as? MapState.Results)?.places.orEmpty())
-                c.setPadding(dp(80), dp(280))
+                c.setPadding(dp(120), dp(330))
                 following = false
-                c.ease(s.place.position, maxOf(c.zoom, 15.5), c.bearing, 0.0)
+                c.ease(s.place.position, maxOf(c.zoom, STREET_ZOOM), c.bearing, 0.0)
             }
             is MapState.Preview -> {
-                c.showPins(s.stops); c.showSelected(s.destination); c.setPadding(dp(190), dp(300))
+                c.showPins(s.stops); c.showSelected(s.destination); c.setPadding(dp(120), dp(440))
                 following = false
             }
             is MapState.Navigating -> {
@@ -478,14 +520,17 @@ private fun MapsApp(client: MapData, onExit: () -> Unit, status: Status) {
         }
     }
 
-    MobileBlankShell(
-        immersive = true,
-        content = {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                MapsProvider.Map(Modifier.fillMaxSize()) { controller = it }
+    val title = looking?.let { l ->
+        val travel = when (val s = state) { is MapState.Preview -> mode; is MapState.Navigating -> s.session.mode; else -> null }
+        mapTitle(l.name, travel, l.zoom, l.latitude)
+    }
 
+    @Composable
+    fun Overlays(onFold: (() -> Unit)?) {
                 when (val s = state) {
                     MapState.Explore -> ExploreOverlay(
+                        title = title,
+                        onFold = onFold,
                         attribution = MapsProvider.attribution(context),
                         places = remember(savedVersion, driveTimes) {
                             listOf("Home" to saved.home, "Work" to saved.work).map { (label, place) ->
@@ -494,21 +539,24 @@ private fun MapsApp(client: MapData, onExit: () -> Unit, status: Status) {
                         },
                         bearing = cameraBearing,
                         following = following,
-                        onSearch = { query = ""; state = MapState.Search },
                         onPlace = { label ->
                             (if (label == "Home") saved.home else saved.work)?.let { open(it, MapState.Explore) } ?: run { query = ""; state = MapState.Search }
                         },
                         onCompass = { controller?.northUp() },
                         onMyLocation = {
-                            following = true
-                            fix?.let { controller?.ease(it.position, maxOf(controller?.zoom ?: 15.5, 15.5)) }
+                            // The map travels to you first and follows you after: following while it
+                            // travels would cut the journey short.
+                            val at = fix?.position
+                            val c = controller
+                            if (at == null || c == null) following = true
+                            else {
+                                c.ease(at, maxOf(c.zoom, STREET_ZOOM))
+                                scope.launch { delay(850); following = true }
+                            }
                         },
                     )
                     MapState.Search -> SearchOverlay(
                         query = query,
-                        onQuery = { query = it },
-                        onSubmit = { if (query.isNotBlank()) runQuery(query.trim()) },
-                        onBack = { state = MapState.Explore },
                         suggestions = suggestions,
                         recents = remember(savedVersion) { saved.recents },
                         home = remember(savedVersion) { saved.home },
@@ -521,11 +569,14 @@ private fun MapsApp(client: MapData, onExit: () -> Unit, status: Status) {
                     )
                     is MapState.Results -> {
                         LaunchedEffect(controller, s) { controller?.onPinTap = { i -> s.places.getOrNull(i)?.let { open(it, s) } } }
+                        MapTop(title, cameraBearing, { controller?.northUp() }, onFold)
                         ResultsOverlay(s.query, s.places, s.message, ::distanceTo, { open(it, s) }, { query = s.query; state = MapState.Search }) {
                             state = MapState.Explore
                         }
                     }
-                    is MapState.Viewing -> PlaceSheetOverlay(
+                    is MapState.Viewing -> {
+                      MapTop(title, cameraBearing, { controller?.northUp() }, onFold)
+                      PlaceSheetOverlay(
                         place = s.place,
                         details = details,
                         distance = distanceTo(s.place),
@@ -536,10 +587,11 @@ private fun MapsApp(client: MapData, onExit: () -> Unit, status: Status) {
                         onSaveHome = { saved.home = s.place; savedVersion++ },
                         onSaveWork = { saved.work = s.place; savedVersion++ },
                         onClose = { state = s.back },
-                    )
+                      )
+                    }
                     is MapState.Preview -> {
+                        MapTop(title, cameraBearing, { controller?.northUp() }, onFold)
                         RoutePreviewOverlay(
-                            status = status,
                             destination = s.destination,
                             stops = s.stops,
                             mode = mode,
@@ -625,10 +677,44 @@ private fun MapsApp(client: MapData, onExit: () -> Unit, status: Status) {
                         }
                     }
                 }
+                // One lens for the map and for searching it: it is the same thing, grown.
+                if (state == MapState.Explore || state == MapState.Search) MapLens(
+                    query = query,
+                    onQuery = { query = it },
+                    searching = state == MapState.Search,
+                    onSearching = { open ->
+                        if (open && state == MapState.Explore) state = MapState.Search
+                        if (!open && state == MapState.Search) state = MapState.Explore
+                    },
+                    onSubmit = { if (query.isNotBlank()) runQuery(query.trim()) },
+                )
+    }
+
+    MobileBlankShell(
+        immersive = true,
+        content = {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                if (folds) Fold(
+                    open = unfolded,
+                    title = title?.heading ?: "Map",
+                    line = title?.under.orEmpty(),
+                    onUnfold = { unfolded = true },
+                    modifier = Modifier.fillMaxSize(),
+                    label = title?.name?.let { "Unfold the map of $it" } ?: "Unfold the map",
+                    hint = "Tap the map to unfold it",
+                    under = { MapsProvider.Map(Modifier.fillMaxSize()) { controller = it } },
+                ) { Overlays { unfolded = false } }
+                else {
+                    MapsProvider.Map(Modifier.fillMaxSize()) { controller = it }
+                    Overlays(null)
+                }
             }
         },
     )
 }
+
+/** What the map says of where it is looking: the place it names, its zoom (on 512 tiles) and its latitude. */
+private data class Looking(val name: String?, val zoom: Double, val latitude: Double)
 
 @Composable
 private fun AlongRouteSheet(
@@ -637,24 +723,21 @@ private fun AlongRouteSheet(
     onAddStop: (Place) -> Unit,
     onClose: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)).clickable(onClick = onClose)) {
-        BottomSheet(Modifier.align(Alignment.BottomCenter).clickable(enabled = false) {}) {
-            SectionLabel("Search along route")
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                alongChips.forEach { chip -> Chip(chip.label, chip.icon, { onChip(chip) }) }
-            }
-            Spacer(Modifier.height(10.dp))
-            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
-                when (results) {
-                    Loadable.Loading -> Text("Searching…", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), modifier = Modifier.padding(vertical = 12.dp))
-                    is Loadable.Failed -> Text(results.message, style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    is Loadable.Ready -> results.value.forEach { place ->
-                        PlaceRow(place.title, "ADD STOP · ${place.address}", { onAddStop(place) })
-                    }
+    MapSheet(onClose, maxHeight = 560.dp) {
+        CardHeader("Along the route", "")
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            alongChips.forEach { chip -> WordAction(chip.label.uppercase(), underlined = true) { onChip(chip) } }
+        }
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            when (results) {
+                Loadable.Loading -> Text("Searching…", style = Paper.Sub)
+                is Loadable.Failed -> Text(results.message, style = Paper.Sub)
+                is Loadable.Ready -> results.value.forEach { place ->
+                    PlaceRow(place.title, "ADD STOP · ${place.address}", { onAddStop(place) })
                 }
             }
         }
+        WordAction("CLOSE", color = Paper.Grey, onClick = onClose)
     }
 }
 
@@ -704,13 +787,6 @@ fun navUi(
         following = following,
         tilted = tilted,
     )
-}
-
-private fun navZoom(mode: Mode, speed: Float): Double = when {
-    mode != Mode.Drive -> 17.6
-    speed > 22 -> 15.6
-    speed > 12 -> 16.3
-    else -> 17.0
 }
 
 private fun lerpAngle(from: Float, to: Float, t: Float): Float {

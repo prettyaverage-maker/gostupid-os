@@ -59,4 +59,10 @@ object MapsProvider {
     fun attribution(context: Context) = if (usesGoogle(context)) "" else "© OpenStreetMap · OpenFreeMap · HERE"
 
     fun startLabel(context: Context) = if (usesGoogle(context)) "Start in Google Maps" else "Start"
+
+    /**
+     * Our own map folds away to a card. Google's does not: folded, the cover would hide Google's mark while
+     * a piece of its map still showed through the card, and its mark has to stay on its map.
+     */
+    fun folds(context: Context) = !usesGoogle(context)
 }

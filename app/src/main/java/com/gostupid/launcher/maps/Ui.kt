@@ -41,33 +41,34 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.gostupid.launcher.Grotesk
+import com.gostupid.launcher.Outfit
+import com.gostupid.launcher.paper.Paper
 import com.gostupid.launcher.Mono
 import com.gostupid.launcher.Status
 
-/** Palette from the mockups, without their orange accent: the map stays black and white. */
+/** The map's palette, which is the paper look's: black, near-black wells, ink and one grey. */
 object Ink {
-    val surface = Color(0xFF000000)
-    val raised = Color(0xFF1C1C1C)
-    val text = Color(0xFFE3E2E2)
-    val secondary = Color(0xFFC8C6C5)
-    val muted = Color(0xFF8A8A8A)
-    val faint = Color(0xFF5A5A5A)
+    val surface = Paper.Ground
+    val raised = Paper.WellHigh
+    val text = Paper.Ink
+    val secondary = Paper.Grey
+    val muted = Paper.Grey
+    val faint = Paper.Faint
 }
 
 object MapType {
     fun mono(size: TextUnit = 11.sp, color: Color = Ink.secondary, weight: FontWeight = FontWeight.Medium) =
         TextStyle(fontFamily = Mono, fontSize = size, letterSpacing = 0.1.em, fontWeight = weight, color = color)
 
-    val headline = TextStyle(fontFamily = Grotesk, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.01).em, color = Ink.text)
-    val title = TextStyle(fontFamily = Grotesk, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, color = Ink.text)
-    val body = TextStyle(fontFamily = Grotesk, fontSize = 15.sp, lineHeight = 21.sp, color = Ink.text)
-    val stat = TextStyle(fontFamily = Grotesk, fontSize = 26.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, color = Ink.text)
+    val headline = TextStyle(fontFamily = Outfit, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium,
+        letterSpacing = (-0.02).em, color = Ink.text)
+    val title = TextStyle(fontFamily = Outfit, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium, color = Ink.text)
+    val body = TextStyle(fontFamily = Outfit, fontSize = 15.sp, lineHeight = 21.sp, color = Ink.text)
+    val stat = TextStyle(fontFamily = Outfit, fontSize = 26.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, color = Ink.text)
 }
 
-fun Modifier.panel(alpha: Float = 0.92f, radius: Dp = 8.dp) =
-    clip(RoundedCornerShape(radius)).background(Ink.surface.copy(alpha = alpha))
+fun Modifier.panel(alpha: Float = 0.92f, radius: Dp = 18.dp) =
+    clip(RoundedCornerShape(radius)).background(Paper.Card.copy(alpha = alpha))
 
 @Composable
 fun IconSquare(
@@ -81,12 +82,12 @@ fun IconSquare(
     Box(
         modifier
             .size(size)
-            .clip(RoundedCornerShape(4.dp))
-            .background(if (active) Ink.text else Ink.surface.copy(alpha = 0.75f))
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (active) Ink.text else Paper.Card.copy(alpha = 0.9f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, description, tint = if (active) Ink.surface else Ink.text, modifier = Modifier.size(size * 0.48f))
+        Icon(icon, description, tint = if (active) Paper.OnInk else Ink.text, modifier = Modifier.size(size * 0.48f))
     }
 }
 
@@ -94,13 +95,13 @@ fun IconSquare(
 fun Chip(text: String, icon: ImageVector?, onClick: () -> Unit, selected: Boolean = false) {
     Row(
         Modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(if (selected) Ink.text else Ink.surface.copy(alpha = 0.85f))
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) Ink.text else Paper.Well)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val tint = if (selected) Ink.surface else Ink.text
+        val tint = if (selected) Paper.OnInk else Ink.text
         icon?.let {
             Icon(it, null, tint = tint, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(6.dp))
@@ -114,7 +115,7 @@ fun PrimaryButton(text: String, icon: ImageVector?, onClick: () -> Unit, modifie
     Row(
         modifier
             .height(48.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(Ink.text)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
@@ -122,22 +123,22 @@ fun PrimaryButton(text: String, icon: ImageVector?, onClick: () -> Unit, modifie
         horizontalArrangement = Arrangement.Center,
     ) {
         icon?.let {
-            Icon(it, null, tint = Ink.surface, modifier = Modifier.size(19.dp))
+            Icon(it, null, tint = Paper.OnInk, modifier = Modifier.size(19.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text.uppercase(), style = MapType.mono(12.sp, Ink.surface, FontWeight.Bold), maxLines = 1, softWrap = false)
+        Text(text.uppercase(), style = MapType.mono(12.sp, Paper.OnInk, FontWeight.Medium), maxLines = 1, softWrap = false)
     }
 }
 
 /** Icon-over-label button, as in the mockup's STEPS / RE-ROUTE row. */
 @Composable
 fun ActionButton(text: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, inverted: Boolean = false) {
-    val fg = if (inverted) Ink.surface else Ink.text
+    val fg = if (inverted) Paper.OnInk else Ink.text
     Column(
         modifier
             .height(48.dp)
-            .clip(RoundedCornerShape(4.dp))
-            .background(if (inverted) Ink.text else Ink.raised.copy(alpha = 0.8f))
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (inverted) Ink.text else Ink.raised)
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -154,13 +155,6 @@ fun StatusStrip(status: Status, modifier: Modifier = Modifier) {
         Text(status.network.uppercase(), style = MapType.mono(10.sp, Ink.secondary), modifier = Modifier.weight(1f), maxLines = 1)
         Text(status.time, style = MapType.mono(11.sp, Ink.text, FontWeight.SemiBold))
         Text(status.battery, style = MapType.mono(10.sp, Ink.secondary), textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
-fun SheetHandle() {
-    Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Ink.raised))
     }
 }
 

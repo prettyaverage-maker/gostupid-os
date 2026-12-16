@@ -1,14 +1,16 @@
 package com.gostupid.launcher.maps
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
+import android.graphics.RectF
+import android.view.MotionEvent
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -34,6 +36,7 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import org.maplibre.android.geometry.LatLng as MapPoint
+import kotlin.math.hypot
 
 private const val ROUTES = "routes"
 private const val PINS = "pins"
@@ -49,26 +52,75 @@ class MapController internal constructor(private val map: MapLibreMap, private v
     override var onPinTap: (Int) -> Unit = {}
     override var onLongPress: (LatLng) -> Unit = {}
 
+    private var density = 1f
+    private var ring: CircleLayer? = null
+    private var fingerDown = false
+    private var moving = false
+
     init {
         map.addOnCameraMoveStartedListener { reason ->
+            moving = true
             if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) onUserMove()
         }
+        // The dots are crisp on whole levels only: wherever the map stops, it eases to the nearer one.
+        map.addOnCameraIdleListener { moving = false; settle() }
         map.addOnMapLongClickListener { onLongPress(LatLng(it.latitude, it.longitude)); true }
         map.addOnMapClickListener { point ->
-            val screen = map.projection.toScreenLocation(point)
-            map.queryRenderedFeatures(screen, "pins-circle", "pins-label").firstOrNull()?.let {
+            val at = map.projection.toScreenLocation(point)
+            // A dot and a dashed line are small things to hit: a thumb's worth around the touch counts.
+            val reach = 14 * density
+            val thumb = RectF(at.x - reach, at.y - reach, at.x + reach, at.y + reach)
+            map.queryRenderedFeatures(thumb, "pins-circle", "pins-label").firstOrNull()?.let {
                 onPinTap(it.getNumberProperty("index").toInt()); return@addOnMapClickListener true
             }
-            map.queryRenderedFeatures(screen, "routes-alt").firstOrNull()?.let {
+            map.queryRenderedFeatures(thumb, "routes-alt-casing", "routes-alt").firstOrNull()?.let {
                 onRouteTap(it.getNumberProperty("index").toInt()); return@addOnMapClickListener true
             }
             false
         }
     }
 
+    /** The map's view hears every touch first, so that a finger still down is never fought for the zoom. */
+    internal fun touch(action: Int, view: View) {
+        when (action) {
+            MotionEvent.ACTION_DOWN -> { fingerDown = true; view.removeCallbacks(settling) }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                fingerDown = false
+                // A pinch held still and then let go ends without the map moving again: look once it has had time to.
+                view.removeCallbacks(settling)
+                view.postDelayed(settling, 180)
+            }
+        }
+    }
+
+    private val settling = Runnable { settle() }
+
+    private fun settle() {
+        // Still moving: the stop that ends it comes here again.
+        if (moving) return
+        val to = settleZoom(map.cameraPosition.zoom, fingerDown) ?: return
+        map.easeCamera(CameraUpdateFactory.zoomTo(to), 260)
+    }
+
     override val bearing: Float get() = map.cameraPosition.bearing.toFloat()
     override val zoom: Double get() = map.cameraPosition.zoom
     override val tilt: Double get() = map.cameraPosition.tilt
+    override val centre: LatLng get() = map.cameraPosition.target?.let { LatLng(it.latitude, it.longitude) } ?: LatLng(0.0, 0.0)
+
+    /** The nearest town, suburb or city name the style has drawn, measured from the middle of what the panels leave clear. */
+    override fun placeName(): String? = runCatching {
+        val w = map.width
+        val h = map.height
+        if (w <= 0f || h <= 0f) return null
+        val cx = w / 2f
+        val cy = (padTop.toFloat() + (h - padBottom.toFloat())) / 2f
+        nearestLabel(map.queryRenderedFeatures(RectF(0f, 0f, w, h), "place-suburb", "place-town", "place-city").mapNotNull { feature ->
+            val point = feature.geometry() as? Point ?: return@mapNotNull null
+            val name = feature.getStringProperty("name:en") ?: feature.getStringProperty("name") ?: return@mapNotNull null
+            val at = map.projection.toScreenLocation(MapPoint(point.latitude(), point.longitude()))
+            ShownLabel(name, hypot(at.x - cx, at.y - cy))
+        })
+    }.getOrNull()
 
     override fun showRoutes(routes: List<Route>, selected: Int) {
         val features = routes.mapIndexed { i, route ->
@@ -96,7 +148,7 @@ class MapController internal constructor(private val map: MapLibreMap, private v
         source(TRANSIT).setGeoJson(FeatureCollection.fromFeatures(emptyList()))
     }
 
-    /** Public transport: rides drawn solid white, walking legs dashed grey. */
+    /** Public transport: rides drawn as the route is, walking legs as a run of grey dots. */
     override fun showTransit(route: TransitRoute) {
         source(ROUTES).setGeoJson(FeatureCollection.fromFeatures(emptyList()))
         source(TRANSIT).setGeoJson(FeatureCollection.fromFeatures(route.legs.filter { it.path.size >= 2 }.map { leg ->
@@ -131,25 +183,37 @@ class MapController internal constructor(private val map: MapLibreMap, private v
         })))
     }
 
+    /** The board's ring: out from the dot's edge to 15dp past it, fading as it goes; at rest a faint still one. */
+    override fun pulse(phase: Float?) {
+        val out = phase?.let { 1f - (1f - it.coerceIn(0f, 1f)).let { left -> left * left } }
+        ring?.setProperties(
+            PropertyFactory.circleRadius(if (out == null) 14f else 5.5f + 13f * out),
+            PropertyFactory.circleOpacity(if (out == null) .14f else .7f * (1f - out)),
+        )
+    }
+
     /** Instant camera move; called every frame by the navigation animator. */
     override fun place(target: LatLng, zoom: Double, bearing: Float, tilt: Double) {
         map.moveCamera(CameraUpdateFactory.newCameraPosition(position(target, zoom, bearing, tilt)))
     }
 
     override fun ease(target: LatLng, zoom: Double, bearing: Float, tilt: Double, durationMs: Int) {
-        map.easeCamera(CameraUpdateFactory.newCameraPosition(position(target, zoom, bearing, tilt)), durationMs)
+        map.easeCamera(CameraUpdateFactory.newCameraPosition(position(target, restingZoom(zoom), bearing, tilt)), durationMs)
     }
 
+    /** Fits [points] in view, on the whole zoom level below the one that would just hold them. */
     override fun fit(points: List<LatLng>, top: Int, bottom: Int, side: Int) {
         if (points.isEmpty()) return
-        if (points.size == 1) return ease(points[0], 15.5)
+        if (points.size == 1) return ease(points[0], STREET_ZOOM)
         val bounds = LatLngBounds.Builder().includes(points.map { MapPoint(it.lat, it.lng) }).build()
-        map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, side, top, side, bottom), 700)
+        val fitted = map.getCameraForLatLngBounds(bounds, intArrayOf(side, top, side, bottom))
+            ?: return map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, side, top, side, bottom), 700)
+        map.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(fitted).zoom(fitZoom(fitted.zoom)).build()), 700)
     }
 
     override fun northUp() {
         val c = map.cameraPosition
-        map.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(c).bearing(0.0).tilt(0.0).build()), 500)
+        map.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(c).zoom(restingZoom(c.zoom)).bearing(0.0).tilt(0.0).build()), 500)
     }
 
     private var padTop = 0.0
@@ -169,62 +233,76 @@ class MapController internal constructor(private val map: MapLibreMap, private v
 
     private fun source(id: String) = style.getSourceAs<GeoJsonSource>(id)!!
 
+    /**
+     * What the app draws on the map itself, in the map's own language: the route a dashed white line over a
+     * black one, the other routes fainter, places plain white dots with their names, the place in hand a
+     * white pin, and you a white dot with a slow ring. Nothing is blue.
+     */
     internal fun install(context: Context) {
+        density = context.resources.displayMetrics.density
         listOf(ROUTES, PINS, SELECTED, PUCK, TRANSIT).forEach { style.addSource(GeoJsonSource(it)) }
-        style.addImage("puck-arrow", puckBitmap(context))
+        style.addImage("puck-arrow", headingBitmap(density))
+        style.addImage("pin", pinBitmap(density))
 
+        val ink = Color.parseColor("#F4F4F4")
         val round = arrayOf(PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND))
+        // The sketch's route: 3dp of white in dashes, on 9dp of black that keeps the land's dots off it.
+        val dashes = PropertyFactory.lineDasharray(arrayOf(2.2f, 2f))
         val alt = Expression.eq(Expression.get("selected"), Expression.literal(false))
         val main = Expression.eq(Expression.get("selected"), Expression.literal(true))
         style.addLayerBelow(LineLayer("routes-alt-casing", ROUTES).withFilter(alt)
-            .withProperties(*round, PropertyFactory.lineColor(Color.BLACK), PropertyFactory.lineWidth(11f)), LABELS_START)
+            .withProperties(*round, PropertyFactory.lineColor(Color.BLACK), PropertyFactory.lineWidth(7f)), LABELS_START)
         style.addLayerBelow(LineLayer("routes-alt", ROUTES).withFilter(alt)
-            .withProperties(*round, PropertyFactory.lineColor(Color.parseColor("#6E6E6E")), PropertyFactory.lineWidth(6f)), LABELS_START)
+            .withProperties(*round, PropertyFactory.lineColor(ink), PropertyFactory.lineOpacity(.45f), PropertyFactory.lineWidth(2.2f), dashes), LABELS_START)
         style.addLayerBelow(LineLayer("routes-casing", ROUTES).withFilter(main)
-            .withProperties(*round, PropertyFactory.lineColor(Color.BLACK), PropertyFactory.lineWidth(15f)), LABELS_START)
+            .withProperties(*round, PropertyFactory.lineColor(Color.BLACK), PropertyFactory.lineWidth(9f)), LABELS_START)
         style.addLayerBelow(LineLayer("routes-main", ROUTES).withFilter(main)
-            .withProperties(*round, PropertyFactory.lineColor(Color.parseColor("#F0EFEE")), PropertyFactory.lineWidth(9f)), LABELS_START)
+            .withProperties(*round, PropertyFactory.lineColor(ink), PropertyFactory.lineWidth(3f), dashes), LABELS_START)
 
         val walk = Expression.eq(Expression.get("walk"), Expression.literal(true))
+        style.addLayerBelow(LineLayer("transit-walk-casing", TRANSIT).withFilter(walk)
+            .withProperties(*round, PropertyFactory.lineColor(Color.BLACK), PropertyFactory.lineWidth(7f)), LABELS_START)
         style.addLayerBelow(LineLayer("transit-walk", TRANSIT).withFilter(walk).withProperties(
-            PropertyFactory.lineColor(Color.parseColor("#9A9A9A")), PropertyFactory.lineWidth(4f),
-            PropertyFactory.lineDasharray(arrayOf(1f, 1.6f)), PropertyFactory.lineCap(Property.LINE_CAP_ROUND)), LABELS_START)
+            *round, PropertyFactory.lineColor(Color.parseColor("#9A9A9A")), PropertyFactory.lineWidth(2.4f),
+            PropertyFactory.lineDasharray(arrayOf(0f, 2.2f))), LABELS_START)
         style.addLayerBelow(LineLayer("transit-ride-casing", TRANSIT).withFilter(Expression.not(walk))
-            .withProperties(*round, PropertyFactory.lineColor(Color.BLACK), PropertyFactory.lineWidth(13f)), LABELS_START)
+            .withProperties(*round, PropertyFactory.lineColor(Color.BLACK), PropertyFactory.lineWidth(9f)), LABELS_START)
         style.addLayerBelow(LineLayer("transit-ride", TRANSIT).withFilter(Expression.not(walk))
-            .withProperties(*round, PropertyFactory.lineColor(Color.parseColor("#F0EFEE")), PropertyFactory.lineWidth(7f)), LABELS_START)
+            .withProperties(*round, PropertyFactory.lineColor(ink), PropertyFactory.lineWidth(3f), dashes), LABELS_START)
 
         style.addLayer(CircleLayer("pins-circle", PINS).withProperties(
-            PropertyFactory.circleRadius(6f), PropertyFactory.circleColor(Color.WHITE),
+            PropertyFactory.circleRadius(3.5f), PropertyFactory.circleColor(ink),
             PropertyFactory.circleStrokeColor(Color.BLACK), PropertyFactory.circleStrokeWidth(2f)))
         style.addLayer(SymbolLayer("pins-label", PINS).withProperties(
             PropertyFactory.textField(Expression.get("title")),
             PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
-            PropertyFactory.textSize(12f),
-            PropertyFactory.textColor(Color.WHITE),
+            PropertyFactory.textSize(13f),
+            PropertyFactory.textColor(ink),
             PropertyFactory.textHaloColor(Color.BLACK),
-            PropertyFactory.textHaloWidth(1.5f),
-            PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP),
-            PropertyFactory.textOffset(arrayOf(0f, 0.9f)),
-            PropertyFactory.textMaxWidth(8f),
+            PropertyFactory.textHaloWidth(1.6f),
+            // Beside its dot, as on the board; on whichever side there is room.
+            PropertyFactory.textVariableAnchor(arrayOf(Property.TEXT_ANCHOR_LEFT, Property.TEXT_ANCHOR_RIGHT, Property.TEXT_ANCHOR_TOP, Property.TEXT_ANCHOR_BOTTOM)),
+            PropertyFactory.textRadialOffset(.8f),
+            PropertyFactory.textJustify(Property.TEXT_JUSTIFY_AUTO),
+            PropertyFactory.textMaxWidth(9f),
             PropertyFactory.textOptional(true)))
 
-        style.addLayer(CircleLayer("selected-ring", SELECTED).withProperties(
-            PropertyFactory.circleRadius(12f), PropertyFactory.circleColor(Color.WHITE),
-            PropertyFactory.circleStrokeColor(Color.BLACK), PropertyFactory.circleStrokeWidth(3f)))
-        style.addLayer(CircleLayer("selected-dot", SELECTED).withProperties(
-            PropertyFactory.circleRadius(4f), PropertyFactory.circleColor(Color.BLACK)))
+        style.addLayer(SymbolLayer("selected-pin", SELECTED).withProperties(
+            PropertyFactory.iconImage("pin"),
+            PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+            PropertyFactory.iconAllowOverlap(true),
+            PropertyFactory.iconIgnorePlacement(true)))
 
         val heading = Expression.eq(Expression.get("heading"), Expression.literal(true))
-        style.addLayer(CircleLayer("puck-halo", PUCK).withProperties(
-            PropertyFactory.circleRadius(26f), PropertyFactory.circleColor(Color.WHITE), PropertyFactory.circleOpacity(0.12f),
-            PropertyFactory.circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_MAP)))
+        ring = CircleLayer("puck-ring", PUCK).withFilter(Expression.not(heading)).withProperties(
+            PropertyFactory.circleColor(ink), PropertyFactory.circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_MAP))
+        style.addLayer(ring!!)
+        pulse(null)
         style.addLayer(CircleLayer("puck-dot", PUCK).withFilter(Expression.not(heading)).withProperties(
-            PropertyFactory.circleRadius(8f), PropertyFactory.circleColor(Color.WHITE),
-            PropertyFactory.circleStrokeColor(Color.BLACK), PropertyFactory.circleStrokeWidth(3f)))
+            PropertyFactory.circleRadius(4.5f), PropertyFactory.circleColor(Color.WHITE),
+            PropertyFactory.circleStrokeColor(Color.BLACK), PropertyFactory.circleStrokeWidth(2f)))
         style.addLayer(SymbolLayer("puck-arrow", PUCK).withFilter(heading).withProperties(
             PropertyFactory.iconImage("puck-arrow"),
-            PropertyFactory.iconSize(0.5f),
             PropertyFactory.iconRotate(Expression.get("bearing")),
             PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
             PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
@@ -233,27 +311,14 @@ class MapController internal constructor(private val map: MapLibreMap, private v
     }
 }
 
-/** White disc with a dark navigation arrow, like the mockup's vehicle pointer. */
-private fun puckBitmap(context: Context): Bitmap {
-    val size = (48 * context.resources.displayMetrics.density * 2).toInt()
-    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    val c = size / 2f
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    paint.color = Color.WHITE
-    canvas.drawCircle(c, c, c * 0.92f, paint)
-    paint.color = Color.parseColor("#121414")
-    canvas.drawPath(Path().apply {
-        moveTo(c, c - size * 0.30f)
-        lineTo(c + size * 0.22f, c + size * 0.28f)
-        lineTo(c, c + size * 0.16f)
-        lineTo(c - size * 0.22f, c + size * 0.28f)
-        close()
-    }, paint)
-    return bitmap
-}
+/** The style the map loads: the land, the coast and the roads in dots. */
+const val MAP_STYLE = "map/gostupid-dots.json"
 
-/** A MapLibre map in the GoStupid black-and-white style. [onReady] runs once the style has loaded. */
+/**
+ * A MapLibre map drawn in dots. The style's two pattern images are drawn for this screen and handed over
+ * with the style, so they are there when it loads and before anything is drawn with them. [onReady] runs
+ * once the style has loaded.
+ */
 @Composable
 fun GoMap(modifier: Modifier = Modifier, onReady: (MapController) -> Unit) {
     val context = LocalContext.current
@@ -262,6 +327,7 @@ fun GoMap(modifier: Modifier = Modifier, onReady: (MapController) -> Unit) {
         MapLibre.getInstance(context)
         MapView(context).apply { onCreate(null) }
     }
+    var surface by remember { mutableStateOf<MapController?>(null) }
 
     DisposableEffect(lifecycle) {
         var destroyed = false
@@ -293,13 +359,22 @@ fun GoMap(modifier: Modifier = Modifier, onReady: (MapController) -> Unit) {
                 isLogoEnabled = false
                 isAttributionEnabled = false
             }
-            map.setMinZoomPreference(2.0)
-            val json = context.assets.open("map/gostupid-dark.json").bufferedReader().use { it.readText() }
-            map.setStyle(Style.Builder().fromJson(json)) { style ->
-                onReady(MapController(map, style).also { it.install(context) })
+            map.setMinZoomPreference(MIN_ZOOM)
+            map.setMaxZoomPreference(MAX_ZOOM)
+            val density = context.resources.displayMetrics.density
+            val patterns = DotPatterns.associate { it.id to patternBitmap(it, density) }
+            val json = context.assets.open(MAP_STYLE).bufferedReader().use { it.readText() }
+            val builder = Style.Builder().fromJson(json)
+            patterns.forEach { (id, bitmap) -> builder.withImage(id, bitmap) }
+            map.setStyle(builder) { style ->
+                onReady(MapController(map, style).also { it.install(context); surface = it })
             }
+            // Should the map ever ask for one all the same, it is given it.
+            mapView.addOnStyleImageMissingListener { id -> patterns[id]?.let { bitmap -> map.style?.addImage(id, bitmap) } }
         }
-        onDispose { }
+        // The view hears touches before the map acts on them, and takes none of them for itself.
+        mapView.setOnTouchListener { view, event -> surface?.touch(event.actionMasked, view); false }
+        onDispose { mapView.setOnTouchListener(null) }
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)

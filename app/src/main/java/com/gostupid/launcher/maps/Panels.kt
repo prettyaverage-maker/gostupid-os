@@ -3,167 +3,132 @@ package com.gostupid.launcher.maps
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Directions
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.DirectionsTransit
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
-import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.platform.testTag
+import com.gostupid.launcher.paper.CardHeader
+import com.gostupid.launcher.paper.Field
+import com.gostupid.launcher.paper.Hairline
+import com.gostupid.launcher.paper.Paper
+import com.gostupid.launcher.paper.PaperCard
+import com.gostupid.launcher.paper.Seek
+import com.gostupid.launcher.paper.Table
 import com.gostupid.launcher.together.ListRow
 import com.gostupid.launcher.together.Look
 import com.gostupid.launcher.together.WordAction
-import com.gostupid.launcher.Status
 
 data class QuickChip(val label: String, val icon: ImageVector, val query: String?)
-
-private val edge = Modifier.safeDrawingPadding()
 
 /** A saved place on the map: its name, and how long the drive is once that's known. */
 data class PlaceChip(val label: String, val detail: String?)
 
+/** How far the lens and the cards keep from the map's edges, and how high the lens stands off its foot. */
+private val Side = 16.dp
+private val LensFoot = 24.dp
+private val Pill = RoundedCornerShape(14.dp)
+
 /**
- * Explore: the map, and almost nothing on it. Home and Work sit top-left with their travel times;
- * "Where to?" is at the bottom, by the thumb. The strip it sits on rounds off the map above it.
+ * Explore: the map, and little on it. Its title block is in one corner and FOLD in the other; Home and
+ * Work sit under the title with their travel times. The lens that searches is by the thumb (see
+ * [MapLens]), and the way back to where you are is opposite it.
  */
 @Composable
 fun ExploreOverlay(
     places: List<PlaceChip>,
     bearing: Float,
     following: Boolean,
-    onSearch: () -> Unit,
     onPlace: (String) -> Unit,
     onCompass: () -> Unit,
     onMyLocation: () -> Unit,
+    title: MapTitle? = null,
+    onFold: (() -> Unit)? = null,
     attribution: String = "© OpenStreetMap · OpenFreeMap · HERE",
 ) {
-    Box(Modifier.fillMaxSize().then(edge)) {
-        Row(Modifier.align(Alignment.TopStart).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            places.forEach { chip ->
-                Text(
-                    listOfNotNull(chip.label, chip.detail).joinToString(" · "),
-                    style = Look.Name.copy(fontSize = 15.sp),
-                    modifier = Modifier.clip(CircleShape).background(Color.Black).border(1.dp, Look.Faint, CircleShape)
-                        .clickable { onPlace(chip.label) }.padding(horizontal = 13.dp, vertical = 7.dp).testTag("chip-${chip.label}"),
-                )
-            }
-        }
-
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
-                // Google's map draws its own mark, so there is nothing to add for it.
-                Text(attribution, style = MapType.mono(8.sp, Ink.faint, FontWeight.Normal))
-                Spacer(Modifier.weight(1f))
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.End) {
-                    if (bearing !in -1f..1f && bearing !in 359f..361f) RoundControl(Icons.Filled.Navigation, "North up", onCompass, Modifier.rotate(-bearing))
-                    RoundControl(Icons.Filled.MyLocation, "My location", onMyLocation, active = following)
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.align(Alignment.TopStart)) {
+            MapTop(title, bearing, onCompass, onFold)
+            Row(Modifier.padding(start = Side), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                places.forEach { chip ->
+                    Box(
+                        Modifier.heightIn(min = Paper.Press).background(Paper.Card, Pill)
+                            .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button) { onPlace(chip.label) }
+                            .padding(horizontal = 14.dp).testTag("chip-${chip.label}"),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(listOfNotNull(chip.label, chip.detail).joinToString(" · ").uppercase(), style = Paper.Cell, maxLines = 1) }
                 }
             }
-            MapFoot()
+        }
+        Column(Modifier.align(Alignment.BottomEnd).padding(end = Side, bottom = LensFoot), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
-                Modifier.fillMaxWidth().background(Color.Black)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onSearch)
-                    .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 14.dp).testTag("where-to"),
-            ) { Text("Where to?", style = Look.Field20.copy(color = Look.Muted)) }
+                Modifier.size(48.dp).clip(CircleShape).background(if (following) Paper.Ink else Paper.Well)
+                    .clickable(role = Role.Button, onClick = onMyLocation).testTag("my-location"),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Filled.MyLocation, "My location", tint = if (following) Paper.OnInk else Paper.Ink, modifier = Modifier.size(20.dp)) }
+            // Google's map draws its own mark, so there is nothing to add for it.
+            if (attribution.isNotEmpty()) Text(attribution.uppercase(), style = Paper.Mark.copy(fontSize = 8.sp), maxLines = 1, modifier = Modifier.background(Paper.Ground, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp).testTag("map-credit"))
         }
     }
-}
-
-/** Rounds off the bottom of the map where the black strip under it begins. */
-@Composable
-private fun MapFoot() {
-    Canvas(Modifier.fillMaxWidth().height(22.dp)) {
-        val r = size.height
-        val path = Path().apply {
-            fillType = PathFillType.EvenOdd
-            addRect(Rect(0f, 0f, size.width, size.height))
-            addRoundRect(RoundRect(Rect(0f, -r, size.width, size.height), CornerRadius(r, r)))
-        }
-        // Only inside the cap itself: the rounded shape reaches above it.
-        clipRect { drawPath(path, Color.Black) }
-    }
-}
-
-@Composable
-private fun RoundControl(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false) {
-    Box(
-        modifier.size(44.dp).clip(CircleShape).background(if (active) Look.Ink else Color.Black).border(1.dp, Look.Faint, CircleShape).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, tint = if (active) Color.Black else Look.Ink, modifier = Modifier.size(20.dp)) }
 }
 
 /**
- * Searching: the field stays at the bottom where "Where to?" was, the keyboard comes up under it,
+ * The lens by the thumb, over the map: pressed, it grows into the field that asks "Where to?" and the
+ * keyboard comes up under it. [searching] says whether it should be open (it is also opened from elsewhere:
+ * a saved place not yet set, or searching again from a list of results); [onSearching] hears each opening
+ * and closing.
+ */
+@Composable
+fun MapLens(query: String, onQuery: (String) -> Unit, searching: Boolean, onSearching: (Boolean) -> Unit, onSubmit: () -> Unit) {
+    Box(Modifier.fillMaxSize().imePadding()) {
+        Seek(
+            query, onQuery, "Where to?",
+            Modifier.align(Alignment.BottomStart).padding(start = Side, end = Side, bottom = LensFoot).fillMaxWidth(),
+            label = "Search places", closeLabel = "Back to the map", onOpen = onSearching, onSearch = onSubmit, ask = searching,
+        )
+    }
+}
+
+/**
+ * Searching: the field is the lens grown open, at the foot where it was; the keyboard comes up under it,
  * and what's found stacks upward from it, so the likeliest answer is the shortest reach.
  */
 @Composable
 fun SearchOverlay(
     query: String,
-    onQuery: (String) -> Unit,
-    onSubmit: () -> Unit,
-    onBack: () -> Unit,
     suggestions: List<Suggestion>,
     recents: List<Place>,
     home: Place?,
@@ -174,10 +139,8 @@ fun SearchOverlay(
     onQueryPick: (String) -> Unit,
     nearby: List<QuickChip> = emptyList(),
 ) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-
-    Column(Modifier.fillMaxSize().background(Color.Black).then(edge).imePadding().padding(horizontal = 14.dp)) {
+    // Black to the foot, and its rows clear of the lens standing there.
+    Column(Modifier.fillMaxSize().background(Paper.Ground).imePadding().padding(start = Side + 4.dp, end = Side + 4.dp, bottom = LensFoot + 48.dp + 6.dp)) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true) {
             if (query.isBlank()) {
                 item { SavedRow("Home", home, distanceTo, onPick) }
@@ -199,25 +162,6 @@ fun SearchOverlay(
         if (query.isBlank() && nearby.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             nearby.forEach { chip -> WordAction(chip.label.uppercase(), color = Look.Muted) { onQueryPick(chip.query ?: chip.label) } }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) Text("Where to?", style = Look.Field20.copy(color = Look.Ghost))
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQuery,
-                    singleLine = true,
-                    textStyle = Look.Field20,
-                    cursorBrush = SolidColor(Look.Ink),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("map-search"),
-                )
-            }
-            if (query.isNotEmpty()) Text("CLEAR", style = Look.Action.copy(color = Look.Muted),
-                modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onQuery("") }.padding(start = 12.dp))
-            else Text("‹ MAP", style = Look.Action.copy(color = Look.Muted),
-                modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onBack).padding(start = 12.dp))
-        }
     }
 }
 
@@ -230,6 +174,21 @@ private fun SavedRow(label: String, place: Place?, distanceTo: (Place) -> Int?, 
 private fun detail(place: Place, distance: Int?): String =
     listOfNotNull(distance?.let(::formatDistance), place.address.ifBlank { null }).joinToString(" · ")
 
+/** A card at the foot of the map, clear of its edges. Pressing it never reaches the map under it. */
+@Composable
+fun MapCard(modifier: Modifier = Modifier, maxHeight: Dp = Dp.Unspecified, content: @Composable ColumnScope.() -> Unit) {
+    PaperCard(
+        modifier.padding(start = Side, end = Side, bottom = Side).heightIn(max = maxHeight).clip(RoundedCornerShape(Paper.Corner))
+            .clickable(remember { MutableInteractionSource() }, indication = null, enabled = false) {},
+        content = content,
+    )
+}
+
+/** The words at the foot of a card: side by side, and onto a second line when there are too many for one. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun Words(content: @Composable () -> Unit) = FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp)) { content() }
+
 @Composable
 fun ResultsOverlay(
     query: String,
@@ -240,25 +199,35 @@ fun ResultsOverlay(
     onSearch: () -> Unit,
     onClose: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().then(edge)) {
-        Row(
-            Modifier.padding(12.dp).padding(top = 24.dp).fillMaxWidth().height(48.dp).panel().clickable(onClick = onSearch),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Filled.Search, null, tint = Ink.secondary, modifier = Modifier.padding(start = 14.dp, end = 12.dp).size(20.dp))
-            Text(query, style = MapType.body, modifier = Modifier.weight(1f), maxLines = 1)
-            Icon(Icons.Filled.Close, "Close", tint = Ink.secondary,
-                modifier = Modifier.clickable(onClick = onClose).padding(14.dp).size(20.dp))
-        }
-        BottomSheet(Modifier.align(Alignment.BottomCenter)) {
-            SectionLabel(message ?: "$query · ${places.size} results")
-            Spacer(Modifier.height(6.dp))
-            Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-                places.forEach { place -> PlaceRow(place.title, detail(place, place.distanceMeters ?: distanceTo(place)), { onPick(place) }) }
+    Box(Modifier.fillMaxSize()) {
+        MapCard(Modifier.align(Alignment.BottomCenter).testTag("results")) {
+            CardHeader("Results", if (message == null) "${places.size} found" else "")
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(query, style = Paper.Heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                message?.let { Text(it, style = Paper.Sub) }
+            }
+            if (places.isNotEmpty()) {
+                Hairline()
+                Column(Modifier.heightIn(max = 250.dp).verticalScroll(rememberScrollState())) {
+                    places.forEach { place -> PlaceRow(place.title, detail(place, place.distanceMeters ?: distanceTo(place)), { onPick(place) }) }
+                }
+            }
+            Words {
+                WordAction("SEARCH AGAIN", underlined = true, onClick = onSearch)
+                WordAction("CLOSE", color = Paper.Grey, onClick = onClose)
             }
         }
     }
 }
+
+/** What the place card's table can truly say of a place: only the lines there is something for. */
+fun placeFields(place: Place, details: PlaceDetails?): List<Field> = listOfNotNull(
+    place.address.takeIf { it.isNotBlank() && it != place.title }?.let { Field("Address", it) },
+    details?.let { d ->
+        listOfNotNull(d.openNow?.let { if (it) "Open now" else "Closed" }, d.hours.firstOrNull()).takeIf { it.isNotEmpty() }?.let { Field("Hours", it.joinToString(" · ")) }
+    },
+    details?.phone?.takeIf { it.isNotBlank() }?.let { Field("Phone", it) },
+)
 
 @Composable
 fun PlaceSheetOverlay(
@@ -273,43 +242,24 @@ fun PlaceSheetOverlay(
     onSaveWork: () -> Unit,
     onClose: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().then(edge)) {
-        IconSquare(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClose, size = 48.dp,
-            modifier = Modifier.padding(12.dp).padding(top = 24.dp))
-        BottomSheet(Modifier.align(Alignment.BottomCenter)) {
-            Text(place.title, style = MapType.headline, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(4.dp))
-            val meta = listOfNotNull(
-                (details?.categories?.firstOrNull() ?: place.category)?.uppercase(),
-                distance?.let(::formatDistance)?.uppercase(),
-            ).joinToString("  ·  ")
-            if (meta.isNotBlank()) Text(meta, style = MapType.mono(10.sp, Ink.muted))
-            if (place.address.isNotBlank() && place.address != place.title) {
-                Spacer(Modifier.height(8.dp))
-                Text(place.address, style = MapType.body.copy(color = Ink.secondary))
+    Box(Modifier.fillMaxSize()) {
+        MapCard(Modifier.align(Alignment.BottomCenter).testTag("place-card")) {
+            CardHeader("Place", (details?.categories?.firstOrNull() ?: place.category).orEmpty())
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(place.title, style = Paper.Heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                distance?.let { Text("${formatDistance(it)} from you", style = Paper.Sub) }
             }
-            details?.let { d ->
-                if (d.openNow != null || d.hours.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Schedule, null, tint = Ink.secondary, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(8.dp))
-                        d.openNow?.let {
-                            Text(if (it) "OPEN NOW" else "CLOSED", style = MapType.mono(10.sp, Ink.text, FontWeight.Bold))
-                            Spacer(Modifier.width(10.dp))
-                        }
-                        d.hours.firstOrNull()?.let { Text(it, style = MapType.mono(10.sp, Ink.muted), maxLines = 1) }
-                    }
-                }
+            val fields = placeFields(place, details)
+            if (fields.isNotEmpty()) {
+                Hairline()
+                Table(fields, keyWidth = 104.dp)
             }
-            Spacer(Modifier.height(18.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PrimaryButton("Directions", Icons.Filled.Directions, onDirections, Modifier.weight(2.3f))
-                details?.phone?.let { phone ->
-                    ActionButton("Call", Icons.Filled.Call, { onCall(phone) }, Modifier.weight(1f))
-                }
-                ActionButton(if (isHome) "Home ✓" else "Home", Icons.Filled.Home, onSaveHome, Modifier.weight(1f))
-                ActionButton(if (isWork) "Work ✓" else "Work", Icons.Filled.Work, onSaveWork, Modifier.weight(1f))
+            Words {
+                WordAction("DIRECTIONS", underlined = true, onClick = onDirections)
+                details?.phone?.let { phone -> WordAction("CALL", underlined = true) { onCall(phone) } }
+                WordAction(if (isHome) "HOME ✓" else "HOME", underlined = true, onClick = onSaveHome)
+                WordAction(if (isWork) "WORK ✓" else "WORK", underlined = true, onClick = onSaveWork)
+                WordAction("CLOSE", color = Paper.Grey, onClick = onClose)
             }
         }
     }
@@ -323,7 +273,6 @@ sealed interface Loadable<out T> {
 
 @Composable
 fun RoutePreviewOverlay(
-    status: Status,
     destination: Place,
     stops: List<Place>,
     mode: Mode,
@@ -336,161 +285,109 @@ fun RoutePreviewOverlay(
     onStart: () -> Unit,
     startLabel: String = "Start",
     onBack: () -> Unit,
+    now: Long = System.currentTimeMillis(),
 ) {
-    Box(Modifier.fillMaxSize().then(edge)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-            StatusStrip(status, Modifier.padding(horizontal = 4.dp))
-            Spacer(Modifier.height(6.dp))
-            Column(Modifier.fillMaxWidth().panel().padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconSquare(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, size = 36.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("FROM  YOUR LOCATION", style = MapType.mono(10.sp, Ink.muted))
-                        stops.forEach { Text("VIA  ${it.title.uppercase()}", style = MapType.mono(10.sp, Ink.muted), maxLines = 1) }
-                        Text(destination.title, style = MapType.title.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Mode.entries.forEach { m ->
-                        val icon = when (m) {
-                            Mode.Drive -> Icons.Filled.DirectionsCar
-                            Mode.Walk -> Icons.AutoMirrored.Filled.DirectionsWalk
-                            Mode.Bike -> Icons.AutoMirrored.Filled.DirectionsBike
-                            Mode.Transit -> Icons.Filled.DirectionsTransit
-                        }
-                        Chip(m.label, icon, { onMode(m) }, selected = m == mode)
-                    }
+    Box(Modifier.fillMaxSize()) {
+        MapCard(Modifier.align(Alignment.BottomCenter).testTag("route-card")) {
+            CardHeader("Route", mode.label)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(destination.title, style = Paper.Heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text((listOf("From where you are") + stops.map { "via ${it.title}" }).joinToString(", "), style = Paper.Sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                Mode.entries.forEach { m -> WordAction(m.label.uppercase(), color = if (m == mode) Paper.Ink else Paper.Grey, underlined = m == mode) { onMode(m) } }
+            }
+            Hairline()
+            if (mode == Mode.Transit) TransitOptions(transit, selected, onSelect)
+            else when (routes) {
+                Loadable.Loading -> Text("Finding the best routes…", style = Paper.Sub)
+                is Loadable.Failed -> Text(routes.message, style = Paper.Sub)
+                is Loadable.Ready -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    routes.value.forEachIndexed { i, route -> RouteRow(route, i == selected, i == 0, now) { onSelect(i) } }
                 }
             }
-        }
-
-        BottomSheet(Modifier.align(Alignment.BottomCenter)) {
-            if (mode == Mode.Transit) {
-                TransitOptions(transit, selected, onSelect, onSteps)
-                return@BottomSheet
-            }
-            when (routes) {
-                Loadable.Loading -> Text("Finding the best routes…", style = MapType.mono(11.sp, Ink.muted), modifier = Modifier.padding(vertical = 16.dp))
-                is Loadable.Failed -> Text(routes.message, style = MapType.body.copy(color = Ink.secondary), modifier = Modifier.padding(vertical = 16.dp))
-                is Loadable.Ready -> {
-                    routes.value.forEachIndexed { i, route ->
-                        RouteRow(route, i == selected, i == 0) { onSelect(i) }
-                        Spacer(Modifier.height(6.dp))
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ActionButton("Steps", Icons.Filled.FormatListNumbered, onSteps, Modifier.weight(1f))
-                        PrimaryButton(startLabel, Icons.Filled.Navigation, onStart, Modifier.weight(2.4f))
-                    }
+            Words {
+                if (mode == Mode.Transit) {
+                    if ((transit as? Loadable.Ready)?.value?.isNotEmpty() == true) WordAction("ITINERARY", underlined = true, onClick = onSteps)
+                } else if (routes is Loadable.Ready) {
+                    WordAction(startLabel.uppercase(), underlined = true, onClick = onStart)
+                    WordAction("STEPS", underlined = true, onClick = onSteps)
                 }
+                WordAction("BACK", color = Paper.Grey, onClick = onBack)
             }
         }
     }
 }
 
 @Composable
-private fun TransitOptions(transit: Loadable<List<TransitRoute>>, selected: Int, onSelect: (Int) -> Unit, onItinerary: () -> Unit) {
+private fun TransitOptions(transit: Loadable<List<TransitRoute>>, selected: Int, onSelect: (Int) -> Unit) {
     when (transit) {
-        Loadable.Loading -> Text("Finding buses, trains and ferries…", style = MapType.mono(11.sp, Ink.muted), modifier = Modifier.padding(vertical = 16.dp))
-        is Loadable.Failed -> Text(transit.message, style = MapType.body.copy(color = Ink.secondary), modifier = Modifier.padding(vertical = 16.dp))
+        Loadable.Loading -> Text("Finding buses, trains and ferries…", style = Paper.Sub)
+        is Loadable.Failed -> Text(transit.message, style = Paper.Sub)
         is Loadable.Ready -> {
             if (transit.value.isEmpty()) {
-                Text("No public transport found for this trip.", style = MapType.body.copy(color = Ink.secondary), modifier = Modifier.padding(vertical = 16.dp))
+                Text("No public transport found for this trip.", style = Paper.Sub)
                 return
             }
-            Column(Modifier.heightIn(max = 330.dp).verticalScroll(rememberScrollState())) {
-                transit.value.forEachIndexed { i, route ->
-                    TransitRow(route, i == selected) { onSelect(i) }
-                    Spacer(Modifier.height(6.dp))
-                }
+            Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                transit.value.forEachIndexed { i, route -> TransitRow(route, i == selected) { onSelect(i) } }
             }
-            Spacer(Modifier.height(10.dp))
-            PrimaryButton("Itinerary", Icons.Filled.FormatListNumbered, onItinerary, Modifier.fillMaxWidth())
         }
     }
 }
 
+/** One way there. The one chosen stands in a well; the fastest says so. */
 @Composable
-private fun RouteRow(route: Route, selected: Boolean, fastest: Boolean, onClick: () -> Unit) {
+private fun RouteRow(route: Route, selected: Boolean, fastest: Boolean, now: Long, onClick: () -> Unit) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (selected) Ink.raised else Ink.surface)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clip(Pill).background(if (selected) Paper.WellHigh else Color.Transparent)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(formatDuration(route.durationSeconds), style = MapType.stat.copy(fontSize = 21.sp, color = if (selected) Ink.text else Ink.secondary))
-            Spacer(Modifier.height(4.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(formatDuration(route.durationSeconds), style = Paper.Figure.copy(color = if (selected) Paper.Ink else Paper.Grey))
             Text(
-                listOfNotNull(formatDistance(route.lengthMeters), route.via?.let { "via $it" }).joinToString(" · "),
-                style = MapType.mono(11.sp, Ink.muted, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                listOfNotNull(formatDistance(route.lengthMeters), route.via?.let { "via $it" }).joinToString(" · ").uppercase(),
+                style = Paper.Label, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text("ARRIVE ${formatEta(route.durationSeconds)}", style = MapType.mono(10.sp, Ink.text, FontWeight.SemiBold))
-            if (fastest) Text("FASTEST", style = MapType.mono(9.sp, Ink.muted))
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("ARRIVE ${formatEta(route.durationSeconds, now)}", style = Paper.Cell)
+            if (fastest) Text("FASTEST", style = Paper.Mark)
         }
     }
 }
 
+/** A card of the map's that stands over it until it is closed: pressing outside it closes it. */
 @Composable
-fun BottomSheet(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
-            .background(Ink.surface.copy(alpha = 0.97f))
-            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-    ) {
-        SheetHandle()
-        content()
+fun MapSheet(onClose: () -> Unit, maxHeight: Dp = 640.dp, content: @Composable ColumnScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Paper.Ground.copy(alpha = 0.5f)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose)) {
+        MapCard(Modifier.align(Alignment.BottomCenter), maxHeight, content)
     }
 }
 
 @Composable
 fun StepsSheet(destination: String, route: Route, distances: List<Double>, alongMeters: Double, activeIndex: Int, onClose: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Ink.surface.copy(alpha = 0.5f)).clickable(onClick = onClose)) {
-        Column(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .heightIn(max = 640.dp)
-                .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
-                .background(Ink.surface)
-                .clickable(enabled = false) {}
-                .then(edge)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            SheetHandle()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("ROUTE STEPS", style = MapType.title.copy(fontSize = 18.sp), modifier = Modifier.weight(1f))
-                IconSquare(Icons.Filled.Close, "Close", onClose, size = 34.dp)
-            }
-            Spacer(Modifier.height(10.dp))
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                route.maneuvers.forEachIndexed { i, m ->
-                    val active = i == activeIndex
-                    val ahead = (distances.getOrNull(i) ?: 0.0) - alongMeters
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
-                            .background(if (active) Ink.raised else Ink.surface).padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("%02d".format(i + 1), style = MapType.mono(10.sp, if (active) Ink.text else Ink.muted, FontWeight.Bold))
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(m.headline(destination), style = MapType.body.copy(fontWeight = if (active) FontWeight.Bold else FontWeight.Normal))
-                            if (ahead > 0) Text("IN ${formatDistance(ahead.toInt()).uppercase()}", style = MapType.mono(10.sp, Ink.muted))
-                        }
-                        Icon(m.turn.icon(), null, tint = if (active) Ink.text else Ink.secondary, modifier = Modifier.size(22.dp))
+    MapSheet(onClose) {
+        CardHeader("Route steps", formatDistance(route.lengthMeters))
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            route.maneuvers.forEachIndexed { i, m ->
+                val active = i == activeIndex
+                val ahead = (distances.getOrNull(i) ?: 0.0) - alongMeters
+                Row(
+                    Modifier.fillMaxWidth().clip(Pill).background(if (active) Paper.WellHigh else Color.Transparent).padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("%02d".format(i + 1), style = Paper.Cell.copy(color = if (active) Paper.Ink else Paper.Grey))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(m.headline(destination), style = Paper.Sub.copy(color = Paper.Ink))
+                        if (ahead > 0) Text("IN ${formatDistance(ahead.toInt()).uppercase()}", style = Paper.Label)
                     }
+                    Icon(m.turn.icon(), null, tint = if (active) Paper.Ink else Paper.Grey, modifier = Modifier.size(22.dp))
                 }
             }
         }
+        WordAction("CLOSE", underlined = true, onClick = onClose)
     }
 }

@@ -237,7 +237,8 @@ val SeekWords = Paper.Sub.copy(color = Paper.Ink, lineHeight = 20.sp, letterSpac
  * it, with the keyboard arriving as it grows. [text] is what is typed and must follow [onText]. Focus leaving
  * with nothing typed closes it; with something typed it stays open. Pressing the lens again, back or Escape
  * clears it and closes it. [onOpen] hears each opening and closing; [onSearch] is the keyboard's search key,
- * which otherwise just puts the keyboard away. [label] is what a screen reader calls the lens.
+ * which otherwise just puts the keyboard away. [label] is what a screen reader calls the lens. Given [ask],
+ * it also opens and closes when told to, for a screen that sends people to its search from elsewhere.
  */
 @Composable
 fun Seek(
@@ -249,6 +250,7 @@ fun Seek(
     closeLabel: String = "Close",
     onOpen: (Boolean) -> Unit = {},
     onSearch: (() -> Unit)? = null,
+    ask: Boolean? = null,
 ) {
     val still = rememberStill()
     val model = remember { SeekModel() }
@@ -297,6 +299,10 @@ fun Seek(
     // Focus arrives with the width: the caret is there as the field grows, not after.
     LaunchedEffect(open) { if (open) runCatching { focus.requestFocus() } }
     BackHandler(open) { shut() }
+    LaunchedEffect(ask) {
+        if (ask == true && !model.open) { model.tap(); wake() }
+        if (ask == false && model.open) { model.close(); focusManager.clearFocus(); wake() }
+    }
 
     BoxWithConstraints(modifier) {
         val span = maxWidth.value

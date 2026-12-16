@@ -4,8 +4,28 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
+import com.gostupid.launcher.GoTheme
+import com.gostupid.launcher.LocalAppBar
+import com.gostupid.launcher.TopLine
+import com.gostupid.launcher.paper.Fold
+import org.junit.Assert.assertEquals
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -20,7 +40,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Real overlays over map backgrounds rendered from the app's own style (see app/src/test/resources/maps). */
+/**
+ * The real screens around the map, in the frame the map has in the app: the top line, and the map's place
+ * under it with its round corners. The map view itself does not draw under Robolectric, so a picture stands
+ * in for it: the dot style drawn by the map engine's own core for sketch 005 (Sydney Harbour at zoom 12).
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
@@ -30,42 +54,103 @@ class MapsScreenshotTest {
 
     private val status = Status("22:14", "Saturday, November 28", "5G · Wi-Fi", "84%")
     private val cafe = Place("Blue Door Café", "12 Market St, Sydney NSW 2000", LatLng(-33.8703, 151.2094), 650, "here:1", "Café")
+    private val harbour = mapTitle("Sydney", null, 12.0, -33.86)
+    private val noon = 1_000_000_000_000L
 
-    private fun render(name: String, background: String?, content: @Composable () -> Unit) {
-        compose.setContent {
-            Box(Modifier.fillMaxSize().background(Ink.surface)) {
-                background?.let { bg ->
-                    val bitmap = javaClass.classLoader!!.getResourceAsStream("maps/bg-$bg.png").use(BitmapFactory::decodeStream)
-                    Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    @Composable
+    private fun Dots() {
+        val bitmap = remember { javaClass.classLoader!!.getResourceAsStream("maps/bg-dots.png").use(BitmapFactory::decodeStream) }
+        Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    }
+
+    @Composable
+    private fun Frame(content: @Composable () -> Unit) {
+        GoTheme {
+            CompositionLocalProvider(LocalAppBar provides true) {
+                Column(Modifier.fillMaxSize().background(Color.Black)) {
+                    TopLine("maps", {}, status)
+                    Box(Modifier.weight(1f).fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 8.dp).clip(RoundedCornerShape(26.dp))) { content() }
                 }
-                content()
             }
         }
-        compose.onRoot().captureRoboImage("screenshots/$name.png")
+    }
+
+    private fun render(name: String, map: Boolean = true, content: @Composable () -> Unit) {
+        compose.setContent { Frame { if (map) Dots(); content() } }
+        shoot(name)
+    }
+
+    private fun shoot(name: String) = compose.onRoot().captureRoboImage("screenshots/$name.png")
+
+    @Composable
+    private fun Explore(onFold: (() -> Unit)?) {
+        ExploreOverlay(listOf(PlaceChip("Home", "12 min"), PlaceChip("Work", "31 min")), bearing = 0f, following = true, {}, {}, {}, title = harbour, onFold = onFold)
+        MapLens("", {}, searching = false, onSearching = {}, onSubmit = {})
     }
 
     @Test
-    fun explore() = render("10-maps-explore", "explore") {
-        ExploreOverlay(listOf(PlaceChip("Home", "12 min"), PlaceChip("Work", "31 min")), bearing = 0f, following = true, {}, {}, {}, {})
+    fun theMapUnfoldedWithItsTitleBlockAndTheLensByTheThumb() = render("10-maps-explore") { Explore {} }
+
+    @Test
+    fun theMapFoldedToItsCardAndUnfolding() {
+        var open by mutableStateOf(false)
+        compose.setContent {
+            Frame {
+                Fold(open, harbour.heading, harbour.under, { open = true }, Modifier.fillMaxSize(), label = "Unfold the map of Sydney", hint = "Tap the map to unfold it", under = { Dots() }) { Explore { open = false } }
+            }
+        }
+        compose.onNodeWithText("Tap the map to unfold it").assertExists()
+        shoot("10a-maps-folded")
+        // Part of the way open: the window's edges and corners are on their way out together.
+        compose.mainClock.autoAdvance = false
+        open = true
+        compose.mainClock.advanceTimeBy(96)
+        shoot("10b-maps-unfolding")
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithTag("fold").assertExists()
+        assertEquals(0, compose.onAllNodesWithText("Tap the map to unfold it").fetchSemanticsNodes().size)
     }
 
     @Test
-    fun search() = render("11-maps-search", null) {
-        SearchOverlay(
-            query = "blue d",
-            onQuery = {}, onSubmit = {}, onBack = {},
-            suggestions = listOf(
-                Suggestion.Result(cafe),
-                Suggestion.Query("Blue Door Cafés"),
-                Suggestion.Result(Place("Blue Dog Records", "301 George St, Sydney NSW 2000", LatLng(0.0, 0.0), 1200)),
-            ),
-            recents = emptyList(), home = null, work = null, message = null,
-            distanceTo = { null }, onPick = {}, onQueryPick = {},
-        )
+    fun searchGrownFromTheLens() {
+        compose.setContent {
+            Frame {
+                SearchOverlay(
+                    query = "blue d",
+                    suggestions = listOf(
+                        Suggestion.Result(cafe),
+                        Suggestion.Query("Blue Door Cafés"),
+                        Suggestion.Result(Place("Blue Dog Records", "301 George St, Sydney NSW 2000", LatLng(0.0, 0.0), 1200)),
+                    ),
+                    recents = emptyList(), home = null, work = null, message = null,
+                    distanceTo = { null }, onPick = {}, onQueryPick = {},
+                )
+                MapLens("blue d", {}, searching = true, onSearching = {}, onSubmit = {})
+            }
+        }
+        compose.onNodeWithTag("seek-field").assertExists()
+        shoot("11-maps-search")
     }
 
     @Test
-    fun place() = render("12-maps-place", "explore") {
+    fun searchJustOpenedOffersSavedPlacesAndWhatIsNearby() {
+        compose.setContent {
+            Frame {
+                SearchOverlay(
+                    query = "", suggestions = emptyList(), recents = listOf(cafe), home = Place("Home", "4 Wharf Rd, Balmain", LatLng(-33.86, 151.18)), work = null,
+                    message = null, distanceTo = { 2400 }, onPick = {}, onQueryPick = {}, nearby = exploreChips.filter { it.query != null },
+                )
+                MapLens("", {}, searching = true, onSearching = {}, onSubmit = {})
+            }
+        }
+        compose.onNodeWithTag("seek-field").assertExists()
+        shoot("11a-maps-search-empty")
+    }
+
+    @Test
+    fun thePlaceCard() = render("12-maps-place") {
+        MapTop(harbour.copy(name = "Sydney"), 0f, {}, {})
         PlaceSheetOverlay(
             place = cafe,
             details = PlaceDetails("+61295550000", null, true, listOf("Mon-Fri: 07:00 - 15:00"), listOf("Coffee Shop")),
@@ -75,9 +160,18 @@ class MapsScreenshotTest {
     }
 
     @Test
-    fun preview() = render("13-maps-route-preview", "preview") {
+    fun whatASearchFound() = render("12a-maps-results") {
+        MapTop(harbour, 0f, {}, {})
+        ResultsOverlay(
+            "coffee", listOf(cafe, Place("Single O", "60-64 Reservoir St, Surry Hills", LatLng(0.0, 0.0), 1900), Place("Gumption", "The Strand Arcade, Sydney", LatLng(0.0, 0.0), 420)),
+            null, { null }, {}, {}, {},
+        )
+    }
+
+    @Test
+    fun theRoutePreview() = render("13-maps-route-preview") {
+        MapTop(mapTitle("Sydney", Mode.Drive, 14.0, -33.87), 0f, {}, {})
         RoutePreviewOverlay(
-            status = status,
             destination = cafe,
             stops = emptyList(),
             mode = Mode.Drive,
@@ -88,12 +182,12 @@ class MapsScreenshotTest {
                 )
             ),
             selected = 0,
-            onMode = {}, onSelect = {}, onSteps = {}, onStart = {}, onBack = {},
+            onMode = {}, onSelect = {}, onSteps = {}, onStart = {}, onBack = {}, now = noon,
         )
     }
 
     @Test
-    fun navigation() = render("14-maps-navigation", "nav") {
+    fun navigation() = render("14-maps-navigation") {
         NavHud(
             ui = NavUi(
                 turn = Turn.Right, metersToNext = 290, headline = "Turn right onto Market St",
@@ -109,7 +203,7 @@ class MapsScreenshotTest {
     }
 
     @Test
-    fun steps() = render("15-maps-steps", "nav") {
+    fun steps() = render("15-maps-steps") {
         val route = Route(
             420, 1180, emptyList(),
             path = (0..30).map { LatLng(-33.876 + it * 0.0002, 151.206) },
@@ -125,7 +219,7 @@ class MapsScreenshotTest {
     }
 
     @Test
-    fun arrived() = render("16-maps-arrived", "nav") {
+    fun arrived() = render("16-maps-arrived") {
         NavHud(
             ui = NavUi(
                 turn = Turn.Arrive, metersToNext = 0, headline = "Arrive at Blue Door Café", thenLine = null,
@@ -153,16 +247,17 @@ class MapsScreenshotTest {
     )
 
     @Test
-    fun transitOptions() = render("17-maps-transit", "preview") {
+    fun transitOptions() = render("17-maps-transit") {
+        MapTop(mapTitle("Sydney", Mode.Transit, 13.0, -33.87), 0f, {}, {})
         RoutePreviewOverlay(
-            status = status, destination = cafe, stops = emptyList(), mode = Mode.Transit,
+            destination = cafe, stops = emptyList(), mode = Mode.Transit,
             routes = Loadable.Loading, selected = 0, onMode = {}, transit = Loadable.Ready(transitOptions),
             onSelect = {}, onSteps = {}, onStart = {}, onBack = {},
         )
     }
 
     @Test
-    fun transitItinerary() = render("18-maps-itinerary", "preview") {
+    fun transitItinerary() = render("18-maps-itinerary") {
         TransitItinerary(cafe.title, transitOptions[0]) {}
     }
 }
