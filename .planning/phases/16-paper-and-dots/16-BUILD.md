@@ -90,7 +90,7 @@ feedback, never latency. The outcome happens at once; the settling is only a rep
 - Commit messages: `feat(paper): …`, ending with these two lines, then `git push -u origin prototype/together`:
 
 ```
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01SKRUnk9NjWNLERpSC4QVKe
 ```
 
