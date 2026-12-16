@@ -4,7 +4,7 @@ milestone: LightOS v1
 milestone_name: Roadmap
 status: phase_10_complete
 stopped_at: context exhaustion at 77% (2026-12-01)
-last_updated: "2026-12-14T12:20:00.000Z"
+last_updated: "2026-12-16T13:30:00.000Z"
 state_head: f447bbb81ed8df500efab60bf5a205245de98056
 progress:
   total_phases: 7
@@ -89,3 +89,8 @@ current_phase: 10
 **Last session:** 2026-12-01T11:03:25.602Z
 **Stopped at:** context exhaustion at 77% (2026-12-01)
 **Resume file:** None
+
+## 0.50.0 (2026-12-16)
+Phase 16, paper and dots, is built in five slices: the shared look with Home and Controls; Call and
+Incoming call; Note and Messages; Music, Markets and Wi-Fi; Maps in dots with the fold. 459 OS and 33
+launcher tests pass. Both release APKs build. Nothing in this phase has been tried on a phone.
