@@ -80,7 +80,7 @@ The launcher's Google map takes colours and line weights only, so it cannot be d
 | 16-02 | Home and Controls | built, not yet tried on a phone |
 | 16-03 | Call and Incoming call | built, not yet tried on a phone |
 | 16-04 | Note and Messages | built, not yet tried on a phone |
-| 16-05 | Music, Markets, Wi-Fi | planned |
+| 16-05 | Music, Markets, Wi-Fi | built, not yet tried on a phone |
 | 16-06 | Maps in dots, with the fold | planned |
 
 Order is the user's to set from the canvas.
@@ -162,3 +162,25 @@ Order is the user's to set from the canvas.
   curve: about 4dp past on a phone's width. Shut, it is never drawn narrower than a circle. Back
   closes an open lens or Add menu before anything else.
 - Search fields elsewhere (Contacts, Music) take the open lens's look.
+
+## Decided while building 16-05 (to confirm on a phone)
+
+- Music has no Playing tab: the bar by the thumb is on every page and opens in place into the
+  player. Everything the old player did is there: skip or a podcast's jumps, seeking along the open
+  rail, shuffle and repeat at the ends of the transport, where it plays between the times. A problem
+  with the Spotify app, and RETRY, is said at the foot of the page. No heart: the app cannot save a
+  song with the access it has.
+- The bar in Controls is Music's bar, shut, at Music's sizes (the Controls board drew it a little
+  smaller, with a grid of dots for a sleeve). Its buttons work in place; pressing the bar goes to Music
+  with the player open, as the PLAYING row went to the player.
+- The day's line comes from the same chart request with range=1d&interval=5m. The whole day is counted
+  from the close the day before, as the watchlist is; 1H and 4H from their own first price. Out of
+  trading hours the spans say "last hour" and "last 4 hours", and the day is "today", "yesterday" or
+  its weekday. The portfolio's line is drawn only when every holding's day has come.
+- The pull commits when the card has come 58dp (about 65dp of finger past the touch slop), not on
+  release; the ring holds still for a phone with animations off. A failed refresh says so under the
+  card, with the time of the prices shown, and keeps them.
+- A watchlist symbol is pressed to show it on the card (only without holdings), marked with a faint
+  wash. Up and down are signs only: the board's grey for a fall is not kept.
+- The Wi-Fi card shows security and signal. The app does not know a network's band, so no band.
+  Security reads WPA for what the app calls WPA (it includes WPA2), WPA3, open or enterprise.
