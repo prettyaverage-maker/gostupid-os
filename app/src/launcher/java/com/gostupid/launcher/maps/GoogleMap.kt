@@ -73,15 +73,23 @@ class GoogleSurface(private val map: GoogleMap, context: Context) : MapSurface {
         map.setOnPolylineClickListener { l -> (l.tag as? Int)?.let { onRouteTap(it) } }
     }
 
-    // Google's zoom runs one step ahead of the scale the maps screen was tuned on.
     override val bearing: Float get() = map.cameraPosition.bearing
-    override val zoom: Double get() = map.cameraPosition.zoom - 1.0
+    override val zoom: Double get() = ourZoom(map.cameraPosition.zoom)
     override val tilt: Double get() = map.cameraPosition.tilt.toDouble()
     override val centre: LatLng get() = map.cameraPosition.target.let { LatLng(it.latitude, it.longitude) }
 
+    companion object {
+        /**
+         * Google counts zoom on 256 tiles, one step ahead of the 512-tile scale the maps screen and its
+         * title block work in. The title block's scale comes from Google's own camera through this.
+         */
+        fun ourZoom(googles: Float): Double = googles - 1.0
+        fun googlesZoom(ours: Double): Float = (ours + 1.0).toFloat()
+    }
+
     private fun g(p: LatLng) = GLatLng(p.lat, p.lng)
     private fun position(target: LatLng, zoom: Double, bearing: Float, tilt: Double) =
-        CameraPosition.Builder().target(g(target)).zoom((zoom + 1.0).toFloat()).bearing(bearing).tilt(tilt.toFloat().coerceIn(0f, 67f)).build()
+        CameraPosition.Builder().target(g(target)).zoom(googlesZoom(zoom)).bearing(bearing).tilt(tilt.toFloat().coerceIn(0f, 67f)).build()
 
     private fun line(path: List<LatLng>, color: Int, widthDp: Float, z: Float, tag: Int? = null, dashed: Boolean = false) {
         if (path.size < 2) return

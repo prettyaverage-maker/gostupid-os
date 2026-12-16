@@ -3,8 +3,10 @@ package com.gostupid.launcher.maps
 import android.content.Context
 import android.graphics.Color
 import android.graphics.RectF
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.MotionEvent
-import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -81,23 +83,28 @@ class MapController internal constructor(private val map: MapLibreMap, private v
     }
 
     /** The map's view hears every touch first, so that a finger still down is never fought for the zoom. */
-    internal fun touch(action: Int, view: View) {
+    internal fun touch(action: Int) {
         when (action) {
-            MotionEvent.ACTION_DOWN -> { fingerDown = true; view.removeCallbacks(settling) }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                fingerDown = false
-                // A pinch held still and then let go ends without the map moving again: look once it has had time to.
-                view.removeCallbacks(settling)
-                view.postDelayed(settling, 180)
-            }
+            MotionEvent.ACTION_DOWN -> { fingerDown = true; later.removeCallbacks(settling) }
+            // A pinch held still and then let go ends without the map moving again: look once it has had time to.
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { fingerDown = false; settleIn(180) }
         }
     }
 
+    private val later = Handler(Looper.getMainLooper())
     private val settling = Runnable { settle() }
+    private var placedAt = 0L
+
+    private fun settleIn(ms: Long) {
+        later.removeCallbacks(settling)
+        later.postDelayed(settling, ms)
+    }
 
     private fun settle() {
         // Still moving: the stop that ends it comes here again.
         if (moving) return
+        // The app is placing the camera frame by frame (following you): wait until it has stopped.
+        if (SystemClock.uptimeMillis() - placedAt < 250) return settleIn(250)
         val to = settleZoom(map.cameraPosition.zoom, fingerDown) ?: return
         map.easeCamera(CameraUpdateFactory.zoomTo(to), 260)
     }
@@ -194,6 +201,7 @@ class MapController internal constructor(private val map: MapLibreMap, private v
 
     /** Instant camera move; called every frame by the navigation animator. */
     override fun place(target: LatLng, zoom: Double, bearing: Float, tilt: Double) {
+        placedAt = SystemClock.uptimeMillis()
         map.moveCamera(CameraUpdateFactory.newCameraPosition(position(target, zoom, bearing, tilt)))
     }
 
@@ -373,7 +381,7 @@ fun GoMap(modifier: Modifier = Modifier, onReady: (MapController) -> Unit) {
             mapView.addOnStyleImageMissingListener { id -> patterns[id]?.let { bitmap -> map.style?.addImage(id, bitmap) } }
         }
         // The view hears touches before the map acts on them, and takes none of them for itself.
-        mapView.setOnTouchListener { view, event -> surface?.touch(event.actionMasked, view); false }
+        mapView.setOnTouchListener { _, event -> surface?.touch(event.actionMasked); false }
         onDispose { mapView.setOnTouchListener(null) }
     }
 

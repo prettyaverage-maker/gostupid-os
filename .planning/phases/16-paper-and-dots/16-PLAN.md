@@ -81,7 +81,7 @@ The launcher's Google map takes colours and line weights only, so it cannot be d
 | 16-03 | Call and Incoming call | built, not yet tried on a phone |
 | 16-04 | Note and Messages | built, not yet tried on a phone |
 | 16-05 | Music, Markets, Wi-Fi | built, not yet tried on a phone |
-| 16-06 | Maps in dots, with the fold | planned |
+| 16-06 | Maps in dots, with the fold | built, not yet tried on a phone |
 
 Order is the user's to set from the canvas.
 
@@ -184,3 +184,37 @@ Order is the user's to set from the canvas.
   wash. Up and down are signs only: the board's grey for a fall is not kept.
 - The Wi-Fi card shows security and signal. The app does not know a network's band, so no band.
   Security reads WPA for what the app calls WPA (it includes WPA2), WPA3, open or enterprise.
+
+## Decided while building 16-06 (to confirm on a phone)
+
+- The style the app loads is `assets/map/gostupid-dots.json`, sketch 005's as it stands; the old dark
+  style is gone. The two pattern images are drawn at the screen's density (an 8dp cell rounded to whole
+  pixels) and handed over with the style.
+- Whole zoom levels: wherever the map stops between two, with no finger down, it eases to the nearer in
+  about a quarter of a second. It waits while the app itself is moving the camera to follow you. Fitting
+  a route uses the level below the fit; one place, and opening on you, is level 15 (it was 15.5).
+  Following a drive is 17, 16 above about 43 km/h and 15 above about 79; on foot or a bike 17. Between
+  those it travels a level a second.
+- The route is the sketch's: 3dp of white dashes on 9dp of black; the other routes thinner and fainter;
+  a walk to a stop a run of grey dots. A tap within a thumb's reach of a dot or a dashed line counts.
+  The place in hand is the board's white pin. You are a white dot whose ring goes out every 2.4 seconds
+  (twenty steps a second, still when the phone asks for stillness, the map is folded or a journey is
+  on), and a white arrowhead when moving.
+- The title block's name is the town, suburb or city label nearest the middle of what the panels leave
+  clear, asked of the map once a second; with none on the map there is no name. The kind is "Map" until
+  a way of travelling is in use, then Driving, Walking, Cycling or Transit map. North is pressed to
+  turn the map north up (it replaces the compass button). The block and FOLD are on the map, the
+  results, a place and a route; not while searching or on a journey.
+- Folded, the card's picture is a window onto the live map itself, 256 by 150dp, not a small copy of the
+  whole map as the board drew: nothing is scaled. The flap is a still strip and does not swing.
+  Back while folded leaves Maps.
+- Home and Work sit under the title block as two small pills. "My location" is a round key opposite
+  the lens, and the credit is under it.
+- The route preview is one card at the foot: where to, the four ways as words, the routes, then START,
+  STEPS and BACK. A place's card has DIRECTIONS, CALL (when it has a number), HOME, WORK and CLOSE.
+  Its table shows address, hours and phone, each only when known.
+- The journey's own screen keeps its arrangement, with the new colours, type and rounder keys.
+- The launcher on Google's map: the same cards, lens and title block (scale from Google's camera, no
+  place name since Google's map cannot be asked what it shows), our white dot and pin. It is not in
+  dots, does not rest on whole levels, and does not fold: folded, the cover would hide Google's mark
+  while its map still showed. Built without a Google key the launcher has the OS map, dots and fold.
