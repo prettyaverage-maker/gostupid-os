@@ -163,7 +163,7 @@ class AppsScreenshotTest {
         render(null) { Inbox(conversations, {}, {}, archived = 2) }
         compose.onNodeWithTag("seek-lens").performClick()
         compose.onNodeWithTag("seek-field").performTextInput("zz")
-        compose.onNodeWithText("No one here by that name.").assertExists()
+        compose.onNodeWithText("Nothing found for that.").assertExists()
         shot("36c-messages-nothing-found")
     }
 

@@ -11,7 +11,7 @@ Launcher** (flavor `launcher`, an ordinary home app). Kotlin, Jetpack Compose, o
 (`MainActivity`). Code package `com.gostupid.launcher`, sources in
 `app/src/main/java/com/gostupid/launcher/`; per-flavor code in `app/src/os/…` and `app/src/launcher/…`,
 joined by `Product.kt` (`WHOLE_PHONE`, `OWN_CALLS`, `OWN_TEXTS`, `words`, …). Branch `prototype/together`.
-Version stays 0.44.0 until the finish; do not bump it.
+Version 0.50.0 (set at the finish of this phase).
 
 Existing pieces to reuse and change in place rather than copy: `together/ToolKit.kt` (`Look`, `Dot`,
 `ListRow`, `WordAction`), `ScreenShells.kt` (`TopLine`, `Section`, `SettingRow`, `SignalBars`),

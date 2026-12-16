@@ -276,7 +276,7 @@ fun Inbox(
                 contentPadding = PaddingValues(bottom = BarHeight),
             ) {
                 if (query.isNotBlank() && found.isEmpty()) item(key = "none") {
-                    Text("No one here by that name.", style = Paper.Sub.copy(fontSize = 20.sp, lineHeight = 26.sp), modifier = Modifier.padding(vertical = 12.dp).testTag("none-found"))
+                    Text("Nothing found for that.", style = Paper.Sub.copy(fontSize = 20.sp, lineHeight = 26.sp), modifier = Modifier.padding(vertical = 12.dp).testTag("none-found"))
                 }
                 items(shown, key = { it.first.threadId }) { (c, name) ->
                     SwipeRow(

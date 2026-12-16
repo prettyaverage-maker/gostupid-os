@@ -218,7 +218,7 @@ class InboxTest {
     fun whenNothingIsFoundItSaysSo() {
         show()
         find("zzz")
-        compose.onNodeWithText("No one here by that name.").assertExists()
+        compose.onNodeWithText("Nothing found for that.").assertExists()
         compose.onAllNodesWithTag("show-more").assertCountEquals(0)
     }
 
