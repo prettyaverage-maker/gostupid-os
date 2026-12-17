@@ -108,9 +108,19 @@
       "title": "02b \u00b7 Map, three ways",
       "is_interactive": true,
       "radius": 36
+    },
+    "Lock.dc.html": {
+      "x": 0,
+      "y": -1084,
+      "w": 390,
+      "h": 844,
+      "title": "00 \u00b7 Lock (scroll the code)",
+      "is_interactive": true,
+      "radius": 36
     }
   },
   "order": [
+    "Lock.dc.html",
     "Main.dc.html",
     "Maps.dc.html",
     "MapRead.dc.html",

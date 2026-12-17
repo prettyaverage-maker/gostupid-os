@@ -13,27 +13,35 @@
 body{margin:0}
 a{color:#f4f4f4}a:hover{color:#ffffff}
 .ring{position:absolute;border-radius:50%;border-style:dotted;border-color:#f4f4f4;animation:turn 40s linear infinite}
-.paper{position:absolute;left:0;top:60px;width:390px;height:784px;perspective:1500px;perspective-origin:50% 20%;transform-origin:50% 0;transition:transform .45s cubic-bezier(.22,1,.36,1) 0s}
-.paper.shut{transform:translateY(176px) scale(.77);transition-delay:.5s}
-.pane{position:absolute;left:0;width:390px;height:196px;overflow:visible;transform-style:preserve-3d;transform-origin:50% 0;background-color:#161616;background-image:radial-gradient(circle,rgba(244,244,244,.1) .7px,rgba(244,244,244,0) 1px);background-size:4px 4px;transition:transform .38s cubic-bezier(.45,0,.2,1)}
-.pane .face{position:absolute;left:0;top:0;width:390px;height:196px;overflow:hidden;backface-visibility:hidden;background:#0c0c0c;box-shadow:inset 0 -1px 0 rgba(244,244,244,.07)}
-.pane .face img{position:absolute;left:0;width:390px;height:844px}
-.pane .shade{position:absolute;left:0;top:0;width:390px;height:196px;background:#000;opacity:0;pointer-events:none;transition:opacity .38s ease}
-.p0{top:0}.p1,.p2,.p3{top:196px}
-.p1{transition-delay:.25s}.p2{transition-delay:.4s}.p3{transition-delay:.55s}
-.p1>.shade{transition-delay:.25s}.p2>.shade{transition-delay:.4s}.p3>.shade{transition-delay:.55s}
-.paper.shut .p3{transform:rotateX(-179.4deg);transition-delay:0s}
-.paper.shut .p2{transform:rotateX(179.4deg);transition-delay:.14s}
-.paper.shut .p1{transform:rotateX(-179.4deg);transition-delay:.28s}
-.paper.shut .p1>.shade,.paper.shut .p2>.shade,.paper.shut .p3>.shade{opacity:.55}
-.paper.shut .p3>.shade{transition-delay:0s}.paper.shut .p2>.shade{transition-delay:.14s}.paper.shut .p1>.shade{transition-delay:.28s}
-.onmap{transition:opacity .2s ease .8s}
+.paper{position:absolute;left:0;top:60px;width:390px;height:784px;perspective:1700px;perspective-origin:50% 45%;transform-origin:97.5px 392px;transition:transform .7s cubic-bezier(.3,0,.1,1) 0s}
+.paper.shut{transform:translate(97.5px,-40px) scale(1.12);transition-delay:1.55s}
+.row,.pan{position:absolute;transform-style:preserve-3d}
+.row{left:0;width:390px;height:261px;transition:transform .8s cubic-bezier(.45,0,.15,1)}
+.r1{top:0;transform-origin:50% 100%;transition-delay:.25s}
+.r2{top:261px}
+.r3{top:522px;height:262px;transform-origin:50% 0;transition-delay:.85s}
+.pan{top:0;width:195px;height:100%}
+.pl{left:0}
+.pr{left:195px;transform-origin:0 50%;transition:transform .95s cubic-bezier(.45,0,.15,1) 1.45s}
+.paper.shut .pr{transform:rotateY(-179.5deg);transition-delay:0s}
+.paper.shut .r3{transform:rotateX(179.6deg);transition-delay:.75s}
+.paper.shut .r1{transform:rotateX(-178.8deg);transition-delay:1.3s}
+.face{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#0c0c0c;box-shadow:inset 0 0 0 .5px rgba(244,244,244,.07)}
+.face img{position:absolute;width:390px;height:844px}
+.back{background-color:#171717;background-image:linear-gradient(115deg,rgba(255,255,255,.05),rgba(255,255,255,0) 45%,rgba(0,0,0,.18));box-sizing:border-box;padding:18px 16px;color:#f4f4f4}
+.by{transform:rotateY(180deg)}
+.bx{transform:rotateX(180deg)}
+.back h3{margin:0 0 10px;font:500 15px/18px Outfit,sans-serif;letter-spacing:-.01em}
+.back p,.back li{margin:0;font:400 9px/15px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#8c8c8c;list-style:none}
+.back ul{margin:0;padding:0}
+.dim{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;opacity:0;pointer-events:none;transition:opacity .8s ease;transform:translateZ(.4px)}
+.onmap{transition:opacity .35s ease 2.3s}
 .onmap.shut{opacity:0;pointer-events:none;transition-delay:0s}
-.cap{transition:opacity .25s ease 0s;opacity:0;pointer-events:none}
-.cap.shut{opacity:1;pointer-events:auto;transition-delay:.85s}
-@media (prefers-reduced-motion:reduce){.paper,.pane,.pane .shade,.onmap,.cap{transition:none}}
-.foot{transition:opacity .25s ease,transform .4s cubic-bezier(.22,1,.36,1)}
-.foot.shut{opacity:0;transform:translateY(24px);pointer-events:none}
+.cap{opacity:0;pointer-events:none;transition:opacity .3s ease 0s}
+.cap.shut{opacity:1;pointer-events:auto;transition-delay:2.2s}
+@media (prefers-reduced-motion:reduce){.paper,.row,.pr,.dim,.onmap,.cap{transition:none}}
+.foot{transition:opacity .3s ease 2.3s,transform .5s cubic-bezier(.22,1,.36,1) 2.3s}
+.foot.shut{opacity:0;transform:translateY(24px);pointer-events:none;transition-delay:0s}
 .seek{transition:width .42s cubic-bezier(.24,1.2,.38,1)}
 .lbl{position:absolute;font:500 13px/16px Outfit,sans-serif;color:#f4f4f4;white-space:nowrap;text-shadow:0 0 3px #0c0c0c,0 0 3px #0c0c0c,0 0 6px #0c0c0c}
 .pt{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#f4f4f4;box-shadow:0 0 0 2px #0c0c0c}
@@ -45,55 +53,40 @@ a{color:#f4f4f4}a:hover{color:#ffffff}
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif">
 
-<div class="paper {{shut}}" role="img" aria-label="Map of Sydney Harbour drawn in dots, with the ferry route from Circular Quay to Manly Wharf">
-<div class="pane p0"><div class="face"><img src="/_blob/56ac54b80759ac3e711754a66ae1ba13" alt="" style="top: -60px"></div><div class="pane p1"><div class="face"><img src="/_blob/56ac54b80759ac3e711754a66ae1ba13" alt="" style="top: -256px"></div><div class="shade"></div><div class="pane p2"><div class="face"><img src="/_blob/56ac54b80759ac3e711754a66ae1ba13" alt="" style="top: -452px"></div><div class="shade"></div><div class="pane p3"><div class="face"><img src="/_blob/56ac54b80759ac3e711754a66ae1ba13" alt="" style="top: -648px"></div><div class="shade"></div></div></div></div></div>
+<div class="paper {{shut}}" role="img" aria-label="Map of Sydney Harbour, folded like a paper map">
+<div class="row r2"><div class="pan pl"><div class="face"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -321px"></div></div><div class="pan pr"><div class="face"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -195px; top: -321px"></div><div class="face back by"><h3>This map</h3><p>DRAWN ON THIS PHONE.<br>RESTS ON WHOLE SCALES.<br>NORTH IS UP UNTIL YOU TURN IT.</p></div></div></div>
+<div class="row r3"><div class="pan pl"><div class="face"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -582px"></div><div class="face back bx"><h3>Saved</h3><ul><li>HOME &nbsp;· 12 MIN</li><li>WORK &nbsp;· 31 MIN</li></ul></div></div><div class="pan pr"><div class="face"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -195px; top: -582px"></div><div class="face back by"><h3>Thanks</h3><p>MAP DATA<br>© OPENSTREETMAP<br>CONTRIBUTORS</p></div></div></div>
+<div class="row r1"><div class="pan pl"><div class="face"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -60px"></div><div class="face back bx"><span style="display:block;position:relative;width:112px;height:92px;margin:30px auto 20px;overflow:hidden"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left:-10px;top:-40px;width:132px;height:286px"></span><h3 style="margin:0;font:500 22px/26px Outfit,sans-serif;letter-spacing:-.02em">Sydney</h3><p style="font:400 12px/16px Outfit,sans-serif;letter-spacing:0;color:#8c8c8c">Map · 1 : 100 000</p></div></div><div class="pan pr"><div class="face"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -195px; top: -60px"></div><div class="face back by"><h3>Key</h3><ul><li>━━ &nbsp;MAIN ROAD</li><li>── &nbsp;STREET</li><li>╌╌ &nbsp;YOUR ROUTE</li><li>● &nbsp;&nbsp;PLACE</li><li>∴ &nbsp;&nbsp;LAND</li><li>∷ &nbsp;&nbsp;PARK</li></ul></div></div></div>
 </div>
 <div class="onmap {{shut}}" style="position: absolute; left: 0; top: 60px; width: 390px; height: 784px; overflow: hidden">
-<div style="position: absolute; left: 0; top: -60px; width: 390px; height: 844px">
-<svg viewBox="0 0 390 844" width="390" height="844" fill="none" aria-hidden="true" style="position: absolute; left: 0; top: 0">
-<path d="M110 353.5L123 328.3" stroke="#9a9a9a" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M33.6 392.6L56.8 400.6" stroke="#9a9a9a" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M119.9 366 C121.0 363.1 122.3 353.5 126.6 348.5 C130.9 343.5 136.0 337.4 145.5 336.2 C155.0 335.0 169.8 338.9 183.4 341.5 C197.0 344.1 212.9 355.2 227 352 C241.1 348.8 255.2 335.9 267.8 322.2 C280.4 308.5 295.4 286.1 302.7 269.7 C310.0 253.3 309.0 236.9 311.4 224.1 C313.8 211.3 314.7 202.2 317.2 192.6 C319.7 183.0 324.1 172.3 326.6 166.3 C329.1 160.4 331.4 158.5 332.4 156.9" stroke="#f4f4f4" stroke-width="1.7" stroke-dasharray="6 5" stroke-linecap="round"></path>
-</svg>
-<span class="pt here" style="left: 119.3px; top: 367.8px"></span><span class="lbl" style="right: 280px; top: 360px">Circular Quay</span>
-<span class="lbl" style="right: 282px; top: 327px">Harbour Bridge</span>
-<span class="pt" style="left: 131.8px; top: 353.1px"></span><span class="lbl" style="left: 141px; top: 346px">Opera House</span>
-<span class="pt" style="left: 202.3px; top: 314.2px"></span><span class="lbl" style="right: 196px; top: 306px">Taronga Zoo</span>
-<span class="pt" style="left: 303.6px; top: 472.3px"></span><span class="lbl" style="right: 95px; top: 464px">Bondi Beach</span>
-<span class="pt" style="left: 186.3px; top: 497.5px; background: #0c0c0c; box-shadow: 0 0 0 2px #f4f4f4"></span><span class="lbl" style="left: 198px; top: 489px">Centennial Park</span>
-<span class="lbl" style="right: 74px; top: 139px">Manly Wharf</span>
-<svg width="22" height="28" viewBox="0 0 22 28" aria-hidden="true" style="position: absolute; left: 320.8px; top: 127px"><path d="M11 27C11 27 2 16.5 2 10.5A9 9 0 0 1 20 10.5C20 16.5 11 27 11 27Z" fill="#f4f4f4"></path><circle cx="11" cy="10.5" r="3.4" fill="#0c0c0c"></circle></svg>
-<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, rgba(255, 255, 255, 0) 1px 3px); pointer-events: none"></div>
-<div style="position: absolute; right: 16px; top: 514px; font: 400 8px/12px 'JetBrains Mono', monospace; letter-spacing: 0.1em; color: #8c8c8c">© OPENSTREETMAP</div>
-</div>
 <div style="position: absolute; left: 16px; top: 16px; padding: 12px 14px; border-radius: 18px; background: #111111; display: flex; align-items: flex-start; gap: 18px">
 <div style="display: flex; flex-direction: column; gap: 2px">
 <h1 style="margin: 0; font: 500 20px/24px Outfit, sans-serif; letter-spacing: -0.02em">Sydney</h1>
-<div style="font: 400 12px/16px Outfit, sans-serif; color: #8c8c8c">Ferry map · 1 : 200 000</div>
+<div style="font: 400 12px/16px Outfit, sans-serif; color: #8c8c8c">Map · 1 : 100 000</div>
 <div aria-hidden="true" style="margin-top: 8px; width: 63px; height: 5px; box-sizing: border-box; border: 1px solid #8c8c8c; border-top: 0"></div>
-<div style="display: flex; justify-content: space-between; width: 80px; font: 400 9px/12px 'JetBrains Mono', monospace; letter-spacing: 0.08em; color: #8c8c8c"><span>0</span><span>2 KM</span></div>
+<div style="display: flex; justify-content: space-between; width: 80px; font: 400 9px/12px 'JetBrains Mono', monospace; letter-spacing: 0.08em; color: #8c8c8c"><span>0</span><span>1 KM</span></div>
 </div>
 <div aria-hidden="true" style="display: flex; flex-direction: column; align-items: center; gap: 3px; padding-top: 2px; font: 400 9px/12px 'JetBrains Mono', monospace; color: #8c8c8c"><svg width="14" height="18" viewBox="0 0 14 18"><path d="M7 1L12.5 16L7 12.5L1.5 16Z" fill="#9a9a9a"></path></svg>N</div>
 </div>
 <button onClick="{{ fold }}" style="position: absolute; right: 16px; top: 16px; height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #111111; color: #f4f4f4; display: flex; align-items: center; gap: 8px; font: 500 12px/16px 'JetBrains Mono', monospace; letter-spacing: 0.16em; cursor: pointer"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#f4f4f4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 1L8.5 5.5M8.5 2.5V5.5H11.5M1 13L5.5 8.5M5.5 11.5V8.5H2.5"></path></svg>FOLD</button>
+<div style="position: absolute; right: 16px; top: 70px; font: 400 8px/12px 'JetBrains Mono', monospace; letter-spacing: 0.1em; color: #8c8c8c">© OPENSTREETMAP</div>
 </div>
 
-<div class="cap {{shut}}" style="position: absolute; left: 45px; top: 236px; width: 300px">
-<button onClick="{{ unfold }}" aria-label="Unfold the map of Sydney" style="display: block; width: 300px; height: 152px; padding: 0; border: 0; background: none; cursor: pointer"></button>
-<div style="margin-top: 16px; display: flex; flex-direction: column; gap: 2px"><span style="font: 500 22px/26px Outfit, sans-serif; letter-spacing: -0.02em">Sydney</span><span style="font: 400 13px/18px Outfit, sans-serif; color: #8c8c8c">Ferry map · 1 : 200 000</span></div>
-<div style="margin-top: 18px; font: 400 13px/18px Outfit, sans-serif; color: #8c8c8c">Tap the map to unfold it</div>
+<div class="cap {{shut}}" style="position: absolute; left: 86px; top: 266px; width: 218px">
+<button onClick="{{ unfold }}" aria-label="Unfold the map of Sydney" style="display: block; width: 218px; height: 292px; padding: 0; border: 0; background: none; cursor: pointer"></button>
+<div style="margin-top: 22px; text-align: center; font: 400 13px/18px Outfit, sans-serif; color: #8c8c8c">Tap the map to unfold it</div>
 </div>
 
 <section class="foot {{shut}}" style="position: absolute; left: 16px; right: 16px; bottom: 84px; box-sizing: border-box; padding: 18px 20px 14px; border-radius: 28px; background: #111111; display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; justify-content: space-between; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c"><span>02 / PLACE</span><span>FERRY WHARF</span></div>
+<div style="display: flex; justify-content: space-between; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c"><span>PLACE</span><span>SUBURB</span></div>
 <div style="display: flex; flex-direction: column; gap: 2px">
-<h2 style="margin: 0; font: 500 30px/34px Outfit, sans-serif; letter-spacing: -0.03em">Manly Wharf</h2>
-<div style="font: 400 15px/20px Outfit, sans-serif; color: #8c8c8c">11.3 km from Circular Quay</div>
+<h2 style="margin: 0; font: 500 30px/34px Outfit, sans-serif; letter-spacing: -0.03em">Mosman</h2>
+<div style="font: 400 15px/20px Outfit, sans-serif; color: #8c8c8c">6.2 km from you</div>
 </div>
 <div style="height: 1px; background: #262626"></div>
 <div style="display: grid; grid-template-columns: 104px 1fr; row-gap: 5px; font: 400 10px/14px 'JetBrains Mono', monospace; letter-spacing: 0.12em">
-<span style="color: #8c8c8c">NEXT FERRY</span><span>22:20 · WHARF 3</span>
-<span style="color: #8c8c8c">ARRIVES</span><span>22:50</span>
+<span style="color: #8c8c8c">BY CAR</span><span>14 MIN</span>
+<span style="color: #8c8c8c">ON FOOT</span><span>1 H 18 MIN</span>
 </div>
 <div style="display: flex; gap: 28px">
 <button style="padding: 19px 0 8px; border: 0; border-bottom: 1.5px solid #f4f4f4; background: none; color: #f4f4f4; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; cursor: pointer">DIRECTIONS</button>
