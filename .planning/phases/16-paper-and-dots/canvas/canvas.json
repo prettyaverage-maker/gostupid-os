@@ -144,6 +144,15 @@
       "title": "12 \u00b7 Play: Night line",
       "is_interactive": true,
       "radius": 36
+    },
+    "Keeper.dc.html": {
+      "x": 1410,
+      "y": -1594,
+      "w": 844,
+      "h": 390,
+      "title": "13 \u00b7 Play: Keeper (turn the crank)",
+      "is_interactive": true,
+      "radius": 36
     }
   },
   "order": [
@@ -161,12 +170,13 @@
     "Markets.dc.html",
     "Wifi.dc.html",
     "Desk.dc.html",
-    "Game.dc.html"
+    "Game.dc.html",
+    "Keeper.dc.html"
   ],
   "notes": {
     "title": {
       "x": 0,
-      "y": -1384,
+      "y": -1894,
       "text": "GoStupid OS \u00b7 screen by screen",
       "kind": "title1",
       "maxW": 2270

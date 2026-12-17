@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GoStupid keeper</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.crank{transition:transform .05s linear}
+.fade{transition:opacity .6s ease}
+.line{animation:line 3.2s ease both}
+@keyframes line{0%{opacity:0;transform:translateY(5px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.crank,.fade{transition:none}.line{animation:none}}
+</style>
+</helmet>
+<div tabindex="0" onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" onKeyDown="{{ keyDown }}" onKeyUp="{{ keyUp }}" style="width: 844px; height: 390px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif; touch-action: none; user-select: none; outline: none">
+
+<svg role="img" aria-label="{{alt}}" width="560" height="390" viewBox="0 0 560 390" fill="none" stroke-linecap="round" style="position: absolute; left: 0; top: 0">
+<path d="{{dark}}" stroke="#2b2b2b" stroke-width="2.2"></path>
+<path d="{{lamps}}" stroke="#8c8c8c" stroke-width="2.6"></path>
+<path d="{{sea}}" stroke="#6a6a6a" stroke-width="2"></path>
+<path d="{{beam}}" stroke="#f4f4f4" stroke-width="2.6"></path>
+<path d="{{lit}}" stroke="#f4f4f4" stroke-width="4.6"></path>
+<path d="{{tower}}" stroke="#f4f4f4" stroke-width="5"></path>
+<path d="{{wreck}}" stroke="#ff453a" stroke-width="4.6"></path>
+</svg>
+
+<div style="position: absolute; left: 32px; top: 24px; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c">KEEPER</div>
+<div style="position: absolute; left: 32px; top: 42px; font: 300 44px/48px Outfit, sans-serif; letter-spacing: -0.04em">{{home}}<span style="font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c"> HOME</span></div>
+<div aria-label="{{livesSay}}" style="position: absolute; left: 34px; top: 100px; display: flex; gap: 8px">
+<span style="width: 7px; height: 7px; border-radius: 50%; background: #f4f4f4; opacity: {{l1}}"></span><span style="width: 7px; height: 7px; border-radius: 50%; background: #f4f4f4; opacity: {{l2}}"></span><span style="width: 7px; height: 7px; border-radius: 50%; background: #f4f4f4; opacity: {{l3}}"></span>
+</div>
+<sc-for each="{{log}}" as="row">
+<div class="line" style="position: absolute; left: 32px; bottom: {{row.y}}px; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c; color: {{row.c}}">{{row.t}}</div>
+</sc-for>
+
+<div class="fade" style="position: absolute; left: 0; width: 560px; top: 250px; text-align: center; opacity: {{sayO}}; pointer-events: none">
+<div style="font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.26em">{{say}}</div>
+<div style="margin-top: 8px; font: 400 14px/19px Outfit, sans-serif; color: #8c8c8c">{{sub}}</div>
+</div>
+
+<div aria-hidden="true" style="position: absolute; left: 604px; top: 99px; width: 192px; height: 192px">
+<svg width="192" height="192" viewBox="0 0 192 192" fill="none" stroke-linecap="round" style="position: absolute; left: 0; top: 0"><path d="{{rim}}" stroke="#2b2b2b" stroke-width="3"></path></svg>
+<div class="crank" style="position: absolute; left: 0; top: 0; width: 192px; height: 192px; transform: rotate({{crankDeg}}deg)">
+<span style="position: absolute; left: 94px; top: 94px; width: 76px; height: 4px; margin-top: -2px; border-radius: 2px; background: #3a3a3a"></span>
+<span style="position: absolute; left: 86px; top: 86px; width: 20px; height: 20px; border-radius: 50%; background: #1f1f1f; box-shadow: inset 0 0 0 2px #454545"></span>
+<span style="position: absolute; left: 150px; top: 76px; width: 40px; height: 40px; border-radius: 50%; background: #f4f4f4; box-shadow: inset 0 -4px 0 #bdbdbd"></span>
+</div>
+</div>
+<div style="position: absolute; left: 604px; width: 192px; top: 312px; text-align: center; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c; color: #454545">{{crankSay}}</div>
+<div style="position: absolute; right: 32px; top: 24px; text-align: right; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c">BEST {{best}}</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+// Keeper: you keep a lighthouse. The sea is black. Boats sail for the rocks and cannot see them.
+// Turn the crank to swing the lamp. A boat that has been in the light long enough turns for home.
+fresh() {
+const rocks = [];
+for (let i = 0; i < 9; i++) { const h = Math.sin(i * 12.9898 + 4) * 43758.5; rocks.push({ a: i / 9 * Math.PI * 2 + (h - Math.floor(h)) * 0.4, r: 62 + ((h * 7) - Math.floor(h * 7)) * 22 }); }
+return { a: -Math.PI / 2, boats: [], rocks, t: 0, next: 30, home: 0, lost: 0, state: 'ready', log: [], fog: 0, flash: [] };
+}
+name() { const n = ['MARGARET', 'ODILE', 'TERN', 'LITTLE WREN', 'SALT PIG', 'HENRIETTA', 'GANNET', 'MORNING', 'OLD DOG', 'PIPER', 'LANTERN', 'COD QUEEN', 'ESME', 'KITTIWAKE']; return n[Math.floor(Math.random() * n.length)]; }
+say(g, t, c) { g.log.unshift({ t, c: c || '#8c8c8c', id: g.t }); g.log = g.log.slice(0, 3); }
+tick() {
+const g = this.g; if (g.state !== 'run') return;
+g.t++;
+if (this.keys) g.a += this.keys * 0.09;
+const width = g.fog > 0 ? 0.1 : 0.17;                    // half the beam's angle; fog narrows it
+if (g.fog > 0) g.fog--;
+if (g.t > g.next) {
+g.boats.push({ a: Math.random() * Math.PI * 2, r: 205, v: 0.3 + g.home * 0.014 + Math.random() * 0.15, seen: 0, name: this.name(), turned: false, spin: Math.random() < 0.5 ? 1 : -1 });
+g.next = g.t + Math.max(22, 130 - g.home * 5) + Math.random() * 50;
+}
+for (const b of g.boats) {
+let d = Math.atan2(Math.sin(b.a - g.a), Math.cos(b.a - g.a));
+b.lit = Math.abs(d) < width + 9 / b.r;
+if (b.turned) { b.r += 0.9; b.a += b.spin * 0.012; continue; }
+if (b.lit) b.seen += 1;
+if (b.seen >= 26) { b.turned = true; g.home++; this.say(g, 'THE ' + b.name + ' TURNS FOR HOME', '#f4f4f4'); if (g.home % 6 === 0) { g.fog = 320; this.say(g, 'FOG COMES IN. THE BEAM NARROWS.'); } continue; }
+b.r -= b.v;
+if (b.r < 84) { b.gone = true; g.lost++; g.flash.push({ a: b.a, r: b.r, t: 24 }); this.say(g, 'THE ' + b.name + ' IS ON THE ROCKS', '#ff453a'); }
+}
+g.boats = g.boats.filter(b => !b.gone && b.r < 240);
+g.flash = g.flash.filter(f => --f.t > 0);
+if (g.lost >= 3) { g.state = 'over'; clearInterval(this.iv); this.iv = null; this.best = Math.max(this.best || 0, g.home); }
+this.setState({ n: g.t });
+}
+renderVals() {
+if (!this.g) this.g = this.fresh();
+const g = this.g, CX = 300, CY = 195;
+const P = (a, r) => { const x = CX + Math.cos(a) * r, y = CY + Math.sin(a) * r; return (x < 4 || x > 556 || y < 4 || y > 386) ? '' : 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'h0'; };
+const width = g.fog > 0 ? 0.1 : 0.17, on = g.state !== 'over';
+let beam = '', sea = '', dark = '', lit = '', lamps = '', wreck = '', tower = '';
+if (on) for (let r = 26; r < 250; r += 7) { const n = Math.max(1, Math.round(width * 2 * r / 7)); for (let i = 0; i <= n; i++) { const a = g.a - width + (n ? i / n : 0.5) * width * 2; const edge = i === 0 || i === n; if (edge || (Math.round(r / 7) + i) % 3 === 0) beam += P(a, r); else if ((Math.round(r / 7) * 3 + i + Math.floor(g.t / 6)) % 5 === 0) sea += P(a, r); } }
+for (const k of g.rocks) { const d = Math.atan2(Math.sin(k.a - g.a), Math.cos(k.a - g.a)); const s = P(k.a, k.r) + P(k.a + 0.07, k.r + 4) + P(k.a - 0.06, k.r + 5); if (on && Math.abs(d) < width + 0.1) lit += s; else dark += s; }
+for (const b of g.boats) {
+if (b.lit && on) { const t = b.turned ? b.a + b.spin * 1.2 : b.a; const ux = Math.cos(t) * 5 / b.r, o = 5;
+lit += P(b.a, b.r) + P(b.a, b.r + o) + P(b.a, b.r - o) + P(b.a + 5 / b.r, b.r);
+if (!b.turned) for (let i = 0; i < Math.floor(b.seen / 26 * 10); i++) beam += P(b.a + Math.cos(i / 10 * Math.PI * 2) * 13 / b.r, b.r + Math.sin(i / 10 * Math.PI * 2) * 13); }
+else if (Math.floor(g.t / 7 + b.r) % 2 === 0 || b.turned) lamps += P(b.a, b.r);
+}
+for (const f of g.flash) for (let i = 0; i < 8; i++) wreck += P(f.a + Math.cos(i * 0.785) * (26 - f.t) / f.r, f.r + Math.sin(i * 0.785) * (26 - f.t));
+for (let i = 0; i < 12; i++) tower += P(i / 12 * Math.PI * 2, 11);
+tower += P(0, 0);
+let rim = ''; for (let i = 0; i < 36; i++) rim += 'M' + (96 + Math.cos(i / 36 * Math.PI * 2) * 74).toFixed(1) + ' ' + (96 + Math.sin(i / 36 * Math.PI * 2) * 74).toFixed(1) + 'h0';
+const begin = () => { if (g.state === 'over') this.g = this.fresh(); this.g.state = 'run'; if (!this.iv) this.iv = setInterval(() => this.tick(), 50); this.setState({ n: 0 }); };
+const aim = e => { const r = e.currentTarget.getBoundingClientRect(), k = 844 / r.width; const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; const c = x > 560 ? [700, 195] : [CX, CY]; this.g.a = Math.atan2(y - c[1], x - c[0]); if (this.g.state !== 'run') this.setState({ n: Math.random() }); };
+return {
+beam, sea, dark, lit, lamps, wreck, tower, rim,
+alt: 'A lighthouse seen from above, its beam sweeping a black sea',
+home: g.home, best: Math.max(this.best || 0, g.home),
+l1: g.lost < 3 ? 1 : 0.15, l2: g.lost < 2 ? 1 : 0.15, l3: g.lost < 1 ? 1 : 0.15, livesSay: (3 - g.lost) + ' boats may still be lost',
+log: g.log.map((l, i) => ({ t: l.t, c: i === 0 ? l.c : '#454545', y: 26 + i * 18 })),
+say: g.state === 'ready' ? 'TURN THE CRANK' : g.state === 'over' ? 'THE LIGHT GOES OUT' : '', sayO: g.state === 'run' ? 0 : 1,
+sub: g.state === 'ready' ? 'Hold the light on a boat until it turns for home.' : g.state === 'over' ? g.home + ' boats came home. Turn the crank to light it again.' : '',
+crankDeg: (g.a * 180 / Math.PI).toFixed(1), crankSay: g.fog > 0 ? 'FOG' : 'THE LAMP',
+down: e => { e.currentTarget.setPointerCapture(e.pointerId); this.held = true; if (this.g.state !== 'run') begin(); aim(e); },
+move: e => { if (this.held) aim(e); },
+up: () => { this.held = false; },
+keyDown: e => { if (e.key === 'ArrowLeft') this.keys = -1; if (e.key === 'ArrowRight') this.keys = 1; if ((e.key === ' ' || e.key.startsWith('Arrow')) && this.g.state !== 'run') { e.preventDefault(); begin(); } },
+keyUp: () => { this.keys = 0; },
+};
+}
+}
+</script>
+</body>
+</html>
