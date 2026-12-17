@@ -12,129 +12,123 @@
 <style>
 body{margin:0}
 
-.fv{display:none;position:absolute;left:0;top:60px;width:390px;height:784px}
-.fv.on{display:block}
-.fv .sheet{position:absolute;left:0;top:0;width:390px;height:784px;perspective:1700px;perspective-origin:50% 45%}
-.fv .h{position:absolute;transform-style:preserve-3d;background-color:#171717;background-image:linear-gradient(115deg,rgba(255,255,255,.05),rgba(255,255,255,0) 45%,rgba(0,0,0,.18))}
-.fv .h.bare{background:none}
-.fv .f{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#0c0c0c;box-shadow:inset 0 0 0 .5px rgba(244,244,244,.07)}
-.fv .f img{position:absolute;width:390px;height:844px}
-.fv .cv{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;padding:18px 16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-color:#171717;background-image:linear-gradient(115deg,rgba(255,255,255,.05),rgba(255,255,255,0) 45%,rgba(0,0,0,.18));color:#f4f4f4;display:flex;flex-direction:column;justify-content:flex-end}
-.fv .cv b{font:500 22px/26px Outfit,sans-serif;letter-spacing:-.02em}
-.fv .cv i{font:400 12px/16px Outfit,sans-serif;font-style:normal;color:#8c8c8c}
-.fv .cx{transform:rotateX(180deg)}
-@media (prefers-reduced-motion:reduce){.fv .h,.fv .sheet{transition:none!important}}
-
-.v1 .paper{position:absolute;left:0;top:60px;width:390px;height:784px;perspective:1700px;perspective-origin:50% 45%;transform-origin:97.5px 392px;transition:transform .7s cubic-bezier(.3,0,.1,1) 0s}
-.v1.shut .paper{transform:translate(97.5px,-40px) scale(1.12);transition-delay:1.55s}
-.row,.pan{position:absolute;transform-style:preserve-3d}
-.row{left:0;width:390px;height:261px;transition:transform .8s cubic-bezier(.45,0,.15,1)}
-.r1{top:0;transform-origin:50% 100%;transition-delay:.25s}
-.r2{top:261px}
-.r3{top:522px;height:262px;transform-origin:50% 0;transition-delay:.85s}
-.pan{top:0;width:195px;height:100%}
-.pl{left:0}
-.pr{left:195px;transform-origin:0 50%;transition:transform .95s cubic-bezier(.45,0,.15,1) 1.45s}
-.v1.shut .paper .pr{transform:rotateY(-179.5deg);transition-delay:0s}
-.v1.shut .paper .r3{transform:rotateX(179.6deg);transition-delay:.75s}
-.v1.shut .paper .r1{transform:rotateX(-178.8deg);transition-delay:1.3s}
-.face{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#0c0c0c;box-shadow:inset 0 0 0 .5px rgba(244,244,244,.07)}
-.face img{position:absolute;width:390px;height:844px}
-.back{background-color:#171717;background-image:linear-gradient(115deg,rgba(255,255,255,.05),rgba(255,255,255,0) 45%,rgba(0,0,0,.18));box-sizing:border-box;padding:18px 16px;color:#f4f4f4}
-.by{transform:rotateY(180deg)}
-.bx{transform:rotateX(180deg)}
-.back h3{margin:0 0 10px;font:500 15px/18px Outfit,sans-serif;letter-spacing:-.01em}
-.back p,.back li{margin:0;font:400 9px/15px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#8c8c8c;list-style:none}
-.back ul{margin:0;padding:0}
-.dim{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;opacity:0;pointer-events:none;transition:opacity .8s ease;transform:translateZ(.4px)}
-.onmap{transition:opacity .35s ease 2.3s}
-.onmap.shut{opacity:0;pointer-events:none;transition-delay:0s}
-.cap{opacity:0;pointer-events:none;transition:opacity .3s ease 0s}
-.cap.shut{opacity:1;pointer-events:auto;transition-delay:2.2s}
-@media (prefers-reduced-motion:reduce){.v1 .paper,.row,.pr,.dim,.onmap,.cap{transition:none}}
-.v1 .paper{top:0}
-.v2 .a0{left:0px;top:0px;width:390px;height:196px;transform-origin:50% 0;transition:transform 0.8s cubic-bezier(.45,0,.15,1) 0s}
-.v2.shut .a0{transform:none;transition-delay:0s}
-.v2 .a1{left:0px;top:196px;width:390px;height:196px;transform-origin:50% 0;transition:transform 0.8s cubic-bezier(.45,0,.15,1) 0.5s}
-.v2.shut .a1{transform:rotateX(-179.4deg);transition-delay:1.0s}
-.v2 .a2{left:0px;top:196px;width:390px;height:196px;transform-origin:50% 0;transition:transform 0.8s cubic-bezier(.45,0,.15,1) 1.0s}
-.v2.shut .a2{transform:rotateX(179.4deg);transition-delay:0.5s}
-.v2 .a3{left:0px;top:196px;width:390px;height:196px;transform-origin:50% 0;transition:transform 0.8s cubic-bezier(.45,0,.15,1) 1.5s}
-.v2.shut .a3{transform:rotateX(-179.4deg);transition-delay:0s}
-.v2 .sheet{transform-origin:195px 98px;transition:transform .8s cubic-bezier(.3,0,.1,1) 0s}
-.v2.shut .sheet{transform:translate(0px,262px) scale(0.78);transition-delay:1.7s}
-.v3 .gt{left:0px;top:0px;width:390px;height:392px;transform-origin:50% 0;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 0s}
-.v3.shut .gt{transform:none;transition-delay:1.2s}
-.v3 .gt .c{left:97.5px;top:0px;width:195px;height:392px;transform-origin:50% 50%;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 0s}
-.v3.shut .gt .c{transform:none;transition-delay:0s}
-.v3 .gt .l{left:0px;top:0px;width:97.5px;height:392px;transform-origin:100% 50%;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 0.8s}
-.v3.shut .gt .l{transform:rotateY(179.5deg);transition-delay:0s}
-.v3 .gt .r{left:292.5px;top:0px;width:97.5px;height:392px;transform-origin:0 50%;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 1.1s}
-.v3.shut .gt .r{transform:rotateY(-179.5deg);transition-delay:0.3s}
-.v3 .gb{left:0px;top:392px;width:390px;height:392px;transform-origin:50% 0;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 0s}
-.v3.shut .gb{transform:rotateX(179.6deg);transition-delay:1.2s}
-.v3 .gb .c{left:97.5px;top:0px;width:195px;height:392px;transform-origin:50% 50%;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 0s}
-.v3.shut .gb .c{transform:none;transition-delay:0s}
-.v3 .gb .l{left:0px;top:0px;width:97.5px;height:392px;transform-origin:100% 50%;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 0.8s}
-.v3.shut .gb .l{transform:rotateY(179.5deg);transition-delay:0s}
-.v3 .gb .r{left:292.5px;top:0px;width:97.5px;height:392px;transform-origin:0 50%;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 1.1s}
-.v3.shut .gb .r{transform:rotateY(-179.5deg);transition-delay:0.3s}
-.v3 .sheet{transform-origin:195px 196px;transition:transform .8s cubic-bezier(.3,0,.1,1) 0s}
-.v3.shut .sheet{transform:translate(0px,164px) scale(0.82);transition-delay:2.0s}
-.v4 .m{left:0px;top:261px;width:390px;height:261px;transform-origin:50% 50%;transition:transform 1s cubic-bezier(.45,0,.15,1) 0s}
-.v4.shut .m{transform:none;transition-delay:0s}
-.v4 .lo{left:0px;top:522px;width:390px;height:262px;transform-origin:50% 0;transition:transform 1.0s cubic-bezier(.45,0,.15,1) 0.9s}
-.v4.shut .lo{transform:rotateX(179.6deg);transition-delay:0s}
-.v4 .up{left:0px;top:0px;width:390px;height:261px;transform-origin:50% 100%;transition:transform 1.0s cubic-bezier(.45,0,.15,1) 0s}
-.v4.shut .up{transform:rotateX(-178.8deg);transition-delay:0.8s}
-.v4 .sheet{transform-origin:195px 391.5px;transition:transform .8s cubic-bezier(.3,0,.1,1) 0s}
-.v4.shut .sheet{transform:translate(0px,-31.5px) scale(0.66);transition-delay:1.6s}
-.v5 .kt{left:0px;top:0px;width:390px;height:392px;transform-origin:50% 0;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 0s}
-.v5.shut .kt{transform:none;transition-delay:1.4s}
-.v5 .kt .s0{left:0px;top:0px;width:130px;height:392px;transform-origin:0 50%;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 0s}
-.v5.shut .kt .s0{transform:none;transition-delay:0s}
-.v5 .kt .s1{left:130px;top:0px;width:130px;height:392px;transform-origin:0 50%;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 0.8s}
-.v5.shut .kt .s1{transform:rotateY(179.4deg);transition-delay:0.5s}
-.v5 .kt .s2{left:130px;top:0px;width:130px;height:392px;transform-origin:0 50%;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 1.3s}
-.v5.shut .kt .s2{transform:rotateY(-179.4deg);transition-delay:0s}
-.v5 .kb{left:0px;top:392px;width:390px;height:392px;transform-origin:50% 0;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 0s}
-.v5.shut .kb{transform:rotateX(-179.6deg);transition-delay:1.4s}
-.v5 .kb .s0{left:0px;top:0px;width:130px;height:392px;transform-origin:0 50%;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 0s}
-.v5.shut .kb .s0{transform:none;transition-delay:0s}
-.v5 .kb .s1{left:130px;top:0px;width:130px;height:392px;transform-origin:0 50%;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 0.8s}
-.v5.shut .kb .s1{transform:rotateY(179.4deg);transition-delay:0.5s}
-.v5 .kb .s2{left:130px;top:0px;width:130px;height:392px;transform-origin:0 50%;transition:transform 0.9s cubic-bezier(.45,0,.15,1) 1.3s}
-.v5.shut .kb .s2{transform:rotateY(-179.4deg);transition-delay:0s}
-.v5 .sheet{transform-origin:65px 196px;transition:transform .8s cubic-bezier(.3,0,.1,1) 0s}
-.v5.shut .sheet{transform:translate(130px,164px) scale(1.2);transition-delay:2.2s}
+.fo{display:none;position:absolute;left:0;top:60px;width:390px;height:784px}
+.fo.on{display:block}
+.fo .sheet{position:absolute;left:0;top:0;width:390px;height:784px;perspective:1500px;perspective-origin:50% 40%;transform:translate(0,6px) scale(.94);filter:drop-shadow(0 14px 18px rgba(0,0,0,.75))}
+.fo .h{position:absolute;transform-style:preserve-3d}
+.fo .f{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#0c0c0c}
+.fo .f img{position:absolute;width:390px;height:844px}
+.fo .f::after{content:"";position:absolute;inset:0;pointer-events:none}
+.fo .f::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 20px rgba(0,0,0,.55),inset 0 0 0 .5px rgba(255,255,255,.15)}
+.fo .cv{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:inset 0 0 0 .5px rgba(244,244,244,.12),inset 0 0 24px rgba(0,0,0,.5)}
+.fo .cx{transform:rotateX(180deg)}
+.fo .cy{transform:rotateY(180deg)}
+.fo .ci{position:absolute;top:0;box-sizing:border-box;height:100%;padding:18px 16px 16px;color:#f4f4f4;display:flex;flex-direction:column}
+.fo .mono{font:400 9px/14px 'JetBrains Mono',monospace;letter-spacing:.14em;color:#8c8c8c}
+.fo .big{font:500 44px/46px Outfit,sans-serif;letter-spacing:-.03em}
+.fo .st{margin-top:4px;font:400 17px/22px Outfit,sans-serif}
+.v1 .big,.v1 .st{font-family:'JetBrains Mono',monospace;letter-spacing:-.02em}.v1 .big{font-size:38px}.v1 .st{font-size:14px;line-height:20px}
+@media (prefers-reduced-motion:reduce){.fo .h,.fo .sheet{transition:none!important}}
+.v1 .p,.v1 .cv{background-color:#101010;background-image:radial-gradient(circle,rgba(244,244,244,.16) .8px,rgba(244,244,244,0) 1.2px);background-size:4px 4px}
+.v1 .f::after{background-image:radial-gradient(circle,rgba(0,0,0,0) 1.05px,rgba(0,0,0,.82) 1.6px);background-size:4px 4px}
+.v2 .p,.v2 .cv{background-color:#1c1b19;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='1' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .13 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .14 -.05'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"),linear-gradient(120deg,rgba(255,255,255,.05),rgba(255,255,255,0) 40%,rgba(0,0,0,.22))}
+.v2 .f::after{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='1' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .13 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .14 -.05'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");mix-blend-mode:screen;opacity:.85}
+.v3 .p,.v3 .cv{background-color:#141414;background-image:linear-gradient(rgba(244,244,244,.13) 1px,rgba(0,0,0,0) 1px),linear-gradient(90deg,rgba(244,244,244,.13) 1px,rgba(0,0,0,0) 1px),linear-gradient(rgba(244,244,244,.05) 1px,rgba(0,0,0,0) 1px),linear-gradient(90deg,rgba(244,244,244,.05) 1px,rgba(0,0,0,0) 1px);background-size:65px 65px,65px 65px,13px 13px,13px 13px}
+.v3 .f::after{background-image:linear-gradient(rgba(244,244,244,.1) 1px,rgba(0,0,0,0) 1px),linear-gradient(90deg,rgba(244,244,244,.1) 1px,rgba(0,0,0,0) 1px);background-size:65px 65px}
+.v4 .p,.v4 .cv{background-color:#171717;background-image:radial-gradient(circle,rgba(244,244,244,.13) 1.3px,rgba(244,244,244,0) 1.9px),radial-gradient(circle,rgba(244,244,244,.13) 1.3px,rgba(244,244,244,0) 1.9px),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='1' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .13 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");background-size:7px 7px,7px 7px,180px 180px;background-position:0 0,3.5px 3.5px,0 0}
+.v4 .f::after{background-image:radial-gradient(circle,rgba(0,0,0,0) 1.9px,rgba(0,0,0,.7) 2.7px),radial-gradient(circle,rgba(0,0,0,0) 1.9px,rgba(0,0,0,.7) 2.7px);background-size:7px 7px;background-position:0 0,3.5px 3.5px;opacity:.75}
+.v5 .p,.v5 .cv{background-color:#191919;background-image:repeating-linear-gradient(0deg,rgba(244,244,244,.07) 0 1px,rgba(0,0,0,0) 1px 3px),repeating-linear-gradient(90deg,rgba(244,244,244,.07) 0 1px,rgba(0,0,0,0) 1px 3px)}
+.v5 .f::after{background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.4) 0 1px,rgba(0,0,0,0) 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.4) 0 1px,rgba(0,0,0,0) 1px 3px)}
+.v1 .gt{left:0px;top:0px;width:390px;height:392px;transform-origin:50% 0;transform:none;transition:transform 0.8s cubic-bezier(.3,1.35,.5,1) 0s}
+.v1.shut .gt{transform:none;transition:transform 0.8s cubic-bezier(.5,0,.2,1) 0.95s}
+.v1 .gt .c{left:97.5px;top:0px;width:195px;height:392px}
+.v1 .gt .l{left:0px;top:0px;width:97.5px;height:392px;transform-origin:100% 50%;transform:rotateY(8deg);transition:transform 0.75s cubic-bezier(.3,1.35,.5,1) 0.7s}
+.v1.shut .gt .l{transform:rotateY(179.5deg);transition:transform 0.75s cubic-bezier(.5,0,.2,1) 0s}
+.v1 .gt .r{left:292.5px;top:0px;width:97.5px;height:392px;transform-origin:0 50%;transform:rotateY(-8deg);transition:transform 0.75s cubic-bezier(.3,1.35,.5,1) 0.9s}
+.v1.shut .gt .r{transform:rotateY(-179.5deg);transition:transform 0.75s cubic-bezier(.5,0,.2,1) 0.2s}
+.v1 .gb{left:0px;top:392px;width:390px;height:392px;transform-origin:50% 0;transform:rotateX(-4deg);transition:transform 0.8s cubic-bezier(.3,1.35,.5,1) 0s}
+.v1.shut .gb{transform:rotateX(179.6deg);transition:transform 0.8s cubic-bezier(.5,0,.2,1) 0.95s}
+.v1 .gb .c{left:97.5px;top:0px;width:195px;height:392px}
+.v1 .gb .l{left:0px;top:0px;width:97.5px;height:392px;transform-origin:100% 50%;transform:rotateY(8deg);transition:transform 0.75s cubic-bezier(.3,1.35,.5,1) 0.7s}
+.v1.shut .gb .l{transform:rotateY(179.5deg);transition:transform 0.75s cubic-bezier(.5,0,.2,1) 0s}
+.v1 .gb .r{left:292.5px;top:0px;width:97.5px;height:392px;transform-origin:0 50%;transform:rotateY(-8deg);transition:transform 0.75s cubic-bezier(.3,1.35,.5,1) 0.9s}
+.v1.shut .gb .r{transform:rotateY(-179.5deg);transition:transform 0.75s cubic-bezier(.5,0,.2,1) 0.2s}
+.v1 .sheet{transform-origin:195px 196px;transition:transform 1s cubic-bezier(.3,0,.1,1) 0s}
+.v1.shut .sheet{transform:translate(0px,164px) scale(1.06);transition-delay:1.7s}
+.v2 .dl{left:0px;top:0px;width:97.5px;height:392px;transform-origin:100% 50%;transform:rotateY(7deg);transition:transform 1.1s cubic-bezier(.3,1.35,.5,1) 0s}
+.v2.shut .dl{transform:rotateY(179.5deg);transition:transform 1.1s cubic-bezier(.5,0,.2,1) 1.0s}
+.v2 .dl .tp{left:0px;top:0px;width:97.5px;height:392px}
+.v2 .dl .bt{left:0px;top:392px;width:97.5px;height:392px;transform-origin:50% 0;transform:rotateX(-4deg);transition:transform 1.1s cubic-bezier(.3,1.35,.5,1) 1.3s}
+.v2.shut .dl .bt{transform:rotateX(179.6deg);transition:transform 1.1s cubic-bezier(.5,0,.2,1) 0s}
+.v2 .dc{left:97.5px;top:0px;width:195px;height:392px}
+.v2 .dc .tp{left:0px;top:0px;width:195px;height:392px}
+.v2 .dc .bt{left:0px;top:392px;width:195px;height:392px;transform-origin:50% 0;transform:rotateX(-4deg);transition:transform 1.1s cubic-bezier(.3,1.35,.5,1) 1.3s}
+.v2.shut .dc .bt{transform:rotateX(179.6deg);transition:transform 1.1s cubic-bezier(.5,0,.2,1) 0s}
+.v2 .dr{left:292.5px;top:0px;width:97.5px;height:392px;transform-origin:0 50%;transform:rotateY(-7deg);transition:transform 1.1s cubic-bezier(.3,1.35,.5,1) 0.3s}
+.v2.shut .dr{transform:rotateY(-179.5deg);transition:transform 1.1s cubic-bezier(.5,0,.2,1) 1.35s}
+.v2 .dr .tp{left:0px;top:0px;width:97.5px;height:392px}
+.v2 .dr .bt{left:0px;top:392px;width:97.5px;height:392px;transform-origin:50% 0;transform:rotateX(-4deg);transition:transform 1.1s cubic-bezier(.3,1.35,.5,1) 1.3s}
+.v2.shut .dr .bt{transform:rotateX(179.6deg);transition:transform 1.1s cubic-bezier(.5,0,.2,1) 0s}
+.v2 .sheet{transform-origin:195px 196px;transition:transform 1s cubic-bezier(.3,0,.1,1) 0s}
+.v2.shut .sheet{transform:translate(0px,164px) scale(1.06);transition-delay:2.45s}
+.v3 .m{left:0px;top:261px;width:390px;height:261px}
+.v3 .lo{left:0px;top:522px;width:390px;height:262px;transform-origin:50% 0;transform:rotateX(-5deg);transition:transform 1.2s cubic-bezier(.3,1.35,.5,1) 1.0s}
+.v3.shut .lo{transform:rotateX(179.6deg);transition:transform 1.2s cubic-bezier(.5,0,.2,1) 0s}
+.v3 .up{left:0px;top:0px;width:390px;height:261px;transform-origin:50% 100%;transform:rotateX(5deg);transition:transform 1.2s cubic-bezier(.3,1.35,.5,1) 0s}
+.v3.shut .up{transform:rotateX(-178.8deg);transition:transform 1.2s cubic-bezier(.5,0,.2,1) 0.9s}
+.v3 .sheet{transform-origin:195px 391.5px;transition:transform 1s cubic-bezier(.3,0,.1,1) 0s}
+.v3.shut .sheet{transform:translate(0px,-31.5px) scale(0.9);transition-delay:2.0s}
+.v4 .kt{left:0px;top:0px;width:390px;height:392px;transform-origin:50% 0;transform:none;transition:transform 1.0s cubic-bezier(.3,1.35,.5,1) 0s}
+.v4.shut .kt{transform:none;transition:transform 1.0s cubic-bezier(.5,0,.2,1) 1.5s}
+.v4 .kt .c{left:130px;top:0px;width:130px;height:392px}
+.v4 .kt .l{left:0px;top:0px;width:130px;height:392px;transform-origin:100% 50%;transform:rotateY(6deg);transition:transform 1.0s cubic-bezier(.3,1.35,.5,1) 1.25s}
+.v4.shut .kt .l{transform:rotateY(179.6deg);transition:transform 1.0s cubic-bezier(.5,0,.2,1) 0s}
+.v4 .kt .r{left:260px;top:0px;width:130px;height:392px;transform-origin:0 50%;transform:rotateY(-6deg);transition:transform 1.0s cubic-bezier(.3,1.35,.5,1) 0.85s}
+.v4.shut .kt .r{transform:rotateY(-178.9deg);transition:transform 1.0s cubic-bezier(.5,0,.2,1) 0.55s}
+.v4 .kb{left:0px;top:392px;width:390px;height:392px;transform-origin:50% 0;transform:rotateX(-4deg);transition:transform 1.0s cubic-bezier(.3,1.35,.5,1) 0s}
+.v4.shut .kb{transform:rotateX(179.6deg);transition:transform 1.0s cubic-bezier(.5,0,.2,1) 1.5s}
+.v4 .kb .c{left:130px;top:0px;width:130px;height:392px}
+.v4 .kb .l{left:0px;top:0px;width:130px;height:392px;transform-origin:100% 50%;transform:rotateY(6deg);transition:transform 1.0s cubic-bezier(.3,1.35,.5,1) 1.25s}
+.v4.shut .kb .l{transform:rotateY(179.6deg);transition:transform 1.0s cubic-bezier(.5,0,.2,1) 0s}
+.v4 .kb .r{left:260px;top:0px;width:130px;height:392px;transform-origin:0 50%;transform:rotateY(-6deg);transition:transform 1.0s cubic-bezier(.3,1.35,.5,1) 0.85s}
+.v4.shut .kb .r{transform:rotateY(-178.9deg);transition:transform 1.0s cubic-bezier(.5,0,.2,1) 0.55s}
+.v4 .sheet{transform-origin:195px 196px;transition:transform 1s cubic-bezier(.3,0,.1,1) 0s}
+.v4.shut .sheet{transform:translate(0px,164px) scale(1.4);transition-delay:2.5s}
+.v5 .bt{left:0px;top:0px;width:390px;height:392px;transform-origin:50% 0;transform:none;transition:transform 1.2s cubic-bezier(.3,1.35,.5,1) 0s}
+.v5.shut .bt{transform:none;transition:transform 1.2s cubic-bezier(.5,0,.2,1) 1.5s}
+.v5 .bt .l{left:0px;top:0px;width:195px;height:392px}
+.v5 .bt .r{left:195px;top:0px;width:195px;height:392px;transform-origin:0 50%;transform:rotateY(-6deg);transition:transform 1.6s cubic-bezier(.3,1.35,.5,1) 1.0s}
+.v5.shut .bt .r{transform:rotateY(-179.5deg);transition:transform 1.6s cubic-bezier(.5,0,.2,1) 0s}
+.v5 .bb{left:0px;top:392px;width:390px;height:392px;transform-origin:50% 0;transform:rotateX(-4deg);transition:transform 1.2s cubic-bezier(.3,1.35,.5,1) 0s}
+.v5.shut .bb{transform:rotateX(179.6deg);transition:transform 1.2s cubic-bezier(.5,0,.2,1) 1.5s}
+.v5 .bb .l{left:0px;top:0px;width:195px;height:392px}
+.v5 .bb .r{left:195px;top:0px;width:195px;height:392px;transform-origin:0 50%;transform:rotateY(-6deg);transition:transform 1.6s cubic-bezier(.3,1.35,.5,1) 1.0s}
+.v5.shut .bb .r{transform:rotateY(-179.5deg);transition:transform 1.6s cubic-bezier(.5,0,.2,1) 0s}
+.v5 .sheet{transform-origin:97.5px 196px;transition:transform 1s cubic-bezier(.3,0,.1,1) 0s}
+.v5.shut .sheet{transform:translate(97.5px,164px) scale(1.06);transition-delay:2.7s}
 .seg{min-width:44px;height:44px;padding:0 12px;border:0;border-radius:14px;background:none;color:#8c8c8c;font:500 12px/16px 'JetBrains Mono',monospace;letter-spacing:.16em;cursor:pointer}
 .seg.on{background:#f4f4f4;color:#0c0c0c}
+.ctl{transition:opacity .4s ease}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif">
-<div class="fv v1 {{c1}}"><div class="paper">
-<div class="row r2"><div class="pan pl"><div class="face"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -321px"></div></div><div class="pan pr"><div class="face"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -195px; top: -321px"></div><div class="face back by"><h3>This map</h3><p>DRAWN ON THIS PHONE.<br>RESTS ON WHOLE SCALES.<br>NORTH IS UP UNTIL YOU TURN IT.</p></div></div></div>
-<div class="row r3"><div class="pan pl"><div class="face"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -582px"></div><div class="face back bx"><h3>Saved</h3><ul><li>HOME &nbsp;· 12 MIN</li><li>WORK &nbsp;· 31 MIN</li></ul></div></div><div class="pan pr"><div class="face"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -195px; top: -582px"></div><div class="face back by"><h3>Thanks</h3><p>MAP DATA<br>© OPENSTREETMAP<br>CONTRIBUTORS</p></div></div></div>
-<div class="row r1"><div class="pan pl"><div class="face"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -60px"></div><div class="face back bx"><span style="display:block;position:relative;width:112px;height:92px;margin:30px auto 20px;overflow:hidden"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left:-10px;top:-40px;width:132px;height:286px"></span><h3 style="margin:0;font:500 22px/26px Outfit,sans-serif;letter-spacing:-.02em">Sydney</h3><p style="font:400 12px/16px Outfit,sans-serif;letter-spacing:0;color:#8c8c8c">Map · 1 : 100 000</p></div></div><div class="pan pr"><div class="face"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -195px; top: -60px"></div><div class="face back by"><h3>Key</h3><ul><li>━━ &nbsp;MAIN ROAD</li><li>── &nbsp;STREET</li><li>╌╌ &nbsp;YOUR ROUTE</li><li>● &nbsp;&nbsp;PLACE</li><li>∴ &nbsp;&nbsp;LAND</li><li>∷ &nbsp;&nbsp;PARK</li></ul></div></div></div>
-</div></div>
-<div class="fv v2 {{c2}}"><div class="sheet"><div class="h a0"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -60px"></div><div class="h a1"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -256px"></div><div class="h a2"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -452px"></div><div class="h a3"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -648px"></div></div></div></div></div></div></div>
-<div class="fv v3 {{c3}}"><div class="sheet"><div class="h bare gt"><div class="h c"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -97.5px; top: -60px"></div></div><div class="h l"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -60px"></div></div><div class="h r"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -292.5px; top: -60px"></div></div></div><div class="h bare gb"><div class="h c"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -97.5px; top: -452px"></div><div class="cv cx"><b>Sydney</b><i>Map · 1 : 100 000</i></div></div><div class="h l"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -452px"></div></div><div class="h r"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -292.5px; top: -452px"></div></div></div></div></div>
-<div class="fv v4 {{c4}}"><div class="sheet"><div class="h m"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -321px"></div></div><div class="h lo"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -582px"></div></div><div class="h up"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -60px"></div><div class="cv cx"><b>Sydney</b><i>Map · 1 : 100 000</i></div></div></div></div>
-<div class="fv v5 {{c5}}"><div class="sheet"><div class="h bare kb"><div class="h s0"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -452px"></div><div class="h s1"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -130px; top: -452px"></div><div class="h s2"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -260px; top: -452px"></div></div></div></div></div><div class="h bare kt"><div class="h s0"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -60px"></div><div class="h s1"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -130px; top: -60px"></div><div class="h s2"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -260px; top: -60px"></div></div></div></div></div></div></div>
-
+<div class="fo v1 {{c1}}"><div class="sheet"><div class="h gt"><div class="h p c"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -97.5px; top: -60px"></div></div><div class="h p l"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -60px"></div></div><div class="h p r"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -292.5px; top: -60px"></div></div></div><div class="h gb"><div class="h p c"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -97.5px; top: -452px"></div><div class="cv cx"><div class="ci" style="left:0px;width:195px"><div class="mono" style="display:flex;justify-content:space-between"><span>DRIVING</span><span>14 MIN</span></div><div style="margin:34px 0 14px -4px"><svg width="74" height="74" viewBox="0 0 74 74" fill="none" stroke="#f4f4f4" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-dasharray="0.1 8.5"><path d="M52 66V34a10 10 0 0 0-10-10H16"></path><path d="M28 10L14 24l14 14"></path></svg></div><div class="big">300 m</div><div class="st">Left onto Military Road</div><div style="flex:1"></div><div style="height:1px;background:rgba(244,244,244,.14);margin-bottom:10px"></div><div class="mono" style="display:grid;grid-template-columns:48px 1fr;row-gap:4px"><span>THEN</span><span style="color:#f4f4f4">RIGHT · SPIT ROAD</span><span>ARRIVE</span><span style="color:#f4f4f4">22:28 · 6.2 KM</span></div></div></div></div><div class="h p l"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -452px"></div></div><div class="h p r"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -292.5px; top: -452px"></div></div></div></div></div>
+<div class="fo v2 {{c2}}"><div class="sheet"><div class="h dc"><div class="h p tp"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -97.5px; top: -60px"></div></div><div class="h p bt"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -97.5px; top: -452px"></div></div></div><div class="h dl"><div class="h p tp"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -60px"></div><div class="cv cy"><div class="ci" style="left:0px;width:195px"><div class="mono" style="display:flex;justify-content:space-between"><span>DRIVING</span><span>14 MIN</span></div><div style="margin:34px 0 14px -4px"><svg width="74" height="74" viewBox="0 0 74 74" fill="none" stroke="#f4f4f4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M52 66V34a10 10 0 0 0-10-10H16"></path><path d="M28 10L14 24l14 14"></path></svg></div><div class="big">300 m</div><div class="st">Left onto Military Road</div><div style="flex:1"></div><div style="height:1px;background:rgba(244,244,244,.14);margin-bottom:10px"></div><div class="mono" style="display:grid;grid-template-columns:48px 1fr;row-gap:4px"><span>THEN</span><span style="color:#f4f4f4">RIGHT · SPIT ROAD</span><span>ARRIVE</span><span style="color:#f4f4f4">22:28 · 6.2 KM</span></div></div></div></div><div class="h p bt"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -452px"></div></div></div><div class="h dr"><div class="h p tp"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -292.5px; top: -60px"></div><div class="cv cy"><div class="ci" style="left:-97.5px;width:195px"><div class="mono" style="display:flex;justify-content:space-between"><span>DRIVING</span><span>14 MIN</span></div><div style="margin:34px 0 14px -4px"><svg width="74" height="74" viewBox="0 0 74 74" fill="none" stroke="#f4f4f4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M52 66V34a10 10 0 0 0-10-10H16"></path><path d="M28 10L14 24l14 14"></path></svg></div><div class="big">300 m</div><div class="st">Left onto Military Road</div><div style="flex:1"></div><div style="height:1px;background:rgba(244,244,244,.14);margin-bottom:10px"></div><div class="mono" style="display:grid;grid-template-columns:48px 1fr;row-gap:4px"><span>THEN</span><span style="color:#f4f4f4">RIGHT · SPIT ROAD</span><span>ARRIVE</span><span style="color:#f4f4f4">22:28 · 6.2 KM</span></div></div></div></div><div class="h p bt"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -292.5px; top: -452px"></div></div></div></div></div>
+<div class="fo v3 {{c3}}"><div class="sheet"><div class="h p m"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -321px"></div></div><div class="h p lo"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -582px"></div></div><div class="h p up"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -60px"></div><div class="cv cx"><div class="ci" style="left:0px;width:390px"><div class="mono" style="display:flex;justify-content:space-between"><span>DRIVING</span><span>14 MIN</span></div><div style="display:flex;align-items:center;gap:18px;margin-top:26px"><svg width="84" height="84" viewBox="0 0 74 74" fill="none" stroke="#f4f4f4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M52 66V34a10 10 0 0 0-10-10H16"></path><path d="M28 10L14 24l14 14"></path></svg><div><div class="big" style="font-size:54px;line-height:56px">300 m</div><div class="st" style="font-size:19px">Left onto Military Road</div></div></div><div style="flex:1"></div><div style="height:1px;background:rgba(244,244,244,.14);margin-bottom:10px"></div><div class="mono" style="display:grid;grid-template-columns:48px 1fr;row-gap:4px"><span>THEN</span><span style="color:#f4f4f4">RIGHT · SPIT ROAD</span><span>ARRIVE</span><span style="color:#f4f4f4">22:28 · 6.2 KM</span></div></div></div></div></div></div>
+<div class="fo v4 {{c4}}"><div class="sheet"><div class="h kt"><div class="h p c"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -130px; top: -60px"></div></div><div class="h p l"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -60px"></div></div><div class="h p r"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -260px; top: -60px"></div></div></div><div class="h kb"><div class="h p c"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -130px; top: -452px"></div><div class="cv cx"><div class="ci" style="left:0px;width:130px"><div class="mono" style="display:flex;justify-content:space-between"><span>DRIVING</span><span>14 MIN</span></div><div style="margin:22px 0 14px -4px"><svg width="56" height="56" viewBox="0 0 74 74" fill="none" stroke="#f4f4f4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M52 66V34a10 10 0 0 0-10-10H16"></path><path d="M28 10L14 24l14 14"></path></svg></div><div class="big" style=font-size:34px>300 m</div><div class="st">Left onto Military Road</div><div style="flex:1"></div><div style="height:1px;background:rgba(244,244,244,.14);margin-bottom:10px"></div><div class="mono" style="display:grid;grid-template-columns:48px 1fr;row-gap:4px"><span>THEN</span><span style="color:#f4f4f4">RIGHT · SPIT ROAD</span><span>ARRIVE</span><span style="color:#f4f4f4">22:28 · 6.2 KM</span></div></div></div></div><div class="h p l"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -452px"></div></div><div class="h p r"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -260px; top: -452px"></div></div></div></div></div>
+<div class="fo v5 {{c5}}"><div class="sheet"><div class="h bt"><div class="h p l"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -60px"></div></div><div class="h p r"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -195px; top: -60px"></div></div></div><div class="h bb"><div class="h p l"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: 0px; top: -452px"></div><div class="cv cx"><div class="ci" style="left:0px;width:195px"><div class="mono" style="display:flex;justify-content:space-between"><span>DRIVING</span><span>14 MIN</span></div><div style="margin:34px 0 14px -4px"><svg width="74" height="74" viewBox="0 0 74 74" fill="none" stroke="#f4f4f4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M52 66V34a10 10 0 0 0-10-10H16"></path><path d="M28 10L14 24l14 14"></path></svg></div><div class="big">300 m</div><div class="st">Left onto Military Road</div><div style="flex:1"></div><div style="height:1px;background:rgba(244,244,244,.14);margin-bottom:10px"></div><div class="mono" style="display:grid;grid-template-columns:48px 1fr;row-gap:4px"><span>THEN</span><span style="color:#f4f4f4">RIGHT · SPIT ROAD</span><span>ARRIVE</span><span style="color:#f4f4f4">22:28 · 6.2 KM</span></div></div></div></div><div class="h p r"><div class="f"><img src="/_blob/5a79fa781c821dde0415c28a72e29497" alt="" style="left: -195px; top: -452px"></div></div></div></div></div>
 <sc-if value="{{shut}}" hint-placeholder-val="{{ false }}">
-<button onClick="{{ toggle }}" aria-label="Unfold the map" style="position: absolute; left: 0; top: 60px; width: 390px; height: 580px; padding: 0; border: 0; background: none; cursor: pointer"></button>
+<button onClick="{{ toggle }}" aria-label="Unfold the map" style="position: absolute; left: 0; top: 60px; width: 390px; height: 560px; padding: 0; border: 0; background: none; cursor: pointer"></button>
 </sc-if>
 <div style="position: absolute; left: 24px; top: 20px; font: 400 22px/28px Outfit, sans-serif; letter-spacing: -0.01em">maps</div>
-<section style="position: absolute; left: 16px; right: 16px; bottom: 24px; box-sizing: border-box; padding: 16px 18px 12px; border-radius: 28px; background: #111111; display: flex; flex-direction: column; gap: 10px">
-<div style="display: flex; justify-content: space-between; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c"><span>FOLD · {{n}} / 5</span><span>{{state}}</span></div>
+<section class="ctl" style="position: absolute; left: 16px; right: 16px; bottom: 24px; box-sizing: border-box; padding: 14px 18px 10px; border-radius: 28px; background: rgba(17,17,17,.94); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c"><span>PAPER · {{n}} / 5</span><span>{{state}}</span></div>
 <div style="display: flex; flex-direction: column; gap: 2px">
-<h2 style="margin: 0; font: 500 24px/28px Outfit, sans-serif; letter-spacing: -0.02em">{{name}}</h2>
-<div style="font: 400 14px/19px Outfit, sans-serif; color: #8c8c8c">{{what}}</div>
+<h2 style="margin: 0; font: 500 22px/26px Outfit, sans-serif; letter-spacing: -0.02em">{{name}}</h2>
+<div style="font: 400 13px/18px Outfit, sans-serif; color: #8c8c8c">{{what}}</div>
 </div>
-<div style="height: 1px; background: #262626"></div>
 <div style="display: flex; justify-content: space-between; align-items: center">
-<div role="group" aria-label="Which fold" style="display: flex; gap: 2px"><button class="seg {{on1}}" onClick="{{ pick1 }}" aria-label="Fold 1">1</button><button class="seg {{on2}}" onClick="{{ pick2 }}" aria-label="Fold 2">2</button><button class="seg {{on3}}" onClick="{{ pick3 }}" aria-label="Fold 3">3</button><button class="seg {{on4}}" onClick="{{ pick4 }}" aria-label="Fold 4">4</button><button class="seg {{on5}}" onClick="{{ pick5 }}" aria-label="Fold 5">5</button></div>
+<div role="group" aria-label="Which paper" style="display: flex; gap: 2px"><button class="seg {{on1}}" onClick="{{ pick1 }}" aria-label="Paper 1">1</button><button class="seg {{on2}}" onClick="{{ pick2 }}" aria-label="Paper 2">2</button><button class="seg {{on3}}" onClick="{{ pick3 }}" aria-label="Paper 3">3</button><button class="seg {{on4}}" onClick="{{ pick4 }}" aria-label="Paper 4">4</button><button class="seg {{on5}}" onClick="{{ pick5 }}" aria-label="Paper 5">5</button></div>
 <button onClick="{{ toggle }}" style="padding: 14px 0 8px; border: 0; border-bottom: 1.5px solid #f4f4f4; background: none; color: #f4f4f4; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; cursor: pointer">{{verb}}</button>
 </div>
 </section>
@@ -146,10 +140,9 @@ renderVals() {
 const s = this.state || {};
 const n = s.n || 1;
 const shut = !!s.shut;
-const names = {"1": "Packet", "2": "Concertina", "3": "Gate", "4": "Letter", "5": "Road map"};
-const whats = {"1": "Cover, printed backs, opens in three moves. The one from your video.", "2": "Four strips zigzag up into one.", "3": "Two doors close over the middle, then it folds in half.", "4": "Folds in thirds like a letter: bottom up, top down.", "5": "Three columns concertina sideways, then in half. A glovebox road map."};
-const v = { n, shut, name: names[n], what: whats[n], state: shut ? 'FOLDED' : 'OPEN', verb: shut ? 'UNFOLD' : 'FOLD',
-toggle: () => this.setState({ shut: !shut }) };
+const names = {"1": "Dot matrix", "2": "Old chart", "3": "Graph paper", "4": "Newsprint", "5": "Linen"};
+const whats = {"1": "Everything is printed in dots, the map and the cover. The doors snap shut, then it folds in half.", "2": "Worn, blotchy paper. It folds in half first, then two doors close and the cover splits down the middle.", "3": "Fine ruled squares. It folds in thirds like a letter, to a wide cover.", "4": "Coarse halftone, like a newspaper. Three columns fold over each other, then it folds in half.", "5": "Cloth-backed, like a survey map. One slow page turn, then it folds in half."};
+const v = { n, shut, name: names[n], what: whats[n], state: shut ? 'FOLDED' : 'OPEN', verb: shut ? 'UNFOLD' : 'FOLD', toggle: () => this.setState({ shut: !shut }) };
 for (let i = 1; i <= 5; i++) {
 v['c' + i] = (i === n ? 'on' : '') + (i === n && shut ? ' shut' : '');
 v['on' + i] = i === n ? 'on' : '';
