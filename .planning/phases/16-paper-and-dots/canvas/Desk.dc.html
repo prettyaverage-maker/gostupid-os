@@ -11,136 +11,107 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-.ring{position:absolute;border-radius:50%;border-style:dotted;border-color:#f4f4f4;animation:turn 40s linear infinite}
-@keyframes turn{to{transform:rotate(360deg)}}
-.key{width:60px;height:60px;padding:0;border:0;border-radius:50%;background:#161616;box-shadow:inset 0 -3px 0 #0a0a0a,inset 0 1px 0 #262626;color:#f4f4f4;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .12s cubic-bezier(.3,1.6,.5,1),background .2s ease}
-.key:active{transform:translateY(2px) scale(.96);background:#1f1f1f;box-shadow:inset 0 -1px 0 #0a0a0a}
-.key.lit{background:#f4f4f4;color:#0c0c0c;box-shadow:inset 0 -3px 0 #bdbdbd}
-.word{padding:19px 0 8px;border:0;background:none;color:#8c8c8c;font:500 12px/16px 'JetBrains Mono',monospace;letter-spacing:.2em;cursor:pointer}
-.word.on{color:#f4f4f4}
-.dots{-webkit-mask-image:radial-gradient(circle,#000 1.5px,rgba(0,0,0,0) 2px);mask-image:radial-gradient(circle,#000 1.5px,rgba(0,0,0,0) 2px);-webkit-mask-size:5px 5px;mask-size:5px 5px}
-.quiet{transition:opacity .8s ease}
-.quiet.deep{opacity:.28}
-.dial{touch-action:none;cursor:grab;outline:none}
-.note{transition:width .45s cubic-bezier(.24,1.2,.38,1)}
+.dots{-webkit-mask-image:radial-gradient(circle,#000 2.3px,rgba(0,0,0,0) 3px);mask-image:radial-gradient(circle,#000 2.3px,rgba(0,0,0,0) 3px);-webkit-mask-size:8px 8px;mask-size:8px 8px}
+.strip{position:absolute;left:0;top:0;height:390px;width:3376px;display:flex;will-change:transform}
+.strip.rest{transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.page{position:relative;width:844px;height:390px;flex:none}
 .tick{animation:tick 1s steps(1) infinite}
-@keyframes tick{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.ring,.tick{animation:none}.quiet,.note,.key{transition:none}}
+.fade{transition:opacity .6s ease}
+@keyframes tick{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.tick{animation:none}.strip.rest,.fade{transition:none}}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif">
+<div tabindex="0" onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" onKeyDown="{{ key }}" style="width: 844px; height: 390px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif; touch-action: none; user-select: none; outline: none; cursor: grab">
+<div class="strip {{stripCls}}" style="transform: translateX({{stripX}}px)">
 
-<div class="quiet {{deep}}" style="position: absolute; left: 0; right: 0; top: 96px; display: flex; flex-direction: column; align-items: center; gap: 10px">
-<div style="font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c">{{phase}} · {{round}} OF 4</div>
-<div aria-hidden="true" style="display: flex; gap: 8px">
-<span style="width: 6px; height: 6px; border-radius: 50%; background: #f4f4f4; opacity: {{t1}}"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: #f4f4f4; opacity: {{t2}}"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: #f4f4f4; opacity: {{t3}}"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: #f4f4f4; opacity: {{t4}}"></span>
-</div>
-</div>
+<section class="page" aria-label="Timer">
+<div style="position: absolute; left: 40px; top: 30px; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c">{{phase}} · {{round}} OF 4</div>
+<div class="dots" role="timer" aria-label="{{readAloud}}" style="position: absolute; left: 0; right: 0; top: 52px; text-align: center; font: 600 236px/250px 'JetBrains Mono', monospace; letter-spacing: -0.05em">{{mm}}<span class="{{colon}}">:</span>{{ss}}</div>
+<svg aria-hidden="true" width="764" height="12" viewBox="0 0 764 12" fill="none" stroke-linecap="round" style="position: absolute; left: 40px; top: 322px"><path d="{{rest}}" stroke="#2b2b2b" stroke-width="4"></path><path d="{{lit}}" stroke="#f4f4f4" stroke-width="5"></path></svg>
+<div class="fade" style="position: absolute; left: 40px; top: 348px; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c; color: #454545; opacity: {{hintO}}">{{hint}}</div>
+</section>
 
-<div class="dots" role="timer" aria-label="{{readAloud}}" style="position: absolute; left: 0; right: 0; top: 146px; text-align: center; font: 600 104px/110px 'JetBrains Mono', monospace; letter-spacing: -0.04em; color: #f4f4f4">{{mm}}<span class="{{colon}}">:</span>{{ss}}</div>
+<section class="page" aria-label="Music on another device">
+<div style="position: absolute; left: 40px; top: 30px; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c">PLAYING ON · LIVING ROOM</div>
+<div class="fade" style="position: absolute; left: 36px; right: 40px; top: 96px; opacity: {{musicO}}">
+<div style="font: 500 132px/132px Outfit, sans-serif; letter-spacing: -0.05em; white-space: nowrap">Borderline</div>
+<div style="margin-top: 6px; padding-left: 6px; font: 300 40px/48px Outfit, sans-serif; letter-spacing: -0.02em; color: #8c8c8c">Tame Impala</div>
+</div>
+<svg aria-hidden="true" width="764" height="12" viewBox="0 0 764 12" fill="none" stroke-linecap="round" style="position: absolute; left: 40px; top: 322px"><path d="{{songRest}}" stroke="#2b2b2b" stroke-width="4"></path><path d="{{songLit}}" stroke="#f4f4f4" stroke-width="5"></path></svg>
+<div style="position: absolute; left: 40px; top: 348px; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c; color: #454545">{{musicHint}}</div>
+</section>
 
-<svg class="dial" width="300" height="300" viewBox="0 0 300 300" fill="none" stroke-linecap="round" tabindex="0" role="slider" aria-label="Minutes" aria-valuemin="1" aria-valuemax="60" aria-valuenow="{{mins}}" onPointerDown="{{ wind }}" onPointerMove="{{ winding }}" onPointerUp="{{ wound }}" onPointerCancel="{{ wound }}" onKeyDown="{{ key }}" style="position: absolute; left: 45px; top: 288px">
-<path d="{{rest}}" stroke="#2b2b2b" stroke-width="4"></path>
-<path d="{{lit}}" stroke="#f4f4f4" stroke-width="5"></path>
-<path d="{{hand}}" stroke="#f4f4f4" stroke-width="9"></path>
-</svg>
-<button class="key {{goLit}}" onClick="{{ go }}" aria-label="{{goLabel}}" style="position: absolute; left: 149px; top: 392px; width: 92px; height: 92px">
-<svg width="30" height="30" viewBox="0 0 30 30" fill="currentColor" aria-hidden="true"><path d="{{goMark}}"></path></svg>
-</button>
-<div class="quiet {{deep}}" style="position: absolute; left: 0; right: 0; top: 596px; text-align: center; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #454545">{{hint}}</div>
+<section class="page" aria-label="Quick note">
+<div style="position: absolute; left: 40px; top: 30px; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c">NOTE · KEPT AS YOU TYPE</div>
+<textarea placeholder="A thought, then back to it." aria-label="Quick note" onPointerDown="{{ leave }}" style="position: absolute; left: 36px; top: 84px; width: 772px; height: 250px; box-sizing: border-box; padding: 0; border: 0; resize: none; background: none; color: #f4f4f4; caret-color: #f4f4f4; font: 400 56px/66px Outfit, sans-serif; letter-spacing: -0.03em; outline: none"></textarea>
+</section>
 
-<div class="quiet {{deep}}" style="position: absolute; left: 24px; top: 636px; height: 48px">
-<div class="note" style="position: relative; width: {{noteW}}px; height: 48px; border-radius: 24px; background: #161616; overflow: hidden">
-<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#f4f4f4" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 16px; top: 16px"><path d="M8 2v12M2 8h12"></path></svg>
-<sc-if value="{{noting}}" hint-placeholder-val="{{ false }}">
-<input type="text" autoFocus="{{ true }}" placeholder="A thought, then back to it" aria-label="Quick note" onBlur="{{ noteAway }}" style="position: absolute; left: 44px; top: 0; width: 286px; height: 48px; box-sizing: border-box; padding: 0; border: 0; background: none; color: #f4f4f4; font: 400 16px/48px Outfit, sans-serif; outline: none">
-</sc-if>
-<sc-if value="{{resting}}" hint-placeholder-val="{{ true }}">
-<button onClick="{{ note }}" style="position: absolute; left: 0; top: 0; width: 104px; height: 48px; padding: 0 0 0 40px; border: 0; background: none; color: #f4f4f4; text-align: left; font: 500 12px/48px 'JetBrains Mono', monospace; letter-spacing: 0.2em; cursor: pointer">NOTE</button>
-</sc-if>
-</div>
-</div>
+<section class="page" aria-label="Quiet">
+<div style="position: absolute; left: 40px; top: 30px; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c">WHO CAN REACH YOU</div>
+<div class="dots fade" style="position: absolute; left: 36px; top: 70px; font: 600 200px/220px 'JetBrains Mono', monospace; letter-spacing: -0.05em; opacity: {{quietO}}">{{quietWord}}</div>
+<div style="position: absolute; left: 40px; top: 300px; font: 300 28px/34px Outfit, sans-serif; letter-spacing: -0.01em; color: #8c8c8c">{{quietSay}}</div>
+<div style="position: absolute; left: 40px; top: 348px; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c; color: #454545">TAP TO CHANGE</div>
+</section>
 
-<div style="position: absolute; left: 24px; right: 24px; top: 712px; display: flex; align-items: center; justify-content: space-between">
-<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
-<div style="font: 400 9px/13px 'JetBrains Mono', monospace; letter-spacing: 0.16em; color: #8c8c8c">PLAYING ON · LIVING ROOM</div>
-<div style="font: 500 17px/22px Outfit, sans-serif; letter-spacing: -0.01em">Borderline</div>
-<div style="font: 400 13px/17px Outfit, sans-serif; color: #8c8c8c">Tame Impala</div>
 </div>
-<div style="display: flex; gap: 8px">
-<button class="key" aria-label="Previous" style="width: 48px; height: 48px"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M3 3h2v12H3zM15 3v12L6 9z"></path></svg></button>
-<button class="key {{playLit}}" onClick="{{ play }}" aria-label="{{playLabel}}"><svg width="22" height="22" viewBox="0 0 30 30" fill="currentColor" aria-hidden="true"><path d="{{playMark}}"></path></svg></button>
-<button class="key" aria-label="Next" style="width: 48px; height: 48px"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M13 3h2v12h-2zM3 3v12l9-6z"></path></svg></button>
+<div aria-hidden="true" style="position: absolute; right: 40px; top: 352px; display: flex; gap: 8px">
+<span style="width: 5px; height: 5px; border-radius: 50%; background: #f4f4f4; opacity: {{p0}}"></span><span style="width: 5px; height: 5px; border-radius: 50%; background: #f4f4f4; opacity: {{p1}}"></span><span style="width: 5px; height: 5px; border-radius: 50%; background: #f4f4f4; opacity: {{p2}}"></span><span style="width: 5px; height: 5px; border-radius: 50%; background: #f4f4f4; opacity: {{p3}}"></span>
 </div>
-</div>
-
-<div style="position: absolute; left: 24px; right: 24px; bottom: 14px; display: flex; justify-content: space-between">
-<button class="word {{quietOn}}" onClick="{{ quiet }}">{{quietWord}}</button>
-<button class="word" onClick="{{ reset }}">RESET</button>
-</div>
-
-<div aria-hidden="true" style="position: absolute; left: 3px; top: 3px; width: 56px; height: 56px">
-<span class="ring" style="left: 2px; top: 2px; width: 48px; height: 48px; border-width: 2px; opacity: 0.9"></span>
-<span style="position: absolute; left: 19px; top: 19px; width: 18px; height: 18px; border-radius: 50%; background: #000000; box-shadow: 0 0 0 1px #1f1f1f"></span>
-</div>
-<div style="position: absolute; left: 68px; top: 9px; font: 400 22px/44px Outfit, sans-serif; letter-spacing: -0.01em">desk</div>
-<div class="quiet {{deep}}" style="position: absolute; right: 24px; top: 23px; font: 400 11px/16px 'JetBrains Mono', monospace; letter-spacing: 0.06em; color: #8c8c8c">22:14 · 84%</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
 class Component extends DCLogic {
 renderVals() {
 const s = this.state || {};
-const left = s.left === undefined ? 25 * 60 : s.left;     // seconds on the timer
-const running = !!s.running;
-const done = s.done || 0;                                   // focus rounds finished today
-const rest = !!s.rest;                                      // a break, not a focus round
+const left = s.left === undefined ? 25 * 60 : s.left;
+const running = !!s.running, rest = !!s.rest, done = s.done || 0;
+const page = s.page || 0, dx = s.dx || 0;
 const mins = Math.ceil(left / 60);
 const two = n => (n < 10 ? '0' : '') + n;
-const dot = i => { const a = i * Math.PI / 30; return 'M' + (150 + 132 * Math.sin(a)).toFixed(1) + ' ' + (150 - 132 * Math.cos(a)).toFixed(1) + 'h0'; };
-let lit = '', dim = '';
-for (let i = 0; i < 60; i++) { if (i < mins) lit += dot(i); else dim += dot(i); }
+const row = (n, of) => { let a = '', b = ''; for (let i = 0; i < of; i++) { const d = 'M' + (6 + i * (752 / (of - 1))).toFixed(1) + ' 6h0'; if (i < n) a += d; else b += d; } return [a, b]; };
+const [lit, dim] = row(mins, 60);
+const [songLit, songRest] = row(22, 60);
 const stop = () => { clearInterval(this.iv); this.iv = null; };
-const start = () => {
-stop();
-this.iv = setInterval(() => {
-const st = this.state || {};
-const l = (st.left === undefined ? 25 * 60 : st.left) - 1;
+const start = () => { stop(); this.iv = setInterval(() => {
+const st = this.state || {}; const l = (st.left === undefined ? 25 * 60 : st.left) - 1;
 if (l > 0) { this.setState({ left: l }); return; }
 stop();
 if (st.rest) this.setState({ left: 25 * 60, running: false, rest: false });
 else this.setState({ left: 5 * 60, running: false, rest: true, done: Math.min(4, (st.done || 0) + 1) });
-}, 1000);
+}, 1000); };
+const scale = e => 844 / e.currentTarget.getBoundingClientRect().width;
+const tap = x => {
+if (page === 0) { if (running) { stop(); this.setState({ running: false }); } else { start(); this.setState({ running: true }); } }
+if (page === 1 && x > 281 && x < 563) this.setState({ paused: !s.paused });
+if (page === 3) this.setState({ loud: !s.loud });
 };
-const at = e => {
-const r = e.currentTarget.getBoundingClientRect();
-const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-let m = Math.round(((Math.atan2(x, -y) * 180 / Math.PI + 360) % 360) / 6);
-return m === 0 ? 60 : m;
-};
-const PLAY = 'M9 5v20l17-10z', PAUSE = 'M7 5h6v20H7zM17 5h6v20h-6z';
 return {
-mm: two(Math.floor(left / 60)), ss: two(left % 60), mins,
-colon: running ? 'tick' : '',
-readAloud: mins + ' minutes left',
+stripX: -page * 844 + dx, stripCls: this.axis === 'x' ? '' : 'rest',
+mm: two(Math.floor(left / 60)), ss: two(left % 60), colon: running ? 'tick' : '', readAloud: mins + ' minutes left',
 phase: rest ? 'BREAK' : 'FOCUS', round: Math.min(4, done + (rest ? 0 : 1)),
-t1: done > 0 ? 1 : 0.2, t2: done > 1 ? 1 : 0.2, t3: done > 2 ? 1 : 0.2, t4: done > 3 ? 1 : 0.2,
-lit, rest: dim, hand: mins > 0 ? dot(mins - 1) : '',
-deep: running && !rest ? 'deep' : '',
-hint: running ? (rest ? 'STRETCH. LOOK FAR AWAY.' : 'EVERYTHING ELSE CAN WAIT') : 'TURN THE RING TO SET · PRESS TO START',
-goLit: running ? 'lit' : '', goLabel: running ? 'Pause' : 'Start', goMark: running ? PAUSE : PLAY,
-go: () => { if (running) { stop(); this.setState({ running: false }); } else { start(); this.setState({ running: true }); } },
-wind: e => { if (running) return; e.currentTarget.setPointerCapture(e.pointerId); this.winding = true; this.setState({ left: at(e) * 60 }); },
-winding: e => { if (this.winding) this.setState({ left: at(e) * 60 }); },
-wound: () => { this.winding = false; },
-key: e => { if (running) return; if (e.key === 'ArrowUp' || e.key === 'ArrowRight') this.setState({ left: Math.min(60, mins + 1) * 60 }); if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') this.setState({ left: Math.max(1, mins - 1) * 60 }); },
-reset: () => { stop(); this.setState({ left: 25 * 60, running: false, rest: false, done: 0 }); },
-noteW: s.noting ? 342 : 104, noting: !!s.noting, resting: !s.noting,
-note: () => this.setState({ noting: true }), noteAway: () => this.setState({ noting: false }),
-playLit: s.paused ? '' : 'lit', playLabel: s.paused ? 'Play' : 'Pause', playMark: s.paused ? PLAY : PAUSE,
-play: () => this.setState({ paused: !s.paused }),
-quietOn: s.loud ? '' : 'on', quietWord: s.loud ? 'QUIET IS OFF' : 'QUIET · FAVOURITES ONLY',
-quiet: () => this.setState({ loud: !s.loud }),
+lit, rest: dim, songLit, songRest,
+hint: running ? 'TAP TO PAUSE' : 'DRAG UP OR DOWN TO SET · TAP TO START · SWIPE FOR MORE', hintO: running ? 0.5 : 1,
+musicO: s.paused ? 0.3 : 1, musicHint: s.paused ? 'PAUSED · TAP THE MIDDLE TO PLAY' : 'TAP THE MIDDLE TO PAUSE · EITHER EDGE TO SKIP',
+quietWord: s.loud ? 'OPEN' : 'QUIET', quietO: s.loud ? 0.45 : 1,
+quietSay: s.loud ? 'Everyone can call and message you.' : 'Calls from favourites only. Everything else waits.',
+p0: page === 0 ? 1 : 0.25, p1: page === 1 ? 1 : 0.25, p2: page === 2 ? 1 : 0.25, p3: page === 3 ? 1 : 0.25,
+leave: e => e.stopPropagation(),
+down: e => { this.k = scale(e); this.x0 = e.clientX; this.y0 = e.clientY; this.m0 = mins; this.axis = null; this.r = e.currentTarget.getBoundingClientRect(); e.currentTarget.setPointerCapture(e.pointerId); },
+move: e => {
+if (this.x0 === undefined) return;
+const ax = (e.clientX - this.x0) * this.k, ay = (e.clientY - this.y0) * this.k;
+if (!this.axis && Math.hypot(ax, ay) > 8) this.axis = Math.abs(ax) > Math.abs(ay) ? 'x' : 'y';
+if (this.axis === 'x') this.setState({ dx: (page === 0 && ax > 0) || (page === 3 && ax < 0) ? ax / 3 : ax });
+if (this.axis === 'y' && page === 0 && !running) this.setState({ left: Math.max(1, Math.min(60, this.m0 - Math.round(ay / 9))) * 60, rest: false });
+},
+up: e => {
+if (this.x0 === undefined) return;
+const ax = (e.clientX - this.x0) * this.k, axis = this.axis, x = (e.clientX - this.r.left) * this.k;
+this.x0 = undefined; this.axis = null;
+if (axis === 'x') this.setState({ dx: 0, page: Math.max(0, Math.min(3, page + (ax < -90 ? 1 : ax > 90 ? -1 : 0))) });
+else if (!axis) tap(x);
+},
+key: e => { if (e.key === 'ArrowRight') this.setState({ page: Math.min(3, page + 1) }); if (e.key === 'ArrowLeft') this.setState({ page: Math.max(0, page - 1) }); if (e.key === ' ' && page !== 2) { e.preventDefault(); tap(422); } },
 };
 }
 }

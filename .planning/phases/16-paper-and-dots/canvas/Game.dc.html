@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>GoStupid carriages</title>
+<title>GoStupid night line</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -11,120 +11,103 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-.ring{position:absolute;border-radius:50%;border-style:dotted;border-color:#f4f4f4;animation:turn 40s linear infinite}
-@keyframes turn{to{transform:rotate(360deg)}}
-.key{width:60px;height:60px;padding:0;border:0;border-radius:50%;background:#161616;box-shadow:inset 0 -3px 0 #0a0a0a,inset 0 1px 0 #262626;color:#f4f4f4;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .12s cubic-bezier(.3,1.6,.5,1),background .2s ease}
-.key:active{transform:translateY(2px) scale(.96);background:#1f1f1f;box-shadow:inset 0 -1px 0 #0a0a0a}
-.key.lit{background:#f4f4f4;color:#0c0c0c;box-shadow:inset 0 -3px 0 #bdbdbd}
-.word{padding:19px 0 8px;border:0;background:none;color:#8c8c8c;font:500 12px/16px 'JetBrains Mono',monospace;letter-spacing:.2em;cursor:pointer}
-.word.on{color:#f4f4f4}
-.scr{outline:none}
-.flash{animation:flash .9s ease both}
-@keyframes flash{0%{opacity:0;transform:translateY(6px)}20%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.ring,.flash{animation:none}.key{transition:none}}
+.fade{transition:opacity .5s ease}
+@media (prefers-reduced-motion:reduce){.fade{transition:none}}
 </style>
 </helmet>
-<div class="scr" tabindex="0" onKeyDown="{{ keyDown }}" style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif">
-
-<div style="position: absolute; left: 24px; right: 24px; top: 104px; display: flex; justify-content: space-between; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c"><span>CARRIAGES</span><span>BEST {{best}}</span></div>
-<div style="position: absolute; left: 24px; top: 124px; font: 300 64px/68px Outfit, sans-serif; letter-spacing: -0.04em">{{score}}<span style="font: 400 11px/16px 'JetBrains Mono', monospace; letter-spacing: 0.16em; color: #8c8c8c"> M</span></div>
-
-<svg role="img" aria-label="{{alt}}" width="342" height="196" viewBox="0 0 342 196" fill="none" stroke-linecap="round" style="position: absolute; left: 24px; top: 236px">
-<path d="{{far}}" stroke="#3a3a3a" stroke-width="3"></path>
-<path d="{{near}}" stroke="#f4f4f4" stroke-width="4.2"></path>
+<div tabindex="0" onPointerDown="{{ down }}" onPointerMove="{{ move }}" onKeyDown="{{ keyDown }}" onKeyUp="{{ keyUp }}" style="width: 844px; height: 390px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif; touch-action: none; user-select: none; outline: none; cursor: ew-resize">
+<svg role="img" aria-label="A road at night drawn in dots, running to the horizon" width="844" height="390" viewBox="0 0 844 390" fill="none" stroke-linecap="round" style="position: absolute; left: 0; top: 0">
+<path d="{{sky}}" stroke="#454545" stroke-width="2"></path>
+<path d="{{far}}" stroke="#8c8c8c" stroke-width="2.4"></path>
+<path d="{{mid}}" stroke="#d8d8d8" stroke-width="4"></path>
+<path d="{{near}}" stroke="#f4f4f4" stroke-width="6.5"></path>
+<path d="{{red}}" stroke="#ff453a" stroke-width="5"></path>
+<path d="{{car}}" stroke="#f4f4f4" stroke-width="7"></path>
 </svg>
-
-<div style="position: absolute; left: 0; right: 0; top: 452px; text-align: center; font: 500 12px/16px 'JetBrains Mono', monospace; letter-spacing: 0.24em">{{say}}</div>
-<div style="position: absolute; left: 0; right: 0; top: 476px; text-align: center; font: 400 13px/18px Outfit, sans-serif; color: #8c8c8c">{{sub}}</div>
-
-<button class="key" onPointerDown="{{ jump }}" aria-label="Jump" style="position: absolute; right: 36px; top: 574px; width: 132px; height: 132px"><span style="font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.24em">JUMP</span></button>
-<button class="key" onClick="{{ again }}" aria-label="Start again" style="position: absolute; left: 44px; top: 640px; width: 60px; height: 60px"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"></path><path d="M3 3v4h4"></path></svg></button>
-<div style="position: absolute; left: 24px; right: 24px; bottom: 28px; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.16em; color: #454545">ONE THUMB. PRESS TWICE TO JUMP AGAIN IN THE AIR.</div>
-
-<div aria-hidden="true" style="position: absolute; left: 3px; top: 3px; width: 56px; height: 56px">
-<span class="ring" style="left: 2px; top: 2px; width: 48px; height: 48px; border-width: 2px; opacity: 0.9"></span>
-<span style="position: absolute; left: 19px; top: 19px; width: 18px; height: 18px; border-radius: 50%; background: #000000; box-shadow: 0 0 0 1px #1f1f1f"></span>
+<div style="position: absolute; left: 40px; top: 28px; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c">NIGHT LINE</div>
+<div style="position: absolute; right: 40px; top: 28px; text-align: right; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c">BEST {{best}} KM</div>
+<div style="position: absolute; left: 40px; top: 46px; font: 300 54px/58px Outfit, sans-serif; letter-spacing: -0.04em">{{km}}<span style="font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c"> KM</span></div>
+<div style="position: absolute; right: 40px; top: 48px; text-align: right; font: 400 22px/28px 'JetBrains Mono', monospace; letter-spacing: -0.02em">{{kmh}}<span style="font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c"> KM/H</span></div>
+<div class="fade" style="position: absolute; left: 0; right: 0; top: 150px; text-align: center; opacity: {{sayO}}; pointer-events: none">
+<div style="font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.26em">{{say}}</div>
+<div style="margin-top: 8px; font: 400 14px/19px Outfit, sans-serif; color: #8c8c8c">{{sub}}</div>
 </div>
-<div style="position: absolute; left: 68px; top: 9px; font: 400 22px/44px Outfit, sans-serif; letter-spacing: -0.01em">play</div>
-<div style="position: absolute; right: 24px; top: 23px; font: 400 11px/16px 'JetBrains Mono', monospace; letter-spacing: 0.06em; color: #8c8c8c">22:14 · 84%</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
 class Component extends DCLogic {
-// Carriages: you run along the roof of a train. Jump the gaps between carriages and the vents on top.
-fresh() {
-const g = { cols: [], run: 0, gap: 0, since: 0, y: 0, vy: 0, air: 0, dist: 0, state: 'ready', fall: 0, step: 0 };
-for (let i = 0; i < 49; i++) g.cols.push({ roof: true, vent: 0 });
-g.run = 14;
-return g;
+// Night line: a road in the dark, seen from behind your car. Hold the line through the bends and pass what you catch.
+curve(z) {
+// The bend of the road at distance z: smooth, never the same twice in a row, tighter the further you get.
+const seg = z / 60, i = Math.floor(seg), f = seg - i;
+const h = n => { const v = Math.sin(n * 127.1 + 3.3) * 43758.5; return (v - Math.floor(v)) * 2 - 1; };
+const a = i % 3 === 0 ? 0 : h(i), b = (i + 1) % 3 === 0 ? 0 : h(i + 1);
+const t = (1 - Math.cos(f * Math.PI)) / 2;
+return (a + (b - a) * t) * Math.min(1.7, 0.9 + z / 6000);
 }
-grow(g) {
-// The next column of track: a carriage runs 9 to 17 columns, then a gap of 2 to 4 that widens with distance.
-let c;
-if (g.gap > 0) { g.gap--; c = { roof: false, vent: 0 }; if (g.gap === 0) g.run = 9 + Math.floor(Math.random() * 9); g.since = 0; }
-else {
-g.run--; g.since++;
-const vent = g.since > 4 && g.run > 3 && Math.random() < 0.16 ? 1 + (Math.random() < 0.35 ? 1 : 0) : 0;
-if (vent) g.since = 0;
-c = { roof: true, vent };
-if (g.run <= 0) g.gap = 2 + Math.min(2, Math.floor(g.dist / 220 + Math.random() * 1.4));
-}
-g.cols.push(c); g.cols.shift();
-}
+fresh() { return { pos: 0, px: 0, want: 0, speed: 0.5, cars: [], next: 60, state: 'ready', shake: 0 }; }
 tick() {
 const g = this.g;
-if (g.state === 'run') {
-this.grow(g); g.dist++; g.step++;
-g.vy -= 0.22; g.y += g.vy;
-const here = g.cols[8], next = g.cols[9];
-const ground = here.roof || next.roof;
-if (g.y <= 0 && ground) { g.y = 0; g.vy = 0; g.air = 0; }
-const vent = Math.max(here.vent, next.vent);
-if (vent && g.y < vent - 0.2) g.state = 'over';
-if (g.y < -0.5 && !ground) { g.state = 'fall'; }
-} else if (g.state === 'fall') {
-g.vy -= 0.22; g.y += g.vy; if (g.y < -8) g.state = 'over';
-}
-if (g.state === 'over') { clearInterval(this.iv); this.iv = null; this.best = Math.max(this.best || 0, g.dist); }
+if (g.state !== 'run') return;
+const off = Math.abs(g.px) > 1;
+g.speed += off ? -0.03 : (1.5 - g.speed) * 0.004;           // off the road you lose speed fast
+g.speed = Math.max(0.25, g.speed);
+g.pos += g.speed;
+if (this.keys) g.want = Math.max(-1.4, Math.min(1.4, g.want + this.keys * 0.09));
+g.px += (g.want - g.px) * 0.22 - this.curve(g.pos) * g.speed * 0.045;   // the bend pushes you outward
+g.shake = off ? 1 : 0;
+if (g.pos > g.next) { g.cars.push({ z: g.pos + 130, lane: [-0.55, 0, 0.55][Math.floor(Math.random() * 3)], v: 0.3 + Math.random() * 0.25 }); g.next = g.pos + 28 + Math.random() * 60 - Math.min(20, g.pos / 400); }
+for (const c of g.cars) { c.z += c.v; const d = c.z - g.pos; if (d < 1.6 && d > -0.6 && Math.abs(c.lane - g.px) < 0.3) g.state = 'over'; }
+g.cars = g.cars.filter(c => c.z > g.pos - 3);
+if (g.state === 'over') { clearInterval(this.iv); this.iv = null; this.best = Math.max(this.best || 0, g.pos); }
 this.setState({ t: ((this.state || {}).t || 0) + 1 });
 }
 renderVals() {
 if (!this.g) this.g = this.fresh();
-const g = this.g, C = 7, G = 20;
-const at = (c, r) => 'M' + (c * C + 3.5) + ' ' + (r * C + 3.5) + 'h0';
-let near = '', far = '';
-for (let c = 0; c < 49; c++) {
-const k = g.cols[c];
-if (k.roof) {
-near += at(c, G);
-for (let v = 1; v <= k.vent; v++) near += at(c, G - v);
-if ((c + g.dist) % 2 === 0) far += at(c, G + 2);
-if ((c + g.dist) % 5 === 0) near += at(c, G + 5);
-far += at(c, G + 4);
-} else far += at(c, G + 3);
-if ((c + Math.floor(g.dist / 2)) % 13 === 0) for (let r = 3; r < G - 1; r += 2) far += at(c, r);
+const g = this.g, HOR = 128, FLOOR = 250, CX = 422;
+const dot = (x, y) => (x < -4 || x > 848 || y > 394) ? '' : 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'h0';
+const tier = { far: '', mid: '', near: '' };
+let red = '', sky = '';
+const rows = [];
+let d = 0, acc = 0, pz = 1;
+for (let k = 0; k < 46; k++) {
+const z = Math.pow(1.088, k);                    // depth of this row; 1 is at the bumper
+const dz = z - pz; pz = z;
+d += this.curve(g.pos + z * 3) * dz * 0.02; acc += d * dz;
+const cx = CX + (acc * 34 - g.px * 250) / z + (g.shake ? Math.sin(g.pos * 9 + k) * 2 / z : 0);
+const y = HOR + FLOOR / z, hw = 300 / z;
+rows.push({ z, cx, y, hw });
+const t = z < 2.6 ? 'near' : z < 9 ? 'mid' : 'far';
+const wz = Math.floor((g.pos + z * 3) / 3);
+tier[t] += dot(cx - hw, y) + dot(cx + hw, y);
+if (wz % 2 === 0) tier[t] += dot(cx, y);
+if (wz % 6 === 0) tier[t] += dot(cx - hw * 1.25, y - 60 / z) + dot(cx + hw * 1.25, y - 60 / z);   // posts beside the road
 }
-for (const [c, r] of [[5, 2], [17, 5], [29, 1], [38, 6], [44, 3]]) far += at(c, r);
-const py = Math.round(G - 1 - g.y);
-if (py < 28) {
-near += at(8, py - 2) + at(9, py - 2) + at(8, py - 1) + at(9, py - 1);
-if (g.y > 0.1) near += at(8, py) + at(9, py);
-else near += (g.step % 4 < 2 ? at(8, py) : at(9, py));
+for (const c of g.cars) {
+const z = (c.z - g.pos) / 3; if (z < 0.5 || z > 44) continue;
+let r = rows[0]; for (const q of rows) if (q.z <= z) r = q;
+const x = r.cx + c.lane * r.hw, y = HOR + FLOOR / z, w = 46 / z;
+red += dot(x - w, y - 14 / z) + dot(x + w, y - 14 / z);
+const t = z < 2.6 ? 'near' : z < 9 ? 'mid' : 'far';
+tier[t] += dot(x - w, y - 44 / z) + dot(x + w, y - 44 / z) + dot(x, y - 50 / z);
 }
-const press = () => {
-if (g.state === 'ready') { g.state = 'run'; if (!this.iv) this.iv = setInterval(() => this.tick(), 62); return; }
-if (g.state === 'over') { this.g = this.fresh(); this.g.state = 'run'; if (!this.iv) this.iv = setInterval(() => this.tick(), 62); this.setState({ t: 0 }); return; }
-if (g.state === 'run' && g.air < 2) { g.vy = g.air === 0 ? 1.12 : 0.95; g.air++; if (g.y <= 0) g.y = 0.01; }
-};
-const station = Math.floor(g.dist / 150);
+for (let i = 0; i < 40; i++) { const hx = Math.sin(i * 91.7) * 43758.5, hy = Math.sin(i * 37.3) * 15731.7; sky += dot((hx - Math.floor(hx)) * 844, 14 + (hy - Math.floor(hy)) * 100); }
+const drift = -g.px * 6 - this.curve(g.pos) * 40;
+for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; sky += dot(640 + drift + Math.cos(a) * 26, 70 + Math.sin(a) * 26); }
+const lean = (g.want - g.px) * 26, bx = CX + lean, by = 352 + (g.shake ? Math.sin(g.pos * 7) * 2 : 0);
+const car = dot(bx - 30, by) + dot(bx + 30, by) + dot(bx - 26, by - 16) + dot(bx - 9, by - 16) + dot(bx + 9, by - 16) + dot(bx + 26, by - 16) + dot(bx - 14, by - 30) + dot(bx, by - 30) + dot(bx + 14, by - 30);
+const begin = () => { if (g.state === 'over') { this.g = this.fresh(); } this.g.state = 'run'; if (!this.iv) this.iv = setInterval(() => this.tick(), 50); this.setState({ t: 0 }); };
+const steer = e => { const r = e.currentTarget.getBoundingClientRect(); g.want = Math.max(-1.4, Math.min(1.4, ((e.clientX - r.left) / r.width - 0.5) * 3)); };
 return {
-near, far, score: g.dist, best: Math.max(this.best || 0, g.dist),
-alt: 'A small figure running along the roof of a train drawn in dots',
-say: g.state === 'ready' ? 'PRESS JUMP TO START' : g.state === 'over' ? 'OFF THE TRAIN' : (g.dist % 150 < 24 && station > 0 ? 'STATION ' + station : ''),
-sub: g.state === 'over' ? 'Press jump to go again.' : g.state === 'ready' ? 'Jump the gaps and the vents.' : '',
-jump: e => { e.preventDefault(); press(); },
-keyDown: e => { if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); press(); } },
-again: () => { clearInterval(this.iv); this.iv = null; this.g = this.fresh(); this.setState({ t: 0 }); },
+sky, far: tier.far, mid: tier.mid, near: tier.near, red, car: car + dot(bx - 30, by - 4).replace('h0', 'h0'),
+km: (g.pos / 100).toFixed(1), best: (Math.max(this.best || 0, g.pos) / 100).toFixed(1), kmh: Math.round(g.speed * 120),
+say: g.state === 'ready' ? 'TOUCH TO DRIVE' : g.state === 'over' ? 'END OF THE LINE' : '',
+sub: g.state === 'ready' ? 'Slide your thumb left and right to steer. Stay between the dots.' : g.state === 'over' ? 'Touch to go again.' : '',
+sayO: g.state === 'run' ? 0 : 1,
+down: e => { if (g.state !== 'run') begin(); else steer(e); e.currentTarget.setPointerCapture(e.pointerId); },
+move: e => { if (g.state === 'run' && (e.buttons || e.pointerType === 'touch')) steer(e); },
+keyDown: e => { if (e.key === 'ArrowLeft') this.keys = -1; if (e.key === 'ArrowRight') this.keys = 1; if (e.key === ' ') { e.preventDefault(); if (g.state !== 'run') begin(); } },
+keyUp: () => { this.keys = 0; },
 };
 }
 }

@@ -130,18 +130,18 @@
     "Desk.dc.html": {
       "x": 1410,
       "y": -1084,
-      "w": 390,
-      "h": 844,
-      "title": "11 \u00b7 Desk (focus)",
+      "w": 844,
+      "h": 390,
+      "title": "11 \u00b7 Desk (landscape, swipe across)",
       "is_interactive": true,
       "radius": 36
     },
     "Game.dc.html": {
-      "x": 1880,
-      "y": -1084,
-      "w": 390,
-      "h": 844,
-      "title": "12 \u00b7 Play: Carriages",
+      "x": 1410,
+      "y": -574,
+      "w": 844,
+      "h": 390,
+      "title": "12 \u00b7 Play: Night line",
       "is_interactive": true,
       "radius": 36
     }
