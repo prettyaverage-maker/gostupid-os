@@ -114,7 +114,16 @@
       "y": -1084,
       "w": 390,
       "h": 844,
-      "title": "00 \u00b7 Lock (scroll the code)",
+      "title": "00 \u00b7 Lock (turn the code)",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "Folds.dc.html": {
+      "x": 940,
+      "y": -1084,
+      "w": 390,
+      "h": 844,
+      "title": "02c \u00b7 Map fold, five ways",
       "is_interactive": true,
       "radius": 36
     }
@@ -124,6 +133,7 @@
     "Main.dc.html",
     "Maps.dc.html",
     "MapRead.dc.html",
+    "Folds.dc.html",
     "Call.dc.html",
     "Incoming.dc.html",
     "Messages.dc.html",

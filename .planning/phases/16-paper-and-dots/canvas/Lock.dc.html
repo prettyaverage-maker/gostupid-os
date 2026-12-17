@@ -11,47 +11,36 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-.well{position:relative;width:66px;height:168px;border-radius:18px;background:#161616;overflow:hidden;box-shadow:inset 0 0 0 1px #1f1f1f}
-.well::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#111111 0%,rgba(17,17,17,.0) 34%,rgba(17,17,17,0) 66%,#111111 100%)}
-.wheel{width:66px;height:168px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;padding:56px 0;box-sizing:border-box;outline:none}
-.wheel::-webkit-scrollbar{display:none}
-.wheel span{display:block;height:56px;scroll-snap-align:center;text-align:center;font:500 40px/56px Outfit,sans-serif;letter-spacing:-.02em;color:#f4f4f4}
-.wheel:focus-visible{box-shadow:inset 0 0 0 2px #f4f4f4;border-radius:18px}
-.shackle{transform-origin:86% 100%;transition:transform .9s cubic-bezier(.3,0,.1,1)}
-.shackle.open{transform:translateY(-22px) rotate(14deg)}
-.body{transition:transform .9s cubic-bezier(.3,0,.1,1)}
-.body.open{transform:translateY(10px)}
-.say{transition:opacity .4s ease}
+.well{position:relative;width:66px;height:168px;border-radius:18px;background:#161616;overflow:hidden;box-shadow:inset 0 0 0 1px #1f1f1f;touch-action:none;cursor:grab;outline:none;user-select:none}
+.well:focus-visible{box-shadow:inset 0 0 0 2px #f4f4f4}
+.well::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#111111 0%,rgba(17,17,17,0) 36%,rgba(17,17,17,0) 64%,#111111 100%)}
+.drum{position:absolute;left:0;top:-56px;width:66px}
+.drum.rest{transition:transform .32s cubic-bezier(.2,.9,.3,1.15)}
+.drum span{display:block;height:56px;text-align:center;font:500 40px/56px Outfit,sans-serif;letter-spacing:-.02em;color:#f4f4f4}
+.band{transition:border-color .5s ease}
 .ring{position:absolute;border-radius:50%;border-style:dotted;border-color:#f4f4f4;animation:turn 40s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.shackle,.body{transition:none}.ring{animation:none}.wheel{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){.drum.rest,.band{transition:none}.ring{animation:none}}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif">
-
-<div style="position: absolute; left: 0; right: 0; top: 96px; text-align: center">
+<div style="position: absolute; left: 0; right: 0; top: 120px; text-align: center">
 <div style="font: 300 84px/88px Outfit, sans-serif; letter-spacing: -0.04em">22:14</div>
 <div style="margin-top: 6px; font: 400 11px/16px 'JetBrains Mono', monospace; letter-spacing: 0.16em; color: #8c8c8c">THURSDAY 17 DECEMBER</div>
 </div>
-
-<svg class="shackle {{openCls}}" width="190" height="96" viewBox="0 0 190 96" fill="none" aria-hidden="true" style="position: absolute; left: 100px; top: 318px"><path d="M17 96V62A78 50 0 0 1 173 62V96" stroke="#f4f4f4" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 8"></path></svg>
-
-<section class="body {{openCls}}" aria-label="Lock: scroll each wheel to your code" style="position: absolute; left: 24px; right: 24px; top: 410px; box-sizing: border-box; padding: 18px 20px 20px; border-radius: 28px; background: #111111; display: flex; flex-direction: column; gap: 14px">
+<section aria-label="Lock: turn each wheel to your code" style="position: absolute; left: 24px; right: 24px; top: 384px; box-sizing: border-box; padding: 18px 20px 20px; border-radius: 28px; background: #111111; display: flex; flex-direction: column; gap: 14px">
 <div style="display: flex; justify-content: space-between; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c"><span>LOCK</span><span>{{reading}}</span></div>
 <div style="position: relative; display: flex; justify-content: space-between">
-<div class="well"><div class="wheel" tabindex="0" role="spinbutton" aria-label="Digit 1" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d0}}" onScroll="{{ s0 }}"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></div></div><div class="well"><div class="wheel" tabindex="0" role="spinbutton" aria-label="Digit 2" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d1}}" onScroll="{{ s1 }}"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></div></div><div class="well"><div class="wheel" tabindex="0" role="spinbutton" aria-label="Digit 3" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d2}}" onScroll="{{ s2 }}"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></div></div><div class="well"><div class="wheel" tabindex="0" role="spinbutton" aria-label="Digit 4" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d3}}" onScroll="{{ s3 }}"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></div></div>
-<div aria-hidden="true" style="position: absolute; left: -8px; right: -8px; top: 56px; height: 56px; box-sizing: border-box; border-top: 1px solid #262626; border-bottom: 1px solid #262626; pointer-events: none"></div>
+<div class="well" tabindex="0" role="spinbutton" aria-label="Digit 1" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d0}}" onWheel="{{ wh0 }}" onPointerDown="{{ pd0 }}" onPointerMove="{{ pm0 }}" onPointerUp="{{ pu0 }}" onPointerCancel="{{ pu0 }}" onKeyDown="{{ kd0 }}"><div class="drum {{w0cls}}" style="transform: translateY({{w0y}}px)"><span style="opacity: {{w0o0}}">{{w0n0}}</span><span style="opacity: {{w0o1}}">{{w0n1}}</span><span style="opacity: {{w0o2}}">{{w0n2}}</span><span style="opacity: {{w0o3}}">{{w0n3}}</span><span style="opacity: {{w0o4}}">{{w0n4}}</span></div></div><div class="well" tabindex="0" role="spinbutton" aria-label="Digit 2" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d1}}" onWheel="{{ wh1 }}" onPointerDown="{{ pd1 }}" onPointerMove="{{ pm1 }}" onPointerUp="{{ pu1 }}" onPointerCancel="{{ pu1 }}" onKeyDown="{{ kd1 }}"><div class="drum {{w1cls}}" style="transform: translateY({{w1y}}px)"><span style="opacity: {{w1o0}}">{{w1n0}}</span><span style="opacity: {{w1o1}}">{{w1n1}}</span><span style="opacity: {{w1o2}}">{{w1n2}}</span><span style="opacity: {{w1o3}}">{{w1n3}}</span><span style="opacity: {{w1o4}}">{{w1n4}}</span></div></div><div class="well" tabindex="0" role="spinbutton" aria-label="Digit 3" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d2}}" onWheel="{{ wh2 }}" onPointerDown="{{ pd2 }}" onPointerMove="{{ pm2 }}" onPointerUp="{{ pu2 }}" onPointerCancel="{{ pu2 }}" onKeyDown="{{ kd2 }}"><div class="drum {{w2cls}}" style="transform: translateY({{w2y}}px)"><span style="opacity: {{w2o0}}">{{w2n0}}</span><span style="opacity: {{w2o1}}">{{w2n1}}</span><span style="opacity: {{w2o2}}">{{w2n2}}</span><span style="opacity: {{w2o3}}">{{w2n3}}</span><span style="opacity: {{w2o4}}">{{w2n4}}</span></div></div><div class="well" tabindex="0" role="spinbutton" aria-label="Digit 4" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d3}}" onWheel="{{ wh3 }}" onPointerDown="{{ pd3 }}" onPointerMove="{{ pm3 }}" onPointerUp="{{ pu3 }}" onPointerCancel="{{ pu3 }}" onKeyDown="{{ kd3 }}"><div class="drum {{w3cls}}" style="transform: translateY({{w3y}}px)"><span style="opacity: {{w3o0}}">{{w3n0}}</span><span style="opacity: {{w3o1}}">{{w3n1}}</span><span style="opacity: {{w3o2}}">{{w3n2}}</span><span style="opacity: {{w3o3}}">{{w3n3}}</span><span style="opacity: {{w3o4}}">{{w3n4}}</span></div></div>
+<div class="band" aria-hidden="true" style="position: absolute; left: -8px; right: -8px; top: 56px; height: 56px; box-sizing: border-box; border-top: 1px solid {{bandC}}; border-bottom: 1px solid {{bandC}}; pointer-events: none"></div>
 </div>
 </section>
-
-<div class="say" style="position: absolute; left: 0; right: 0; top: 664px; text-align: center; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em">{{say}}</div>
-<div style="position: absolute; left: 0; right: 0; top: 690px; text-align: center; font: 400 13px/18px Outfit, sans-serif; color: #8c8c8c">{{hint}}</div>
-
+<div style="position: absolute; left: 0; right: 0; top: 640px; text-align: center; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em">{{say}}</div>
+<div style="position: absolute; left: 0; right: 0; top: 666px; text-align: center; font: 400 13px/18px Outfit, sans-serif; color: #8c8c8c">{{hint}}</div>
 <div style="position: absolute; left: 24px; right: 24px; bottom: 28px; display: flex; justify-content: space-between">
 <button style="padding: 19px 0 8px; border: 0; border-bottom: 1.5px solid #f4f4f4; background: none; color: #f4f4f4; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; cursor: pointer">EMERGENCY</button>
 <button style="padding: 19px 0 8px; border: 0; border-bottom: 1.5px solid #f4f4f4; background: none; color: #f4f4f4; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; cursor: pointer">CAMERA</button>
 </div>
-
 <div aria-hidden="true" style="position: absolute; left: 3px; top: 3px; width: 56px; height: 56px">
 <span class="ring" style="left: 2px; top: 2px; width: 48px; height: 48px; border-width: 2px; opacity: 0.9"></span>
 <span style="position: absolute; left: 19px; top: 19px; width: 18px; height: 18px; border-radius: 50%; background: #000000; box-shadow: 0 0 0 1px #1f1f1f"></span>
@@ -62,20 +51,33 @@ body{margin:0}
 class Component extends DCLogic {
 renderVals() {
 const s = this.state || {};
-const d = [s.d0 || 0, s.d1 || 0, s.d2 || 0, s.d3 || 0];
-const open = d.join('') === '2014';
-const turn = i => e => {
-const n = Math.round(e.currentTarget.scrollTop / 56) % 10;
-if (n !== d[i]) this.setState({ ['d' + i]: n });
+const p = s.p || [0, 0, 0, 0];          // where each wheel is, in digits; any number, it wraps
+const held = s.held;                     // the wheel under the finger, or undefined
+const mod = n => ((n % 10) + 10) % 10;
+const set = (i, to, more) => { const q = p.slice(); q[i] = to; this.setState(Object.assign({ p: q }, more || {})); };
+const d = p.map(x => mod(Math.round(x)));
+const open = held === undefined && d.join('') === '2014';
+const v = {
+reading: d.join(' '), bandC: open ? '#f4f4f4' : '#262626',
+say: open ? 'OPEN' : 'TURN TO YOUR CODE',
+hint: open ? 'The phone opens here.' : 'Drag or scroll a wheel, either way. On this board the code is 2 0 1 4.',
 };
-return {
-d0: d[0], d1: d[1], d2: d[2], d3: d[3],
-s0: turn(0), s1: turn(1), s2: turn(2), s3: turn(3),
-openCls: open ? 'open' : '',
-reading: d.join(' '),
-say: open ? 'OPEN' : 'SCROLL TO YOUR CODE',
-hint: open ? 'The phone opens here.' : 'On this board the code is 2 0 1 4.',
-};
+for (let i = 0; i < 4; i++) {
+const base = Math.round(p[i]), frac = p[i] - base;
+v['d' + i] = d[i];
+v['w' + i + 'y'] = (-frac * 56).toFixed(1);
+v['w' + i + 'cls'] = held === i ? '' : 'rest';
+for (let k = 0; k < 5; k++) {
+v['w' + i + 'n' + k] = mod(base + k - 2);
+v['w' + i + 'o' + k] = k === 2 ? 1 : 0.55;
+}
+v['wh' + i] = e => { clearTimeout(this['t' + i]); set(i, p[i] + e.deltaY / 112, { held: i }); this['t' + i] = setTimeout(() => { const st = this.state || {}; const q = (st.p || [0,0,0,0]).slice(); q[i] = Math.round(q[i]); this.setState({ p: q, held: undefined }); }, 160); };
+v['pd' + i] = e => { e.currentTarget.setPointerCapture(e.pointerId); this.y0 = e.clientY; this.p0 = p[i]; this.setState({ held: i }); };
+v['pm' + i] = e => { if (held === i && this.y0 !== undefined) set(i, this.p0 - (e.clientY - this.y0) / 56); };
+v['pu' + i] = () => { this.y0 = undefined; set(i, Math.round(p[i]), { held: undefined }); };
+v['kd' + i] = e => { if (e.key === 'ArrowUp') set(i, Math.round(p[i]) + 1); if (e.key === 'ArrowDown') set(i, Math.round(p[i]) - 1); };
+}
+return v;
 }
 }
 </script>
