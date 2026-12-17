@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GoStupid carriages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ring{position:absolute;border-radius:50%;border-style:dotted;border-color:#f4f4f4;animation:turn 40s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+.key{width:60px;height:60px;padding:0;border:0;border-radius:50%;background:#161616;box-shadow:inset 0 -3px 0 #0a0a0a,inset 0 1px 0 #262626;color:#f4f4f4;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .12s cubic-bezier(.3,1.6,.5,1),background .2s ease}
+.key:active{transform:translateY(2px) scale(.96);background:#1f1f1f;box-shadow:inset 0 -1px 0 #0a0a0a}
+.key.lit{background:#f4f4f4;color:#0c0c0c;box-shadow:inset 0 -3px 0 #bdbdbd}
+.word{padding:19px 0 8px;border:0;background:none;color:#8c8c8c;font:500 12px/16px 'JetBrains Mono',monospace;letter-spacing:.2em;cursor:pointer}
+.word.on{color:#f4f4f4}
+.scr{outline:none}
+.flash{animation:flash .9s ease both}
+@keyframes flash{0%{opacity:0;transform:translateY(6px)}20%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ring,.flash{animation:none}.key{transition:none}}
+</style>
+</helmet>
+<div class="scr" tabindex="0" onKeyDown="{{ keyDown }}" style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif">
+
+<div style="position: absolute; left: 24px; right: 24px; top: 104px; display: flex; justify-content: space-between; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.2em; color: #8c8c8c"><span>CARRIAGES</span><span>BEST {{best}}</span></div>
+<div style="position: absolute; left: 24px; top: 124px; font: 300 64px/68px Outfit, sans-serif; letter-spacing: -0.04em">{{score}}<span style="font: 400 11px/16px 'JetBrains Mono', monospace; letter-spacing: 0.16em; color: #8c8c8c"> M</span></div>
+
+<svg role="img" aria-label="{{alt}}" width="342" height="196" viewBox="0 0 342 196" fill="none" stroke-linecap="round" style="position: absolute; left: 24px; top: 236px">
+<path d="{{far}}" stroke="#3a3a3a" stroke-width="3"></path>
+<path d="{{near}}" stroke="#f4f4f4" stroke-width="4.2"></path>
+</svg>
+
+<div style="position: absolute; left: 0; right: 0; top: 452px; text-align: center; font: 500 12px/16px 'JetBrains Mono', monospace; letter-spacing: 0.24em">{{say}}</div>
+<div style="position: absolute; left: 0; right: 0; top: 476px; text-align: center; font: 400 13px/18px Outfit, sans-serif; color: #8c8c8c">{{sub}}</div>
+
+<button class="key" onPointerDown="{{ jump }}" aria-label="Jump" style="position: absolute; right: 36px; top: 574px; width: 132px; height: 132px"><span style="font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.24em">JUMP</span></button>
+<button class="key" onClick="{{ again }}" aria-label="Start again" style="position: absolute; left: 44px; top: 640px; width: 60px; height: 60px"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"></path><path d="M3 3v4h4"></path></svg></button>
+<div style="position: absolute; left: 24px; right: 24px; bottom: 28px; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.16em; color: #454545">ONE THUMB. PRESS TWICE TO JUMP AGAIN IN THE AIR.</div>
+
+<div aria-hidden="true" style="position: absolute; left: 3px; top: 3px; width: 56px; height: 56px">
+<span class="ring" style="left: 2px; top: 2px; width: 48px; height: 48px; border-width: 2px; opacity: 0.9"></span>
+<span style="position: absolute; left: 19px; top: 19px; width: 18px; height: 18px; border-radius: 50%; background: #000000; box-shadow: 0 0 0 1px #1f1f1f"></span>
+</div>
+<div style="position: absolute; left: 68px; top: 9px; font: 400 22px/44px Outfit, sans-serif; letter-spacing: -0.01em">play</div>
+<div style="position: absolute; right: 24px; top: 23px; font: 400 11px/16px 'JetBrains Mono', monospace; letter-spacing: 0.06em; color: #8c8c8c">22:14 · 84%</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+// Carriages: you run along the roof of a train. Jump the gaps between carriages and the vents on top.
+fresh() {
+const g = { cols: [], run: 0, gap: 0, since: 0, y: 0, vy: 0, air: 0, dist: 0, state: 'ready', fall: 0, step: 0 };
+for (let i = 0; i < 49; i++) g.cols.push({ roof: true, vent: 0 });
+g.run = 14;
+return g;
+}
+grow(g) {
+// The next column of track: a carriage runs 9 to 17 columns, then a gap of 2 to 4 that widens with distance.
+let c;
+if (g.gap > 0) { g.gap--; c = { roof: false, vent: 0 }; if (g.gap === 0) g.run = 9 + Math.floor(Math.random() * 9); g.since = 0; }
+else {
+g.run--; g.since++;
+const vent = g.since > 4 && g.run > 3 && Math.random() < 0.16 ? 1 + (Math.random() < 0.35 ? 1 : 0) : 0;
+if (vent) g.since = 0;
+c = { roof: true, vent };
+if (g.run <= 0) g.gap = 2 + Math.min(2, Math.floor(g.dist / 220 + Math.random() * 1.4));
+}
+g.cols.push(c); g.cols.shift();
+}
+tick() {
+const g = this.g;
+if (g.state === 'run') {
+this.grow(g); g.dist++; g.step++;
+g.vy -= 0.22; g.y += g.vy;
+const here = g.cols[8], next = g.cols[9];
+const ground = here.roof || next.roof;
+if (g.y <= 0 && ground) { g.y = 0; g.vy = 0; g.air = 0; }
+const vent = Math.max(here.vent, next.vent);
+if (vent && g.y < vent - 0.2) g.state = 'over';
+if (g.y < -0.5 && !ground) { g.state = 'fall'; }
+} else if (g.state === 'fall') {
+g.vy -= 0.22; g.y += g.vy; if (g.y < -8) g.state = 'over';
+}
+if (g.state === 'over') { clearInterval(this.iv); this.iv = null; this.best = Math.max(this.best || 0, g.dist); }
+this.setState({ t: ((this.state || {}).t || 0) + 1 });
+}
+renderVals() {
+if (!this.g) this.g = this.fresh();
+const g = this.g, C = 7, G = 20;
+const at = (c, r) => 'M' + (c * C + 3.5) + ' ' + (r * C + 3.5) + 'h0';
+let near = '', far = '';
+for (let c = 0; c < 49; c++) {
+const k = g.cols[c];
+if (k.roof) {
+near += at(c, G);
+for (let v = 1; v <= k.vent; v++) near += at(c, G - v);
+if ((c + g.dist) % 2 === 0) far += at(c, G + 2);
+if ((c + g.dist) % 5 === 0) near += at(c, G + 5);
+far += at(c, G + 4);
+} else far += at(c, G + 3);
+if ((c + Math.floor(g.dist / 2)) % 13 === 0) for (let r = 3; r < G - 1; r += 2) far += at(c, r);
+}
+for (const [c, r] of [[5, 2], [17, 5], [29, 1], [38, 6], [44, 3]]) far += at(c, r);
+const py = Math.round(G - 1 - g.y);
+if (py < 28) {
+near += at(8, py - 2) + at(9, py - 2) + at(8, py - 1) + at(9, py - 1);
+if (g.y > 0.1) near += at(8, py) + at(9, py);
+else near += (g.step % 4 < 2 ? at(8, py) : at(9, py));
+}
+const press = () => {
+if (g.state === 'ready') { g.state = 'run'; if (!this.iv) this.iv = setInterval(() => this.tick(), 62); return; }
+if (g.state === 'over') { this.g = this.fresh(); this.g.state = 'run'; if (!this.iv) this.iv = setInterval(() => this.tick(), 62); this.setState({ t: 0 }); return; }
+if (g.state === 'run' && g.air < 2) { g.vy = g.air === 0 ? 1.12 : 0.95; g.air++; if (g.y <= 0) g.y = 0.01; }
+};
+const station = Math.floor(g.dist / 150);
+return {
+near, far, score: g.dist, best: Math.max(this.best || 0, g.dist),
+alt: 'A small figure running along the roof of a train drawn in dots',
+say: g.state === 'ready' ? 'PRESS JUMP TO START' : g.state === 'over' ? 'OFF THE TRAIN' : (g.dist % 150 < 24 && station > 0 ? 'STATION ' + station : ''),
+sub: g.state === 'over' ? 'Press jump to go again.' : g.state === 'ready' ? 'Jump the gaps and the vents.' : '',
+jump: e => { e.preventDefault(); press(); },
+keyDown: e => { if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); press(); } },
+again: () => { clearInterval(this.iv); this.iv = null; this.g = this.fresh(); this.setState({ t: 0 }); },
+};
+}
+}
+</script>
+</body>
+</html>

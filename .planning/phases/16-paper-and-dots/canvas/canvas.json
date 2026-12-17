@@ -126,6 +126,24 @@
       "title": "02c \u00b7 Paper and fold, five ways",
       "is_interactive": true,
       "radius": 36
+    },
+    "Desk.dc.html": {
+      "x": 1410,
+      "y": -1084,
+      "w": 390,
+      "h": 844,
+      "title": "11 \u00b7 Desk (focus)",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "Game.dc.html": {
+      "x": 1880,
+      "y": -1084,
+      "w": 390,
+      "h": 844,
+      "title": "12 \u00b7 Play: Carriages",
+      "is_interactive": true,
+      "radius": 36
     }
   },
   "order": [
@@ -141,7 +159,9 @@
     "Controls.dc.html",
     "Music.dc.html",
     "Markets.dc.html",
-    "Wifi.dc.html"
+    "Wifi.dc.html",
+    "Desk.dc.html",
+    "Game.dc.html"
   ],
   "notes": {
     "title": {
