@@ -11,35 +11,64 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-.well{position:relative;width:66px;height:168px;border-radius:18px;background:#161616;overflow:hidden;box-shadow:inset 0 0 0 1px #1f1f1f;touch-action:none;cursor:grab;outline:none;user-select:none}
-.well:focus-visible{box-shadow:inset 0 0 0 2px #f4f4f4}
-.well::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#111111 0%,rgba(17,17,17,0) 36%,rgba(17,17,17,0) 64%,#111111 100%)}
-.drum{position:absolute;left:0;top:-56px;width:66px}
-.drum.rest{transition:transform .32s cubic-bezier(.2,.9,.3,1.15)}
-.drum span{display:block;height:56px;text-align:center;font:500 40px/56px Outfit,sans-serif;letter-spacing:-.02em;color:#f4f4f4}
-.band{transition:border-color .5s ease}
+.w{position:relative;touch-action:none;cursor:grab;outline:none;user-select:none;overflow:hidden}
+.w:focus-visible{box-shadow:0 0 0 2px #f4f4f4;border-radius:12px}
+.drum{position:absolute;left:0;width:100%}
+.drum.rest{transition:transform .38s cubic-bezier(.2,.9,.3,1.2)}
+.drum span{display:block;text-align:center;color:#f4f4f4}
+.v1w{width:72px;height:216px}.v1w .drum{top:-72px}.v1w span{height:72px;font:300 64px/72px Outfit,sans-serif;letter-spacing:-.03em}
+.v2w{width:70px;height:92px;border-bottom:1.5px solid #262626;transition:border-color .3s ease}.v2w:active{border-color:#f4f4f4}.v2w .drum{top:-184px}.v2w span{height:92px;font:500 76px/92px Outfit,sans-serif;letter-spacing:-.04em}
+.v4w{width:240px;height:210px}.v4w .drum{top:-420px}.v4w span{height:210px;font:300 190px/210px Outfit,sans-serif;letter-spacing:-.05em}
+.ringw{width:80px;height:80px;overflow:visible}
+.rot.rest{transition:transform .45s cubic-bezier(.2,.9,.3,1.25)}
+.rd{position:absolute;left:0;top:0;width:80px;height:80px;text-align:center;font:400 26px/80px Outfit,sans-serif}
+.barw{width:56px;height:230px;overflow:visible;display:flex;flex-direction:column;align-items:center;gap:14px}
+.bd{font:400 22px/26px Outfit,sans-serif}
+.stack{display:flex;flex-direction:column;gap:6px}
+.stack i{display:block;width:34px;height:12px;border-radius:6px;background:#f4f4f4;transition:opacity .25s ease}
+.slot{width:44px;height:44px;padding:0;border:0;background:none;color:#8c8c8c;font:400 20px/44px 'JetBrains Mono',monospace;border-bottom:1.5px solid #262626;cursor:pointer;transition:color .3s ease,border-color .3s ease}
+.slot.cur{color:#f4f4f4;border-color:#f4f4f4}
+.row{position:absolute;left:0;right:0;display:flex;justify-content:center;animation:arrive .9s cubic-bezier(.2,.9,.3,1.1) both;transition:transform 1s cubic-bezier(.3,0,.1,1),opacity .8s ease}
+.row.open{transform:translateY(-34px) scale(1.08);opacity:0}
+.band{position:absolute;left:50%;height:1px;background:#f4f4f4;width:0;margin-left:0;transition:width 1s cubic-bezier(.3,0,.1,1),margin-left 1s cubic-bezier(.3,0,.1,1),opacity .6s ease .9s}
+.band.open{width:330px;margin-left:-165px;opacity:0}
+.say{transition:transform .8s cubic-bezier(.3,0,.1,1)}
+.say.open{transform:translateY(-190px) scale(1.5)}
+.seg{width:36px;height:44px;padding:0;border:0;background:none;color:#454545;font:500 12px/44px 'JetBrains Mono',monospace;cursor:pointer}
+.seg.on{color:#f4f4f4}
 .ring{position:absolute;border-radius:50%;border-style:dotted;border-color:#f4f4f4;animation:turn 40s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.drum.rest,.band{transition:none}.ring{animation:none}}
+@keyframes arrive{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.drum.rest,.rot.rest,.row,.band,.say,.stack i{transition:none;animation:none}.ring{animation:none}}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000000; color: #f4f4f4; font-family: Outfit, system-ui, sans-serif">
-<div style="position: absolute; left: 0; right: 0; top: 120px; text-align: center">
-<div style="font: 300 84px/88px Outfit, sans-serif; letter-spacing: -0.04em">22:14</div>
-<div style="margin-top: 6px; font: 400 11px/16px 'JetBrains Mono', monospace; letter-spacing: 0.16em; color: #8c8c8c">THURSDAY 17 DECEMBER</div>
+<div style="position: absolute; left: 0; right: 0; top: 150px; text-align: center">
+<div style="font: 300 64px/68px Outfit, sans-serif; letter-spacing: -0.04em">22:14</div>
+<div style="margin-top: 6px; font: 400 10px/16px 'JetBrains Mono', monospace; letter-spacing: 0.16em; color: #8c8c8c">THURSDAY 17 DECEMBER</div>
 </div>
-<section aria-label="Lock: turn each wheel to your code" style="position: absolute; left: 24px; right: 24px; top: 384px; box-sizing: border-box; padding: 18px 20px 20px; border-radius: 28px; background: #111111; display: flex; flex-direction: column; gap: 14px">
-<div style="display: flex; justify-content: space-between; font: 400 10px/15px 'JetBrains Mono', monospace; letter-spacing: 0.14em; color: #8c8c8c"><span>LOCK</span><span>{{reading}}</span></div>
-<div style="position: relative; display: flex; justify-content: space-between">
-<div class="well" tabindex="0" role="spinbutton" aria-label="Digit 1" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d0}}" onWheel="{{ wh0 }}" onPointerDown="{{ pd0 }}" onPointerMove="{{ pm0 }}" onPointerUp="{{ pu0 }}" onPointerCancel="{{ pu0 }}" onKeyDown="{{ kd0 }}"><div class="drum {{w0cls}}" style="transform: translateY({{w0y}}px)"><span style="opacity: {{w0o0}}">{{w0n0}}</span><span style="opacity: {{w0o1}}">{{w0n1}}</span><span style="opacity: {{w0o2}}">{{w0n2}}</span><span style="opacity: {{w0o3}}">{{w0n3}}</span><span style="opacity: {{w0o4}}">{{w0n4}}</span></div></div><div class="well" tabindex="0" role="spinbutton" aria-label="Digit 2" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d1}}" onWheel="{{ wh1 }}" onPointerDown="{{ pd1 }}" onPointerMove="{{ pm1 }}" onPointerUp="{{ pu1 }}" onPointerCancel="{{ pu1 }}" onKeyDown="{{ kd1 }}"><div class="drum {{w1cls}}" style="transform: translateY({{w1y}}px)"><span style="opacity: {{w1o0}}">{{w1n0}}</span><span style="opacity: {{w1o1}}">{{w1n1}}</span><span style="opacity: {{w1o2}}">{{w1n2}}</span><span style="opacity: {{w1o3}}">{{w1n3}}</span><span style="opacity: {{w1o4}}">{{w1n4}}</span></div></div><div class="well" tabindex="0" role="spinbutton" aria-label="Digit 3" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d2}}" onWheel="{{ wh2 }}" onPointerDown="{{ pd2 }}" onPointerMove="{{ pm2 }}" onPointerUp="{{ pu2 }}" onPointerCancel="{{ pu2 }}" onKeyDown="{{ kd2 }}"><div class="drum {{w2cls}}" style="transform: translateY({{w2y}}px)"><span style="opacity: {{w2o0}}">{{w2n0}}</span><span style="opacity: {{w2o1}}">{{w2n1}}</span><span style="opacity: {{w2o2}}">{{w2n2}}</span><span style="opacity: {{w2o3}}">{{w2n3}}</span><span style="opacity: {{w2o4}}">{{w2n4}}</span></div></div><div class="well" tabindex="0" role="spinbutton" aria-label="Digit 4" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d3}}" onWheel="{{ wh3 }}" onPointerDown="{{ pd3 }}" onPointerMove="{{ pm3 }}" onPointerUp="{{ pu3 }}" onPointerCancel="{{ pu3 }}" onKeyDown="{{ kd3 }}"><div class="drum {{w3cls}}" style="transform: translateY({{w3y}}px)"><span style="opacity: {{w3o0}}">{{w3n0}}</span><span style="opacity: {{w3o1}}">{{w3n1}}</span><span style="opacity: {{w3o2}}">{{w3n2}}</span><span style="opacity: {{w3o3}}">{{w3n3}}</span><span style="opacity: {{w3o4}}">{{w3n4}}</span></div></div>
-<div class="band" aria-hidden="true" style="position: absolute; left: -8px; right: -8px; top: 56px; height: 56px; box-sizing: border-box; border-top: 1px solid {{bandC}}; border-bottom: 1px solid {{bandC}}; pointer-events: none"></div>
-</div>
-</section>
-<div style="position: absolute; left: 0; right: 0; top: 640px; text-align: center; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em">{{say}}</div>
-<div style="position: absolute; left: 0; right: 0; top: 666px; text-align: center; font: 400 13px/18px Outfit, sans-serif; color: #8c8c8c">{{hint}}</div>
+<sc-if value="{{is1}}" hint-placeholder-val="{{ true }}">
+<div class="row {{openCls}}" style="top: 356px; gap: 8px"><div class="w v1w" tabindex="0" role="spinbutton" aria-label="Digit 1" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d0}}" onWheel="{{ wh0 }}" onPointerDown="{{ pd0 }}" onPointerMove="{{ pm0 }}" onPointerUp="{{ pu0 }}" onPointerCancel="{{ pu0 }}" onKeyDown="{{ kd0 }}"><div class="drum {{w0cls}}" style="transform: translateY({{w0y}}px)"><span style="opacity: {{w0o0}}">{{w0n0}}</span><span style="opacity: {{w0o1}}">{{w0n1}}</span><span style="opacity: {{w0o2}}">{{w0n2}}</span><span style="opacity: {{w0o3}}">{{w0n3}}</span><span style="opacity: {{w0o4}}">{{w0n4}}</span></div></div><div class="w v1w" tabindex="0" role="spinbutton" aria-label="Digit 2" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d1}}" onWheel="{{ wh1 }}" onPointerDown="{{ pd1 }}" onPointerMove="{{ pm1 }}" onPointerUp="{{ pu1 }}" onPointerCancel="{{ pu1 }}" onKeyDown="{{ kd1 }}"><div class="drum {{w1cls}}" style="transform: translateY({{w1y}}px)"><span style="opacity: {{w1o0}}">{{w1n0}}</span><span style="opacity: {{w1o1}}">{{w1n1}}</span><span style="opacity: {{w1o2}}">{{w1n2}}</span><span style="opacity: {{w1o3}}">{{w1n3}}</span><span style="opacity: {{w1o4}}">{{w1n4}}</span></div></div><div class="w v1w" tabindex="0" role="spinbutton" aria-label="Digit 3" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d2}}" onWheel="{{ wh2 }}" onPointerDown="{{ pd2 }}" onPointerMove="{{ pm2 }}" onPointerUp="{{ pu2 }}" onPointerCancel="{{ pu2 }}" onKeyDown="{{ kd2 }}"><div class="drum {{w2cls}}" style="transform: translateY({{w2y}}px)"><span style="opacity: {{w2o0}}">{{w2n0}}</span><span style="opacity: {{w2o1}}">{{w2n1}}</span><span style="opacity: {{w2o2}}">{{w2n2}}</span><span style="opacity: {{w2o3}}">{{w2n3}}</span><span style="opacity: {{w2o4}}">{{w2n4}}</span></div></div><div class="w v1w" tabindex="0" role="spinbutton" aria-label="Digit 4" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d3}}" onWheel="{{ wh3 }}" onPointerDown="{{ pd3 }}" onPointerMove="{{ pm3 }}" onPointerUp="{{ pu3 }}" onPointerCancel="{{ pu3 }}" onKeyDown="{{ kd3 }}"><div class="drum {{w3cls}}" style="transform: translateY({{w3y}}px)"><span style="opacity: {{w3o0}}">{{w3n0}}</span><span style="opacity: {{w3o1}}">{{w3n1}}</span><span style="opacity: {{w3o2}}">{{w3n2}}</span><span style="opacity: {{w3o3}}">{{w3n3}}</span><span style="opacity: {{w3o4}}">{{w3n4}}</span></div></div></div>
+</sc-if>
+<sc-if value="{{is2}}" hint-placeholder-val="{{ false }}">
+<div class="row {{openCls}}" style="top: 420px; gap: 12px"><div class="w v2w" tabindex="0" role="spinbutton" aria-label="Digit 1" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d0}}" onWheel="{{ wh0 }}" onPointerDown="{{ pd0 }}" onPointerMove="{{ pm0 }}" onPointerUp="{{ pu0 }}" onPointerCancel="{{ pu0 }}" onKeyDown="{{ kd0 }}"><div class="drum {{w0cls}}" style="transform: translateY({{w0y}}px)"><span style="opacity: {{w0o0}}">{{w0n0}}</span><span style="opacity: {{w0o1}}">{{w0n1}}</span><span style="opacity: {{w0o2}}">{{w0n2}}</span><span style="opacity: {{w0o3}}">{{w0n3}}</span><span style="opacity: {{w0o4}}">{{w0n4}}</span></div></div><div class="w v2w" tabindex="0" role="spinbutton" aria-label="Digit 2" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d1}}" onWheel="{{ wh1 }}" onPointerDown="{{ pd1 }}" onPointerMove="{{ pm1 }}" onPointerUp="{{ pu1 }}" onPointerCancel="{{ pu1 }}" onKeyDown="{{ kd1 }}"><div class="drum {{w1cls}}" style="transform: translateY({{w1y}}px)"><span style="opacity: {{w1o0}}">{{w1n0}}</span><span style="opacity: {{w1o1}}">{{w1n1}}</span><span style="opacity: {{w1o2}}">{{w1n2}}</span><span style="opacity: {{w1o3}}">{{w1n3}}</span><span style="opacity: {{w1o4}}">{{w1n4}}</span></div></div><div class="w v2w" tabindex="0" role="spinbutton" aria-label="Digit 3" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d2}}" onWheel="{{ wh2 }}" onPointerDown="{{ pd2 }}" onPointerMove="{{ pm2 }}" onPointerUp="{{ pu2 }}" onPointerCancel="{{ pu2 }}" onKeyDown="{{ kd2 }}"><div class="drum {{w2cls}}" style="transform: translateY({{w2y}}px)"><span style="opacity: {{w2o0}}">{{w2n0}}</span><span style="opacity: {{w2o1}}">{{w2n1}}</span><span style="opacity: {{w2o2}}">{{w2n2}}</span><span style="opacity: {{w2o3}}">{{w2n3}}</span><span style="opacity: {{w2o4}}">{{w2n4}}</span></div></div><div class="w v2w" tabindex="0" role="spinbutton" aria-label="Digit 4" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d3}}" onWheel="{{ wh3 }}" onPointerDown="{{ pd3 }}" onPointerMove="{{ pm3 }}" onPointerUp="{{ pu3 }}" onPointerCancel="{{ pu3 }}" onKeyDown="{{ kd3 }}"><div class="drum {{w3cls}}" style="transform: translateY({{w3y}}px)"><span style="opacity: {{w3o0}}">{{w3n0}}</span><span style="opacity: {{w3o1}}">{{w3n1}}</span><span style="opacity: {{w3o2}}">{{w3n2}}</span><span style="opacity: {{w3o3}}">{{w3n3}}</span><span style="opacity: {{w3o4}}">{{w3n4}}</span></div></div></div>
+</sc-if>
+<sc-if value="{{is3}}" hint-placeholder-val="{{ false }}">
+<div class="row {{openCls}}" style="top: 424px; gap: 10px"><div class="w ringw" tabindex="0" role="spinbutton" aria-label="Digit 1" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d0}}" onWheel="{{ wh0 }}" onPointerDown="{{ pd0 }}" onPointerMove="{{ pm0 }}" onPointerUp="{{ pu0 }}" onPointerCancel="{{ pu0 }}" onKeyDown="{{ kd0 }}"><svg class="rot {{w0cls}}" width="80" height="80" viewBox="0 0 80 80" aria-hidden="true" style="transform: rotate({{w0deg}}deg)"><circle cx="40.0" cy="10.0" r="2.6" fill="#f4f4f4" opacity="1"></circle><circle cx="57.6" cy="15.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="68.5" cy="30.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="68.5" cy="49.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="57.6" cy="64.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="40.0" cy="70.0" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="22.4" cy="64.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="11.5" cy="49.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="11.5" cy="30.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="22.4" cy="15.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle></svg><span class="rd">{{d0}}</span></div><div class="w ringw" tabindex="0" role="spinbutton" aria-label="Digit 2" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d1}}" onWheel="{{ wh1 }}" onPointerDown="{{ pd1 }}" onPointerMove="{{ pm1 }}" onPointerUp="{{ pu1 }}" onPointerCancel="{{ pu1 }}" onKeyDown="{{ kd1 }}"><svg class="rot {{w1cls}}" width="80" height="80" viewBox="0 0 80 80" aria-hidden="true" style="transform: rotate({{w1deg}}deg)"><circle cx="40.0" cy="10.0" r="2.6" fill="#f4f4f4" opacity="1"></circle><circle cx="57.6" cy="15.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="68.5" cy="30.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="68.5" cy="49.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="57.6" cy="64.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="40.0" cy="70.0" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="22.4" cy="64.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="11.5" cy="49.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="11.5" cy="30.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="22.4" cy="15.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle></svg><span class="rd">{{d1}}</span></div><div class="w ringw" tabindex="0" role="spinbutton" aria-label="Digit 3" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d2}}" onWheel="{{ wh2 }}" onPointerDown="{{ pd2 }}" onPointerMove="{{ pm2 }}" onPointerUp="{{ pu2 }}" onPointerCancel="{{ pu2 }}" onKeyDown="{{ kd2 }}"><svg class="rot {{w2cls}}" width="80" height="80" viewBox="0 0 80 80" aria-hidden="true" style="transform: rotate({{w2deg}}deg)"><circle cx="40.0" cy="10.0" r="2.6" fill="#f4f4f4" opacity="1"></circle><circle cx="57.6" cy="15.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="68.5" cy="30.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="68.5" cy="49.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="57.6" cy="64.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="40.0" cy="70.0" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="22.4" cy="64.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="11.5" cy="49.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="11.5" cy="30.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="22.4" cy="15.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle></svg><span class="rd">{{d2}}</span></div><div class="w ringw" tabindex="0" role="spinbutton" aria-label="Digit 4" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d3}}" onWheel="{{ wh3 }}" onPointerDown="{{ pd3 }}" onPointerMove="{{ pm3 }}" onPointerUp="{{ pu3 }}" onPointerCancel="{{ pu3 }}" onKeyDown="{{ kd3 }}"><svg class="rot {{w3cls}}" width="80" height="80" viewBox="0 0 80 80" aria-hidden="true" style="transform: rotate({{w3deg}}deg)"><circle cx="40.0" cy="10.0" r="2.6" fill="#f4f4f4" opacity="1"></circle><circle cx="57.6" cy="15.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="68.5" cy="30.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="68.5" cy="49.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="57.6" cy="64.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="40.0" cy="70.0" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="22.4" cy="64.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="11.5" cy="49.3" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="11.5" cy="30.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle><circle cx="22.4" cy="15.7" r="1.6" fill="#f4f4f4" opacity="0.35"></circle></svg><span class="rd">{{d3}}</span></div></div>
+</sc-if>
+<sc-if value="{{is4}}" hint-placeholder-val="{{ false }}">
+<div class="row {{openCls}}" style="top: 318px"><div class="w v4w" tabindex="0" role="spinbutton" aria-label="The digit being set" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{dc}}" onWheel="{{ whc }}" onPointerDown="{{ pdc }}" onPointerMove="{{ pmc }}" onPointerUp="{{ puc }}" onPointerCancel="{{ puc }}" onKeyDown="{{ kdc }}"><div class="drum {{wccls}}" style="transform: translateY({{wcy}}px)"><span style="opacity: {{wco0}}">{{wcn0}}</span><span style="opacity: {{wco1}}">{{wcn1}}</span><span style="opacity: {{wco2}}">{{wcn2}}</span><span style="opacity: {{wco3}}">{{wcn3}}</span><span style="opacity: {{wco4}}">{{wcn4}}</span></div></div></div>
+<div class="row {{openCls}}" style="top: 548px; gap: 14px"><button class="slot {{sl0}}" onClick="{{ go0 }}" aria-label="Digit 1">{{d0}}</button><button class="slot {{sl1}}" onClick="{{ go1 }}" aria-label="Digit 2">{{d1}}</button><button class="slot {{sl2}}" onClick="{{ go2 }}" aria-label="Digit 3">{{d2}}</button><button class="slot {{sl3}}" onClick="{{ go3 }}" aria-label="Digit 4">{{d3}}</button></div>
+</sc-if>
+<sc-if value="{{is5}}" hint-placeholder-val="{{ false }}">
+<div class="row {{openCls}}" style="top: 372px; gap: 22px"><div class="w barw" tabindex="0" role="spinbutton" aria-label="Digit 1" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d0}}" onWheel="{{ wh0 }}" onPointerDown="{{ pd0 }}" onPointerMove="{{ pm0 }}" onPointerUp="{{ pu0 }}" onPointerCancel="{{ pu0 }}" onKeyDown="{{ kd0 }}"><span class="bd">{{d0}}</span><div class="stack"><i style="opacity: {{b0s9}}"></i><i style="opacity: {{b0s8}}"></i><i style="opacity: {{b0s7}}"></i><i style="opacity: {{b0s6}}"></i><i style="opacity: {{b0s5}}"></i><i style="opacity: {{b0s4}}"></i><i style="opacity: {{b0s3}}"></i><i style="opacity: {{b0s2}}"></i><i style="opacity: {{b0s1}}"></i></div></div><div class="w barw" tabindex="0" role="spinbutton" aria-label="Digit 2" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d1}}" onWheel="{{ wh1 }}" onPointerDown="{{ pd1 }}" onPointerMove="{{ pm1 }}" onPointerUp="{{ pu1 }}" onPointerCancel="{{ pu1 }}" onKeyDown="{{ kd1 }}"><span class="bd">{{d1}}</span><div class="stack"><i style="opacity: {{b1s9}}"></i><i style="opacity: {{b1s8}}"></i><i style="opacity: {{b1s7}}"></i><i style="opacity: {{b1s6}}"></i><i style="opacity: {{b1s5}}"></i><i style="opacity: {{b1s4}}"></i><i style="opacity: {{b1s3}}"></i><i style="opacity: {{b1s2}}"></i><i style="opacity: {{b1s1}}"></i></div></div><div class="w barw" tabindex="0" role="spinbutton" aria-label="Digit 3" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d2}}" onWheel="{{ wh2 }}" onPointerDown="{{ pd2 }}" onPointerMove="{{ pm2 }}" onPointerUp="{{ pu2 }}" onPointerCancel="{{ pu2 }}" onKeyDown="{{ kd2 }}"><span class="bd">{{d2}}</span><div class="stack"><i style="opacity: {{b2s9}}"></i><i style="opacity: {{b2s8}}"></i><i style="opacity: {{b2s7}}"></i><i style="opacity: {{b2s6}}"></i><i style="opacity: {{b2s5}}"></i><i style="opacity: {{b2s4}}"></i><i style="opacity: {{b2s3}}"></i><i style="opacity: {{b2s2}}"></i><i style="opacity: {{b2s1}}"></i></div></div><div class="w barw" tabindex="0" role="spinbutton" aria-label="Digit 4" aria-valuemin="0" aria-valuemax="9" aria-valuenow="{{d3}}" onWheel="{{ wh3 }}" onPointerDown="{{ pd3 }}" onPointerMove="{{ pm3 }}" onPointerUp="{{ pu3 }}" onPointerCancel="{{ pu3 }}" onKeyDown="{{ kd3 }}"><span class="bd">{{d3}}</span><div class="stack"><i style="opacity: {{b3s9}}"></i><i style="opacity: {{b3s8}}"></i><i style="opacity: {{b3s7}}"></i><i style="opacity: {{b3s6}}"></i><i style="opacity: {{b3s5}}"></i><i style="opacity: {{b3s4}}"></i><i style="opacity: {{b3s3}}"></i><i style="opacity: {{b3s2}}"></i><i style="opacity: {{b3s1}}"></i></div></div></div>
+</sc-if>
+<div class="band {{openCls}}" aria-hidden="true" style="top: 466px"></div>
+<div class="say {{openCls}}" style="position: absolute; left: 0; right: 0; top: 650px; text-align: center; font: 500 12px/16px 'JetBrains Mono', monospace; letter-spacing: 0.24em; color: {{sayC}}">{{say}}</div>
+<div role="group" aria-label="Which lock" style="position: absolute; right: 16px; top: 8px; display: flex"><button class="seg {{on1}}" onClick="{{ pick1 }}" aria-label="Lock 1">1</button><button class="seg {{on2}}" onClick="{{ pick2 }}" aria-label="Lock 2">2</button><button class="seg {{on3}}" onClick="{{ pick3 }}" aria-label="Lock 3">3</button><button class="seg {{on4}}" onClick="{{ pick4 }}" aria-label="Lock 4">4</button><button class="seg {{on5}}" onClick="{{ pick5 }}" aria-label="Lock 5">5</button></div>
 <div style="position: absolute; left: 24px; right: 24px; bottom: 28px; display: flex; justify-content: space-between">
-<button style="padding: 19px 0 8px; border: 0; border-bottom: 1.5px solid #f4f4f4; background: none; color: #f4f4f4; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; cursor: pointer">EMERGENCY</button>
-<button style="padding: 19px 0 8px; border: 0; border-bottom: 1.5px solid #f4f4f4; background: none; color: #f4f4f4; font: 500 13px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; cursor: pointer">CAMERA</button>
+<button style="padding: 19px 0 8px; border: 0; background: none; color: #8c8c8c; font: 500 12px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; cursor: pointer">EMERGENCY</button>
+<button style="padding: 19px 0 8px; border: 0; background: none; color: #8c8c8c; font: 500 12px/16px 'JetBrains Mono', monospace; letter-spacing: 0.2em; cursor: pointer">CAMERA</button>
 </div>
 <div aria-hidden="true" style="position: absolute; left: 3px; top: 3px; width: 56px; height: 56px">
 <span class="ring" style="left: 2px; top: 2px; width: 48px; height: 48px; border-width: 2px; opacity: 0.9"></span>
@@ -51,32 +80,38 @@ body{margin:0}
 class Component extends DCLogic {
 renderVals() {
 const s = this.state || {};
-const p = s.p || [0, 0, 0, 0];          // where each wheel is, in digits; any number, it wraps
-const held = s.held;                     // the wheel under the finger, or undefined
-const mod = n => ((n % 10) + 10) % 10;
-const set = (i, to, more) => { const q = p.slice(); q[i] = to; this.setState(Object.assign({ p: q }, more || {})); };
+const n = s.n || 1;                      // which of the five locks
+const p = s.p || [0, 0, 0, 0];           // where each wheel is, in digits; it wraps for ever, both ways
+const held = s.held;
+const cur = s.cur || 0;                  // lock 4: the wheel being turned
+const H = { 1: 72, 2: 92, 3: 44, 4: 210, 5: 30 }[n];   // pixels of drag for one digit
+const mod = x => ((x % 10) + 10) % 10;
 const d = p.map(x => mod(Math.round(x)));
 const open = held === undefined && d.join('') === '2014';
-const v = {
-reading: d.join(' '), bandC: open ? '#f4f4f4' : '#262626',
-say: open ? 'OPEN' : 'TURN TO YOUR CODE',
-hint: open ? 'The phone opens here.' : 'Drag or scroll a wheel, either way. On this board the code is 2 0 1 4.',
+const put = (i, to, more) => { const q = p.slice(); q[i] = to; this.setState(Object.assign({ p: q }, more || {})); };
+const v = { openCls: open ? 'open' : '', say: open ? 'OPEN' : 'TURN TO YOUR CODE · 2 0 1 4 HERE', sayC: open ? '#f4f4f4' : '#454545' };
+for (let k = 1; k <= 5; k++) { v['is' + k] = n === k; v['on' + k] = n === k ? 'on' : ''; v['pick' + k] = () => this.setState({ n: k, p: [0, 0, 0, 0], cur: 0, held: undefined }); }
+const wire = (name, i) => {
+const base = Math.round(p[i]), frac = p[i] - base;
+v['w' + name + 'y'] = (-frac * H).toFixed(1);
+v['w' + name + 'deg'] = (-p[i] * 36).toFixed(1);
+v['w' + name + 'cls'] = held === i ? '' : 'rest';
+for (let k = 0; k < 5; k++) { v['w' + name + 'n' + k] = mod(base + k - 2); v['w' + name + 'o' + k] = k === 2 ? 1 : (n === 1 ? (Math.abs(k - 2) === 1 ? 0.22 : 0.07) : 1); }
+v['wh' + name] = e => { clearTimeout(this.tm); const st = this.state || {}; const q = (st.p || [0, 0, 0, 0]).slice(); q[i] += e.deltaY / 120; this.setState({ p: q, held: i }); this.tm = setTimeout(() => { const s2 = this.state || {}; const r = (s2.p || [0, 0, 0, 0]).slice(); r[i] = Math.round(r[i]); this.setState({ p: r, held: undefined }); }, 170); };
+v['pd' + name] = e => { e.currentTarget.setPointerCapture(e.pointerId); this.y0 = e.clientY; this.p0 = p[i]; this.moved = false; this.setState({ held: i }); };
+v['pm' + name] = e => { if (held === i && this.y0 !== undefined) { this.moved = true; put(i, this.p0 - (e.clientY - this.y0) / H); } };
+v['pu' + name] = () => { if (this.y0 === undefined) return; this.y0 = undefined; put(i, Math.round(p[i]), { held: undefined, cur: n === 4 && this.moved ? Math.min(3, cur + 1) : cur }); };
+v['kd' + name] = e => { if (e.key === 'ArrowUp') put(i, Math.round(p[i]) + 1); if (e.key === 'ArrowDown') put(i, Math.round(p[i]) - 1); };
 };
 for (let i = 0; i < 4; i++) {
-const base = Math.round(p[i]), frac = p[i] - base;
 v['d' + i] = d[i];
-v['w' + i + 'y'] = (-frac * 56).toFixed(1);
-v['w' + i + 'cls'] = held === i ? '' : 'rest';
-for (let k = 0; k < 5; k++) {
-v['w' + i + 'n' + k] = mod(base + k - 2);
-v['w' + i + 'o' + k] = k === 2 ? 1 : 0.55;
+wire(i, i);
+for (let k = 1; k <= 9; k++) v['b' + i + 's' + k] = k <= d[i] ? 1 : 0.14;
+v['sl' + i] = i === cur ? 'cur' : '';
+v['go' + i] = () => this.setState({ cur: i });
 }
-v['wh' + i] = e => { clearTimeout(this['t' + i]); set(i, p[i] + e.deltaY / 112, { held: i }); this['t' + i] = setTimeout(() => { const st = this.state || {}; const q = (st.p || [0,0,0,0]).slice(); q[i] = Math.round(q[i]); this.setState({ p: q, held: undefined }); }, 160); };
-v['pd' + i] = e => { e.currentTarget.setPointerCapture(e.pointerId); this.y0 = e.clientY; this.p0 = p[i]; this.setState({ held: i }); };
-v['pm' + i] = e => { if (held === i && this.y0 !== undefined) set(i, this.p0 - (e.clientY - this.y0) / 56); };
-v['pu' + i] = () => { this.y0 = undefined; set(i, Math.round(p[i]), { held: undefined }); };
-v['kd' + i] = e => { if (e.key === 'ArrowUp') set(i, Math.round(p[i]) + 1); if (e.key === 'ArrowDown') set(i, Math.round(p[i]) - 1); };
-}
+wire('c', cur);
+v.dc = d[cur];
 return v;
 }
 }

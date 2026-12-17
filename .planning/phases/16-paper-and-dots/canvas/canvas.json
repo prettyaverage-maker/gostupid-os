@@ -24,7 +24,7 @@
       "y": 0,
       "w": 390,
       "h": 844,
-      "title": "02 \u00b7 Maps (paper fold)",
+      "title": "02 \u00b7 Maps (gate fold, paper)",
       "is_interactive": true,
       "radius": 36
     },
@@ -114,7 +114,7 @@
       "y": -1084,
       "w": 390,
       "h": 844,
-      "title": "00 \u00b7 Lock (turn the code)",
+      "title": "00 \u00b7 Lock, five ways",
       "is_interactive": true,
       "radius": 36
     },
