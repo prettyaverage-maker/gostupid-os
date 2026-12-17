@@ -5,24 +5,26 @@ SETTLE = 'cubic-bezier(.3,1.35,.5,1)'
 Q, HALF, W, H, TOP = 97.5, 392, 390, 784, 60
 GRAIN = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .13 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>\")"
 FIBRE = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.012 .5' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>\")"
-PAPER = f"background-color:#1b1b1a;background-image:{GRAIN},{FIBRE},linear-gradient(120deg,rgba(255,255,255,.05),rgba(255,255,255,0) 40%,rgba(0,0,0,.22))"
+STAIN = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='s'><feTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 -.34'/></filter><rect width='100%25' height='100%25' filter='url(%23s)' opacity='.16'/></svg>\")"
+PAPER = f"background-color:#1c1b19;background-image:{GRAIN},{FIBRE},{STAIN},linear-gradient(120deg,rgba(255,255,255,.05),rgba(255,255,255,0) 40%,rgba(0,0,0,.22))"
 css = f'''
 .gate{{position:absolute;left:0;top:{TOP}px;width:{W}px;height:{H}px}}
-.gate .sheet{{position:absolute;left:0;top:0;width:{W}px;height:{H}px;perspective:1500px;perspective-origin:50% 40%;transform-origin:195px 196px;transition:transform 1s cubic-bezier(.3,0,.1,1) 0s,filter .6s ease 0s}}
-.gate.shut .sheet{{transform:translate(0,164px) scale(1.06);filter:drop-shadow(0 18px 22px rgba(0,0,0,.7));transition-delay:2.3s,2.3s}}
+.gate .sheet{{position:absolute;left:0;top:0;width:{W}px;height:{H}px;perspective:1500px;perspective-origin:50% 40%;transform-origin:195px 196px;transform:translate(0,6px) scale(.94);filter:drop-shadow(0 14px 18px rgba(0,0,0,.75));transition:transform 1s cubic-bezier(.3,0,.1,1) 0s}}
+.gate.shut .sheet{{transform:translate(0,164px) scale(1.06);transition-delay:2.3s}}
 .gate .h{{position:absolute;transform-style:preserve-3d}}
 .gate .p{{{PAPER}}}
 .gate .f{{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#0c0c0c}}
 .gate .f img{{position:absolute;width:390px;height:844px}}
-.gate .f::after{{content:"";position:absolute;inset:0;background-image:{GRAIN};mix-blend-mode:screen;opacity:.55;pointer-events:none}}
-.gate .sh{{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1s ease}}
+.gate .f::after{{content:"";position:absolute;inset:0;background-image:{GRAIN},{STAIN};mix-blend-mode:screen;opacity:.8;pointer-events:none}}
+.gate .f::before{{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 22px rgba(0,0,0,.6),inset 0 0 0 .5px rgba(255,255,255,.16)}}
+.gate .sh{{position:absolute;inset:0;pointer-events:none;opacity:.22;transition:opacity 1s ease}}
 .gate .gt,.gate .gb{{left:0;width:{W}px;height:{HALF}px}}
 .gate .gt{{top:0}}
-.gate .gb{{top:{HALF}px;transform-origin:50% 0;transition:transform 1.1s {SETTLE} 0s}}
+.gate .gb{{top:{HALF}px;transform-origin:50% 0;transform:rotateX(-5deg);transition:transform 1.1s {SETTLE} 0s}}
 .gate.shut .gb{{transform:rotateX(179.6deg);transition:transform 1.1s {E} 1.25s}}
 .gate .c{{left:{Q}px;top:0;width:195px;height:{HALF}px}}
-.gate .l{{left:0;top:0;width:{Q}px;height:{HALF}px;transform-origin:100% 50%;transition:transform 1.1s {SETTLE} .95s}}
-.gate .r{{left:292.5px;top:0;width:{Q}px;height:{HALF}px;transform-origin:0 50%;transition:transform 1.1s {SETTLE} 1.25s}}
+.gate .l{{left:0;top:0;width:{Q}px;height:{HALF}px;transform-origin:100% 50%;transform:rotateY(9deg);transition:transform 1.1s {SETTLE} .95s}}
+.gate .r{{left:292.5px;top:0;width:{Q}px;height:{HALF}px;transform-origin:0 50%;transform:rotateY(-9deg);transition:transform 1.1s {SETTLE} 1.25s}}
 .gate.shut .l{{transform:rotateY(179.5deg);transition:transform 1s {E} 0s}}
 .gate.shut .r{{transform:rotateY(-179.5deg);transition:transform 1s {E} .3s}}
 .gate .l .sh{{background:linear-gradient(90deg,rgba(0,0,0,.75),rgba(0,0,0,.15));transition-delay:.95s}}
